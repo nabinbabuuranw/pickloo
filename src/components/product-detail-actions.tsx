@@ -86,7 +86,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
           Buy Now
         </button>
       </div>
-      {stockLabel && !outOfStock && (
+      {stockLabel && !outOfStock && stockLabel !== "In stock" && (
         <p className="mt-3 text-sm font-bold text-warning">{stockLabel} — order soon.</p>
       )}
       <div className="mt-4 flex flex-wrap gap-3">

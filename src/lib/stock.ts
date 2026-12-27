@@ -46,7 +46,7 @@ export function isLowStock(
   return s === "low" || s === "out";
 }
 
-/** Storefront label: null = say nothing (unknown or comfortably in stock). */
+/** Storefront label: null = unknown stock, never claim availability. */
 export function storefrontStockLabel(
   stock: number | null | undefined,
   threshold: number = DEFAULT_LOW_STOCK_THRESHOLD,
@@ -54,6 +54,7 @@ export function storefrontStockLabel(
   const s = stockStatus(stock, threshold);
   if (s === "out") return "Out of stock";
   if (s === "low") return `Only ${stock} left`;
+  if (s === "in") return "In stock";
   return null;
 }
 

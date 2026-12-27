@@ -27,7 +27,7 @@ files are the auditable history of that schema.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_baseline.sql
 ```
 
-`0001_baseline.sql` is safe on the current production database (all
+`0001`–`0003` are safe on the current production database (all
 statements are `IF NOT EXISTS`/additive) and on a fresh database.
 
 ## Rollback
@@ -46,3 +46,4 @@ statements are `IF NOT EXISTS`/additive) and on a fresh database.
 |------|------|--------|
 | 0001_baseline.sql | 2026-12-27 | Baseline snapshot incl. coupon_usage + product food-info columns (Phase 1) |
 | 0002_delivery_zones.sql | 2026-12-27 | delivery_zones table + orders delivery snapshot columns (zip-core replace, additive, no seed) |
+| 0003_runtime_schema_sync.sql | 2026-12-28 | Full runtime SCHEMA sync (36 tables: payment_attempts, delivery_areas, purchases, collections, offers, site_content, brands, gallery, email_attempts, returns + added columns), generated from db.ts, additive, no seed |

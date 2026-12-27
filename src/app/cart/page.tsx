@@ -64,8 +64,7 @@ export default function CartPage() {
                       )}
                     </h2>
                     <p className="text-sm text-charcoal/60">{line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each</p>
-                    {storefrontStockLabel(stockById[line.productId],
-                      lowStockThresholdById[line.productId]) && (
+                    {(() => { const l = storefrontStockLabel(stockById[line.productId], lowStockThresholdById[line.productId]); return l && l !== "In stock"; })() && (
                       <p className="mt-1 text-xs font-bold text-primary-dark">
                         {storefrontStockLabel(stockById[line.productId],
                           lowStockThresholdById[line.productId])}

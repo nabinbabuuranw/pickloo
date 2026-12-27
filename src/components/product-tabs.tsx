@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import type { Product } from "@/lib/products";
+import { foodInfoRows, type Product } from "@/lib/products";
 import { SITE } from "@/lib/site";
 
 const TABS = ["Description", "Specifications", "Ingredients & Storage", "Delivery & Returns"] as const;
@@ -70,12 +70,12 @@ export function ProductTabs({ product }: { product: Product }) {
           <dl className="divide-y divide-charcoal/10 text-sm">
             {[
               ["Product", `${product.name} ${product.weightGrams}g`],
-              ["Net weight", `${product.weightGrams}g`],
+              ["Net weight", product.food?.netWeight?.trim() || `${product.weightGrams}g`],
               ["Category", "Pickloo Family (chicken pickle)"],
               ["Brand", "PICKLOO"],
               ["Made in", SITE.location],
-              ["SKU", "To confirm with owner"],
-              ["Availability", "To confirm with owner"],
+              ["SKU", product.sku?.trim() || "Not provided"],
+              ["Availability", product.stock == null ? "Confirmed on call" : product.stock > 0 ? "In stock" : "Out of stock"],
             ].map(([term, value]) => (
               <div key={term} className="flex justify-between gap-4 py-3">
                 <dt className="text-charcoal/60">{term}</dt>
@@ -86,11 +86,22 @@ export function ProductTabs({ product }: { product: Product }) {
         )}
         {active === 2 && (
           <div>
+            {foodInfoRows(product).some((r) => r.value !== "Not provided") ? (
+              <dl className="divide-y divide-charcoal/10 text-sm">
+                {foodInfoRows(product).map((row) => (
+                  <div key={row.label} className="flex justify-between gap-4 py-3">
+                    <dt className="text-charcoal/60">{row.label}</dt>
+                    <dd className="font-medium text-right">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
             <p>
               Ingredients, allergens, expiry date, storage instructions and nutrition
               information: <strong>not provided</strong> on this page. Ask us before
               ordering if you need them — we do not guess food labelling.
             </p>
+            )}
             <p className="mt-3">
               Questions before ordering? Call{" "}
               <a href={SITE.phoneHref} className="font-semibold underline">{SITE.phoneDisplay}</a>{" "}

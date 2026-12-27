@@ -312,7 +312,7 @@ export default function CheckoutPage() {
                 onClick={async () => {
                   const res = await fetch("/api/payments/status", { method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ attemptId: qr.attemptId }) });
+                    body: JSON.stringify({ attemptId: qr.attemptId, orderId: createdOrder?.id ?? "", phone: submitted?.phone ?? "" }) });
                   const b = await res.json().catch(() => ({}));
                   window.location.href = `/payment/result?state=${b.state === "paid" || b.state === "already_paid" ? "paid" : b.state === "pending" ? "pending" : "failed"}&order=${createdOrder?.id ?? ""}`;
                 }}>

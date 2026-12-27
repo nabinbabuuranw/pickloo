@@ -247,7 +247,7 @@ export async function createOrder(
       }).catch(() => undefined);
       await notifyCustomerOrderConfirmation({
         id: order.id, customerName: order.customerName, email: order.email,
-        totalPaisa: order.totalPaisa,
+        totalPaisa: order.totalPaisa, paymentMethod,
         itemsLabel: order.items.map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g`).join(", "),
       }).catch(() => undefined);
       return order;

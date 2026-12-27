@@ -182,8 +182,12 @@ export async function notifyOwnerNewTicket(ticket: {
  * customer email on the order. Never claims sent when not configured. */
 export async function notifyCustomerOrderConfirmation(order: {
   id: string; customerName: string; email?: string; totalPaisa: number;
-  itemsLabel?: string;
+  itemsLabel?: string; paymentMethod?: string;
 }): Promise<"sent" | "not-configured" | "no-email" | "failed"> {
+  const online = Boolean(order.paymentMethod && order.paymentMethod !== "cod");
+  const methodLabel = !online ? "Cash on Delivery"
+    : order.paymentMethod === "esewa" ? "eSewa"
+    : order.paymentMethod === "khalti" ? "Khalti" : "Fonepay";
   const to = (order.email ?? "").trim();
   if (!to) { await logEmailAttempt("customer-order", order.id, "no-email"); return "no-email"; }
   if (!ownerEmailConfigured()) {
@@ -198,13 +202,13 @@ export async function notifyCustomerOrderConfirmation(order: {
       headers: { Authorization: `Bearer ${target.apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         from: target.from, to: [to],
-        subject: `PICKLOO order ${order.id} confirmed — Cash on Delivery`,
+        subject: `PICKLOO order ${order.id} confirmed — ${methodLabel}`,
         text: [
           `Namaste ${order.customerName},`,
           `Your PICKLOO order ${order.id} is confirmed.`,
           order.itemsLabel ? `Items: ${order.itemsLabel}` : "",
-          `Total (Cash on Delivery): Rs. ${(order.totalPaisa / 100).toLocaleString("en-IN")}`,
-          "We will call you to confirm delivery. Track with your order ID and phone number on pickloo.vercel.app/track-order.",
+          `Total (${methodLabel}): Rs. ${(order.totalPaisa / 100).toLocaleString("en-IN")}`,
+          online ? "Your payment is being verified with the provider; we will call you to confirm delivery. Track with your order ID and phone number on pickloo.vercel.app/track-order." : "We will call you to confirm delivery. Track with your order ID and phone number on pickloo.vercel.app/track-order.",
         ].filter(Boolean).join("\n"),
       }),
     });

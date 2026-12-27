@@ -126,10 +126,10 @@ describe("status, labels, thresholds", () => {
     expect(storefrontStockLabel(0)).toBe("Out of stock");
     expect(storefrontStockLabel(4)).toBe("Only 4 left");
     expect(storefrontStockLabel(10)).toBe("Only 10 left");
-    expect(storefrontStockLabel(11)).toBeNull();
+    expect(storefrontStockLabel(11)).toBe("In stock");
     expect(storefrontStockLabel(null)).toBeNull();
     expect(storefrontStockLabel(undefined)).toBeNull();
-    expect(storefrontStockLabel(4, 3)).toBeNull();
+    expect(storefrontStockLabel(4, 3)).toBe("In stock");
   });
 
   it("quantity caps at real stock, 99 when unknown", () => {

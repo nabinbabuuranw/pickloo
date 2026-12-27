@@ -52,7 +52,7 @@ export function QuickView({
         role="dialog"
         aria-modal="true"
         aria-label={`Quick view: ${product.name}`}
-        className="bg-white w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-7"
+        className="bg-white w-full min-w-0 max-w-2xl max-h-[92vh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-3xl p-5 sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -68,13 +68,13 @@ export function QuickView({
           </button>
         </div>
 
-        <div className="mt-3 grid sm:grid-cols-2 gap-6">
-          <div className={`relative ${isPackshot(product.image) ? "bg-white" : "bg-warm"} rounded-2xl overflow-hidden aspect-[4/3]`}>
-            {stockLabel && (<span className={`absolute top-3 right-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</span>)}
+        <div className="mt-3 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className={`relative min-w-0 ${isPackshot(product.image) ? "bg-white" : "bg-warm"} rounded-2xl overflow-hidden aspect-[4/3]`}>
+            {stockLabel && (<span className={`absolute top-3 right-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : stockLabel === "In stock" ? "bg-secondary-soft text-secondary-dark border border-secondary-dark/30" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</span>)}
             <FadeImage src={product.image} alt={product.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className={isPackshot(product.image) ? "object-contain" : "object-cover"} />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <h2 className="text-xl font-extrabold text-charcoal">{product.name}</h2>
             <p className="text-sm text-charcoal/60">{product.weightGrams}g · Chicken Pickle</p>
             <p className="mt-3">
@@ -82,12 +82,12 @@ export function QuickView({
             </p>
             <p className="text-xs text-charcoal/50">
             </p>
-            {stockLabel && !outOfStock && (
+            {stockLabel && !outOfStock && stockLabel !== "In stock" && (
               <p className="mt-2 text-sm font-bold text-warning">{stockLabel}</p>
             )}
             <p className="mt-3 text-sm text-charcoal/80">{product.description}</p>
 
-            <div className="mt-5 flex items-center gap-2">
+            <div className="mt-5 flex flex-wrap items-center gap-2">
               <div className="flex items-center border border-charcoal/20 rounded-full" aria-label="Quantity">
                 <button
                   type="button"
@@ -116,7 +116,7 @@ export function QuickView({
                   setAdded(true);
                   window.setTimeout(() => setAdded(false), 1800);
                 }}
-                className="flex-1 h-11 rounded-full bg-charcoal disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
+                className="flex-1 h-11 rounded-full bg-charcoal disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark min-w-0"
               >
                 <AddToCartLabel added={added} outOfStock={outOfStock} />
               </button>

@@ -41,6 +41,7 @@ export function ShopBrowser({
   // Mobile: filters collapsed by default so products are not below the fold.
   const [filtersOpen, setFiltersOpen] = useState(false);
 
+  const inStockCount = products.filter((p) => p.stock != null && p.stock > 0).length;
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = products.filter((p) => {
@@ -181,7 +182,7 @@ export function ShopBrowser({
         <p className="text-sm text-charcoal/60" role="status">
           Showing {visible.length} of {results.length} product{results.length === 1 ? "" : "s"}
           {showWishlistOnly && hydrated && wishlist.length === 0 ? " — your wishlist is empty" : ""}
-          {availability === "in-stock" ? " — stock is not confirmed for any product yet" : ""}
+          {availability === "in-stock" && inStockCount === 0 ? " — stock is not confirmed for any product yet" : ""}
         </p>
         {filtersActive && (
           <button type="button" onClick={clearFilters} className="text-sm font-semibold text-primary-dark underline focus-visible:outline-2 focus-visible:outline-primary-dark">
