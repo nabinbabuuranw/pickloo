@@ -2,6 +2,7 @@ import { z } from "zod";
 import { query } from "@/lib/server/db";
 import { requireModule } from "@/lib/server/rbac";
 import { auditLog } from "@/lib/server/audit";
+import { hydrateTickets } from "@/lib/server/support";
 import { notify } from "@/lib/server/notifications";
 import { guardDb, json, readJson, serverError } from "@/lib/server/http";
 export const dynamic = "force-dynamic";
@@ -29,5 +30,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (parsed.data.assignedTo)
       await notify({ email: parsed.data.assignedTo, title: `Support ticket ${id} assigned to you` });
     return json({ ticket: rows[0] });
+  } catch (err) { return serverError(err); }
+}
+
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const guard = guardDb(); if (guard) return guard;
+  const gate = await requireModule("support");
+  if (!gate.ok) return json({ error: gate.error }, gate.status);
+  const { id } = await params;
+  try {
+    const rows = await query("SELECT * FROM support_tickets WHERE id = $1", [id]);
+    if (!rows[0]) return json({ error: "Ticket not found." }, 404);
+    const [ticket] = await hydrateTickets(rows);
+    return json({ ticket: { ...ticket,
+      customerName: rows[0].customer_name ?? "", email: rows[0].email ?? "" } });
   } catch (err) { return serverError(err); }
 }

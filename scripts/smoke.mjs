@@ -60,7 +60,7 @@ for (const path of ["/sitemap.xml", "/robots.txt"]) {
     `status ${res.status}`);
 }
 
-for (const path of ["/account", "/admin", "/staff", "/support", "/inventory", "/delivery", "/finance"]) {
+for (const path of ["/account", "/admin", "/staff", "/support", "/inventory", "/delivery-dashboard", "/finance"]) {
   const { res } = await get(path);
   const location = res.headers.get("location") ?? "";
   // Without Clerk keys (local no-env) protected pages render the labelled
@@ -75,13 +75,21 @@ for (const path of ["/account", "/admin", "/staff", "/support", "/inventory", "/
 for (const path of [
   "/api/admin/orders", "/api/admin/products", "/api/staff/orders",
   "/api/support-desk/tickets", "/api/inventory", "/api/delivery",
-  "/api/finance", "/api/admin/staff",
+  "/api/finance", "/api/admin/staff", "/api/admin/shipping/areas",
 ]) {
   const { res } = await get(path);
   // 503 = DB not configured locally (fail-closed guard), also a denial.
   check(`GET ${path} unauthenticated denied`,
     [401, 403, 503].includes(res.status), `status ${res.status}`);
 }
+
+// /delivery is the PUBLIC delivery-areas page (Prompt 15); the staff
+// dashboard moved to /delivery-dashboard (protected, checked above).
+const delivery = await get("/delivery");
+check("GET /delivery public 200 (delivery areas & fees)",
+  delivery.res.status === 200, `status ${delivery.res.status}`);
+check("GET /delivery shows delivery areas heading",
+  /Delivery Areas/i.test(delivery.text));
 
 const shop = await get("/shop?q=500g");
 check("GET /shop?q=500g 200", shop.res.status === 200, `status ${shop.res.status}`);

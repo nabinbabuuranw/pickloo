@@ -6,6 +6,7 @@ import { Card, DashboardShell, Skeleton, Stat } from "./dashboard";
 import { OrderRow } from "./order-ui";
 import { formatNpr } from "@/lib/money";
 import type { RealOrder } from "@/lib/orders-shared";
+import { AdminDashboardCard } from "./admin-dashboard-link";
 
 function useMyOrders() {
   const [orders, setOrders] = useState<RealOrder[] | null>(null);
@@ -26,6 +27,7 @@ export function RealAccountOverview() {
   const { orders, error } = useMyOrders();
   return (
     <DashboardShell kind="account" title="My Account" real>
+      <div className="mb-6 empty:hidden"><AdminDashboardCard /></div>
       {error ? (
         <Card><p role="alert" className="text-primary-dark">{error}</p></Card>
       ) : !orders ? (
@@ -82,6 +84,23 @@ export function RealPaymentsPage() {
           the current payment method.
         </p>
       </Card>
+    </DashboardShell>
+  );
+}
+
+export function RealSettingsPage() {
+  return (
+    <DashboardShell kind="account" title="Settings" real>
+      <div className="space-y-6">
+        <AdminDashboardCard />
+        <Card title="Settings">
+          <p className="text-charcoal/65">
+            Notification preferences are not connected yet, so nothing is
+            shown here rather than placeholder toggles. Orders, addresses,
+            profile, reviews and support are live in the other sections.
+          </p>
+        </Card>
+      </div>
     </DashboardShell>
   );
 }

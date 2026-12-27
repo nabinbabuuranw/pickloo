@@ -24,15 +24,16 @@ export interface OrderLike {
   totalPaisa: number;
   status: OrderStatus;
   paymentStatus: string;
+  paymentMethod?: string;
   history: { status: OrderStatus; at: string; note: string }[];
   createdAt: string;
 }
 import { Badge, Card } from "./dashboard";
 
 export function statusTone(s: string): "green" | "red" | "amber" | "neutral" {
-  if (s === "delivered" || s === "refunded" || s === "collected" || s === "approved" || s === "processed" || s === "resolved") return "green";
+  if (s === "delivered" || s === "refunded" || s === "collected" || s === "paid" || s === "approved" || s === "processed" || s === "resolved") return "green";
   if (s === "cancelled" || s === "rejected" || s === "failed" || s === "urgent") return "red";
-  if (s === "pending" || s === "return_requested" || s === "open" || s === "requested" || s === "high") return "amber";
+  if (s === "pending" || s === "payment_pending" || s === "return_requested" || s === "open" || s === "requested" || s === "high") return "amber";
   return "neutral";
 }
 export function OrderRow({ order, href }: { order: OrderLike; href: string }) {
@@ -46,7 +47,7 @@ export function OrderRow({ order, href }: { order: OrderLike; href: string }) {
       </div>
       <div className="flex items-center gap-3">
         <Badge tone={statusTone(order.status)}>{ORDER_STATUS_LABELS[order.status]}</Badge>
-        <Badge tone={statusTone(order.paymentStatus)}>COD {order.paymentStatus}</Badge>
+        <Badge tone={statusTone(order.paymentStatus)}>{(order.paymentMethod ?? "cod").toUpperCase()} {order.paymentStatus}</Badge>
         <span className="font-extrabold">{formatNpr(order.totalPaisa)}</span>
       </div>
     </article>

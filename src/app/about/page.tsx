@@ -3,17 +3,29 @@ import Image from "next/image";
 import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { PageShell } from "@/components/ui";
+import {
+  contentParagraphs, getPublishedContent,
+} from "@/lib/server/storefront-content";
 
 export const metadata: Metadata = {
   title: "About",
   description: "Pickloo is a growing Nepali food brand making small-batch handcrafted chicken pickle in Inaruwa-1, Sunsari, Nepal.",
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const published = await getPublishedContent("about");
   return (
     <PageShell title="About Pickloo">
       <div className="grid gap-8 lg:grid-cols-2 items-start">
         <div className="bg-white rounded-[2rem] border border-line shadow-card p-8 space-y-4 text-charcoal/75 leading-relaxed">
+          {published ? (
+            contentParagraphs(published.body).map((paragraph, i) => (
+              <p key={i} className={i === 0
+                ? "text-lg font-semibold text-charcoal" : undefined}>
+                {paragraph}
+              </p>
+            ))
+          ) : (<>
           <p className="text-lg font-semibold text-charcoal">
             Chicken pickle, done right.
           </p>
@@ -30,6 +42,7 @@ export default function AboutPage() {
             Our chicken pickle comes in 250g, 500g and 1000g jars — pick the size that
             fits your table.
           </p>
+          </>)}
           <div className="pt-2 flex flex-wrap gap-3">
             <Link href="/shop" className="rounded-full bg-primary-dark text-white font-semibold px-6 py-2.5 text-sm hover:bg-primary-darker">
               Shop Pickloo

@@ -8,6 +8,10 @@ export interface RealOrderItem {
   weightGrams: number;
   unitPricePaisa: number;
   quantity: number;
+  /** Stock was not counted when ordered (nothing deducted). */
+  stockUnknown?: boolean;
+  stockDeducted?: boolean;
+  stockRestored?: boolean;
 }
 
 export interface RealOrder {
@@ -28,12 +32,18 @@ export interface RealOrder {
   subtotalPaisa: number;
   discountPaisa: number;
   couponCode: string;
-  /** 0 = no delivery fee charged online; confirmed by phone. */
+  /** Fee charged online in paisa (0 when phone-confirmed or free). */
   deliveryPaisa: number;
+  /** phone = confirmed by phone, charged = area fee in total, free = threshold met. */
+  deliveryFeeStatus?: "phone" | "charged" | "free";
+  deliveryZoneName?: string;
+  /** Per-location delivery area snapshot (Prompt 15). */
+  deliveryAreaId?: number | null;
+  deliveryAreaName?: string;
   totalPaisa: number;
   status: OrderStatus;
-  paymentMethod: "cod";
-  paymentStatus: "pending" | "collected" | "refunded";
+  paymentMethod: "cod" | "esewa" | "khalti" | "fonepay";
+  paymentStatus: "pending" | "payment_pending" | "paid" | "failed" | "collected" | "refunded";
   notes: string;
   history: { status: OrderStatus; at: string; note: string }[];
   createdAt: string;

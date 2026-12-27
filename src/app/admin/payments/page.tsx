@@ -1,5 +1,5 @@
 "use client";
-import { RealNotWiredPage } from "@/components/admin-real";
+import { RealPaymentsPage } from "@/components/admin-modules";
 import { useBackend } from "@/components/use-backend";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, btnGhost, Card, DashboardShell, PermissionGate, Stat } from "@/components/dashboard";
@@ -51,6 +51,6 @@ export default function AdminPaymentsPage() {
   const backend = useBackend();
   if (backend.loading) return null;
   return backend.dbConfigured
-    ? <RealNotWiredPage title="Payments" />
+    ? <RealPaymentsPage />
     : <DemoAdminPaymentsPage />;
 }

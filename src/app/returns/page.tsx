@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PolicyPage
+    <PolicyPage contentKey="returns"
       title="Returns & Refunds"
       intro="If something is wrong with your order, talk to us."
       sections={[

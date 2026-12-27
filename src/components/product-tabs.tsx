@@ -88,8 +88,8 @@ export function ProductTabs({ product }: { product: Product }) {
           <div>
             <p>
               Ingredients, allergens, expiry date, storage instructions and nutrition
-              information are <strong>pending owner confirmation</strong> and will be
-              published here exactly as verified — we do not guess food labelling.
+              information: <strong>not provided</strong> on this page. Ask us before
+              ordering if you need them — we do not guess food labelling.
             </p>
             <p className="mt-3">
               Questions before ordering? Call{" "}
@@ -102,9 +102,9 @@ export function ProductTabs({ product }: { product: Product }) {
         {active === 3 && (
           <div>
             <ul className="list-disc pl-5 space-y-2">
-              <li>Cash on Delivery (COD) is the payment method being set up for launch.</li>
-              <li>Delivery areas and delivery charge are to be confirmed by the owner — no fee is promised here yet.</li>
-              <li>Online payments (eSewa / Khalti / Fonepay) are not live yet.</li>
+              <li>Cash on Delivery (COD) — pay in cash when your order arrives.</li>
+              <li>Delivery charge is confirmed by phone after you order, unless your district shows a fee at checkout.</li>
+              <li>Online payments (eSewa / Khalti / Fonepay) are not available.</li>
             </ul>
             <p className="mt-4 flex flex-wrap gap-4">
               <Link href="/shipping" className="font-semibold text-primary-dark underline">Shipping information</Link>

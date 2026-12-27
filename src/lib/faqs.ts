@@ -20,22 +20,22 @@ export const FAQS: { question: string; answer: string }[] = [
   {
     question: "How do I pay?",
     answer:
-      "Cash on Delivery is the current payment method. eSewa, Khalti and Fonepay are planned and will be announced once merchant setup is complete.",
+      "Cash on Delivery — pay in cash when your order arrives. eSewa, Khalti and Fonepay are not available.",
   },
   {
     question: "Can I order on this website right now?",
     answer:
-      "Online ordering is not open yet. To ask about ordering today, call us or message us on Instagram/TikTok.",
+      "Yes — order on this website with Cash on Delivery, or call/WhatsApp us.",
   },
   {
     question: "What are the delivery areas and charges?",
     answer:
-      "Delivery areas, charges and times are to be confirmed by the owner before launch. We don't publish delivery promises we haven't verified.",
+      "Delivery charge is confirmed by phone after you order, unless your district shows a fee at checkout.",
   },
   {
     question: "What are the ingredients, allergens and shelf life?",
     answer:
-      "Formal ingredient, allergen, expiry and storage information is pending owner-verified labelling and will be published here once confirmed.",
+      "Ingredient, allergen, expiry and storage information is not provided on the product page. Call or WhatsApp us before ordering if you need it.",
   },
   {
     question: "How do I contact Pickloo?",

@@ -9,7 +9,11 @@ const schema = z.object({
   orderId: z.string().min(3).max(64),
   amountPaisa: z.number().int().min(1),
   reason: z.string().trim().min(2).max(500),
-});
+  gateway: z.enum(["cod", "esewa", "khalti", "fonepay"]).optional(),
+  providerReference: z.string().trim().max(200).optional(),
+  isManual: z.boolean().optional(),
+}).refine((d) => d.isManual !== false || Boolean(d.providerReference?.trim()),
+  { message: "Provider reference required for a gateway refund (or mark manual)" });
 export async function POST(req: Request) {
   const guard = guardDb(); if (guard) return guard;
   const gate = await requireModule("finance");
@@ -28,9 +32,12 @@ export async function POST(req: Request) {
       if (Number(prior.rows[0].total) + parsed.data.amountPaisa > rows[0].total_paisa)
         throw new Error("Refund exceeds the order total.");
       const inserted = await client.query(
-        "INSERT INTO refunds (order_id, amount_paisa, reason, actor) VALUES ($1,$2,$3,$4) RETURNING *",
+        `INSERT INTO refunds (order_id, amount_paisa, reason, actor, gateway, provider_reference, is_manual)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
         [parsed.data.orderId, parsed.data.amountPaisa, parsed.data.reason,
-         gate.actor.user.email]);
+         gate.actor.user.email, parsed.data.gateway ?? "cod",
+         parsed.data.providerReference ?? "",
+         parsed.data.isManual ?? !parsed.data.providerReference]);
       return { refund: inserted.rows[0], cust: rows[0] };
     });
     await auditLog(gate.actor.user.email, "refund.record",

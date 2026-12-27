@@ -20,6 +20,7 @@ import {
   type CartItem,
   type CartLine,
 } from "@/lib/cart-logic";
+import { maxQuantityForStock } from "@/lib/stock";
 
 const CART_KEY = "pickloo-cart-v1";
 const WISHLIST_KEY = "pickloo-wishlist-v1";
@@ -40,6 +41,9 @@ interface StoreContextValue {
   updateQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
+  /** Real counted stock by product id (null = not counted/unknown). */
+  stockById: Record<string, number | null>;
+  lowStockThresholdById: Record<string, number>;
   toggleWishlist: (productId: string) => void;
   isWishlisted: (productId: string) => boolean;
   couponCode: string;
@@ -63,6 +67,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [couponCode, setCouponCodeState] = useState("");
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
+  const [stockById, setStockById] = useState<Record<string, number | null>>({});
+  const [lowStockThresholdById, setLowStockThresholdById] =
+    useState<Record<string, number>>({});
+
+  // Real stock for quantity caps (Prompt 6): DB catalogue via
+  // /api/products. Unknown (null/absent) never caps below 99 and
+  // never claims availability; the server re-checks at checkout.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/products")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body) => {
+        if (cancelled || !body?.fromDb || !Array.isArray(body.products)) return;
+        const stock: Record<string, number | null> = {};
+        const thresholds: Record<string, number> = {};
+        for (const p of body.products) {
+          stock[p.id] = p.stock ?? null;
+          thresholds[p.id] = p.lowStockThreshold ?? 10;
+        }
+        setStockById(stock);
+        setLowStockThresholdById(thresholds);
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     setCartItems(loadJson<CartItem[]>(CART_KEY, []));
@@ -81,16 +110,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const addToCart = useCallback(
     (productId: string, quantity = 1, opts?: { openDrawer?: boolean }) => {
-      setCartItems((items) => addItem(items, productId, quantity));
+      const max = maxQuantityForStock(stockById[productId]);
+      if (max <= 0) return; // counted out of stock: cannot add
+      setCartItems((items) => addItem(items, productId, quantity, max));
       if (opts?.openDrawer !== false) setCartDrawerOpen(true);
     },
-    [],
+    [stockById],
   );
   const closeCartDrawer = useCallback(() => setCartDrawerOpen(false), []);
 
   const updateQuantity = useCallback((productId: string, quantity: number) => {
-    setCartItems((items) => setItemQuantity(items, productId, quantity));
-  }, []);
+    const max = maxQuantityForStock(stockById[productId]);
+    setCartItems((items) => setItemQuantity(items, productId, quantity, max));
+  }, [stockById]);
 
   const removeFromCart = useCallback((productId: string) => {
     setCartItems((items) => removeItem(items, productId));
@@ -133,8 +165,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       isWishlisted,
       couponCode,
       setCouponCode,
+      stockById,
+      lowStockThresholdById,
     }),
-    [cartItems, wishlist, hydrated, addToCart, cartDrawerOpen, closeCartDrawer, updateQuantity, removeFromCart, clearCart, toggleWishlist, isWishlisted, couponCode, setCouponCode],
+    [cartItems, wishlist, hydrated, addToCart, cartDrawerOpen, closeCartDrawer, updateQuantity, removeFromCart, clearCart, toggleWishlist, isWishlisted, couponCode, setCouponCode, stockById, lowStockThresholdById],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

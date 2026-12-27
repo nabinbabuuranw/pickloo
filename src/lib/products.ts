@@ -25,6 +25,8 @@ export interface Product {
   gallery: { src: string; alt: string }[];
   /** DB stock when known; null/undefined = unknown, never claim availability. */
   stock?: number | null;
+  /** Per-variant low-stock threshold (DB, default 10). */
+  lowStockThreshold?: number;
   sku?: string;
   /** Food info — render ONLY filled fields; never invent values. */
   food?: ProductFoodInfo;
@@ -39,7 +41,7 @@ export interface ProductFoodInfo {
   foodLicence?: string;
 }
 
-/** Filled food-info rows for display; empty fields are hidden, not labelled. */
+/** Food-info rows for display; unknown values read "Not provided". */
 export function foodInfoRows(
   product: Product,
 ): { label: string; value: string }[] {
@@ -52,9 +54,10 @@ export function foodInfoRows(
     ["Storage", f.storage],
     ["Food licence", f.foodLicence],
   ];
-  return rows
-    .filter(([, v]) => v && v.trim().length > 0)
-    .map(([label, value]) => ({ label, value: (value as string).trim() }));
+  return rows.map(([label, value]) => ({
+    label,
+    value: value && value.trim().length > 0 ? value.trim() : "Not provided",
+  }));
 }
 
 export const CATEGORIES = [

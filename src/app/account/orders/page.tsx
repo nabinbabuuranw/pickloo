@@ -11,7 +11,7 @@ import { inputClass } from "@/components/ui";
 function DemoOrdersPage() {
   const { db, hydrated } = useDemo();
   const [filter, setFilter] = useState("all");
-  const mine = db.orders.filter((o) => o.customerId === db.profile.id && (filter === "all" || o.status === filter));
+  const mine = db.orders.filter((o) => o.customerId === db.profile.id && o.status !== "cancelled" && (filter === "all" || o.status === filter));
   return (
     <DashboardShell kind="account" title="My Orders (demo)">
       {!hydrated ? <Skeleton /> : (
@@ -20,7 +20,7 @@ function DemoOrdersPage() {
             <select aria-label="Filter orders by status" className={`${inputClass} mt-1.5`} value={filter}
               onChange={(e) => setFilter(e.target.value)}>
               <option value="all">All demo orders</option>
-              {ORDER_STATUSES.map((s) => <option key={s} value={s}>{ORDER_STATUS_LABELS[s]}</option>)}
+              {ORDER_STATUSES.filter((s) => s !== "cancelled").map((s) => <option key={s} value={s}>{ORDER_STATUS_LABELS[s]}</option>)}
             </select></label>
           {mine.length === 0
             ? <p className="text-charcoal/65 py-8 text-center">No demo orders with this status.</p>
@@ -52,7 +52,7 @@ function RealOrdersPage() {
           <select aria-label="Filter orders by status" className={`${inputClass} mt-1.5`} value={filter}
             onChange={(e) => setFilter(e.target.value)}>
             <option value="all">All orders</option>
-            {ORDER_STATUSES.map((s) => <option key={s} value={s}>{ORDER_STATUS_LABELS[s]}</option>)}
+            {ORDER_STATUSES.filter((s) => s !== "cancelled").map((s) => <option key={s} value={s}>{ORDER_STATUS_LABELS[s]}</option>)}
           </select></label>
         {error ? <p role="alert" className="text-primary-dark py-6 text-center">{error}</p>
           : orders === null ? <Skeleton />

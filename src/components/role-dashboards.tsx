@@ -38,7 +38,7 @@ function useResource(url: string) {
 const MODULE_LINKS: [Module, string, string][] = [
   ["admin", "/admin", "Admin"], ["staff", "/staff", "Staff"],
   ["support", "/support", "Support"], ["inventory", "/inventory", "Inventory"],
-  ["delivery", "/delivery", "Delivery"], ["finance", "/finance", "Finance"],
+  ["delivery", "/delivery-dashboard", "Delivery"], ["finance", "/finance", "Finance"],
 ];
 
 function DeptShell({ title, module, error, children }: {
@@ -523,7 +523,7 @@ export function RealStaffAdminPage() {
           Dashboards: <Link className="font-semibold text-primary-dark" href="/staff">/staff</Link>{" "}
           <Link className="font-semibold text-primary-dark" href="/support">/support</Link>{" "}
           <Link className="font-semibold text-primary-dark" href="/inventory">/inventory</Link>{" "}
-          <Link className="font-semibold text-primary-dark" href="/delivery">/delivery</Link>{" "}
+          <Link className="font-semibold text-primary-dark" href="/delivery-dashboard">/delivery-dashboard</Link>{" "}
           <Link className="font-semibold text-primary-dark" href="/finance">/finance</Link>
         </p>
       </Card>

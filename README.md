@@ -1,16 +1,18 @@
 # PICKLOO — E-commerce Platform
 
-Production-intent replacement for https://pickloo.zalient.shop/ .
-**Phase 1+2 storefront and Phase 3-5 demo dashboards built locally only (2026-12-26). Not deployed. Orders not live.**
+Live: https://pickloo.vercel.app (Next.js, Clerk, Neon Postgres, COD).
+Real orders/admin/stock/delivery zones; online gateways disabled until
+merchant credentials are supplied. Order handling: docs/ORDER_RUNBOOK.md.
 
-PICKLOO — *We make everyday food exciting.* Small-batch handcrafted chicken
-pickle, Inaruwa-1, Sunsari, Nepal · +977 9716311232 · iconiquepickloo@gmail.com
+PICKLOO — *We make everyday food exciting.* Chicken pickle,
+Inaruwa-1, Sunsari, Nepal · +977 9716311232 · iconiquepickloo@gmail.com
 
-> ⚠️ Demo catalogue: prices pending owner confirmation. Supabase is **not**
-> connected: customer/admin dashboards run on a clearly-labelled local demo
-> database (`src/lib/demo-db/`, localStorage, "Demo Customer", `DEMO-` order
-> ids). Checkout creates a **demo order in your browser only** — no real
-> order is placed, no payment is taken, nothing leaves the device.
+## Uptime / health
+Point an uptime monitor at `GET /api/health`. Healthy:
+`ok:true, dbHealthy:true, blockers:[]`. `blockers` lists go-live gaps
+(e.g. `order-email-not-configured` until RESEND_API_KEY +
+ORDER_NOTIFICATION_FROM + ORDER_NOTIFICATION_TO are set in Vercel).
+No secrets or error detail are exposed by the endpoint.
 
 ## Quick start
 

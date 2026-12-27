@@ -1,8 +1,11 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
+import { staggerDelayS } from "@/lib/motion";
 
-/** Subtle scroll reveal; no-ops for reduced-motion (CSS also guards). */
-export function Reveal({ children, className = "" }: { children: ReactNode; className?: string }) {
+/** Subtle scroll reveal; delay via stagger index. No-ops reduced-motion. */
+export function Reveal({ children, className = "", index = 0 }: {
+  children: ReactNode; className?: string; index?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -18,5 +21,10 @@ export function Reveal({ children, className = "" }: { children: ReactNode; clas
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  return <div ref={ref} className={`reveal ${className}`}>{children}</div>;
+  return (
+    <div ref={ref} className={`reveal ${className}`}
+      style={{ transitionDelay: `${staggerDelayS(index)}s` }}>
+      {children}
+    </div>
+  );
 }

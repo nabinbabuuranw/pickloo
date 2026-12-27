@@ -1,0 +1,173 @@
+import { paymentGatewayNames } from "./payments";
+import { query } from "./db";
+import { ownerEmailConfigured } from "./notifications";
+import { minOrderTotalPaisa } from "@/lib/delivery";
+import { listDeliveryAreas } from "./delivery-areas";
+import { SITE } from "@/lib/site";
+
+/**
+ * Launch readiness from real DB/env state (zip-core behaviour on the
+ * existing pg layer). done=true verified, false not done, null =
+ * owner must confirm (cannot be verified from data). Nothing invented.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export interface ReadinessItem {
+  label: string;
+  done: boolean | null;
+  detail: string;
+  href?: string;
+  action?: string;
+}
+
+export async function getReadiness(): Promise<{
+  items: ReadinessItem[];
+  counts: { done: number; notDone: number; ownerConfirm: number; total: number };
+}> {
+  const [products, coupons, orders, areas, staff] = await Promise.all([
+    query("SELECT * FROM products WHERE is_active ORDER BY weight_grams"),
+    query("SELECT code, is_active FROM coupons"),
+    query("SELECT id, status FROM orders WHERE id = 'PKL-123386'"),
+    listDeliveryAreas().catch(() => []),
+    query("SELECT COUNT(*)::int AS n FROM staff_roles WHERE is_active")
+      .catch(() => [{ n: 0 }]),
+  ]);
+  const activeAreas = areas.filter((a) => a.active);
+  const covered = new Set(activeAreas.map((a) => a.district));
+  const foodMissing = products.filter((p: any) =>
+    !p.ingredients?.trim() || !p.allergens?.trim() || !p.net_weight?.trim() ||
+    !p.shelf_life?.trim() || !p.storage_instructions?.trim() ||
+    !p.food_licence?.trim());
+  const demo10 = coupons.find((c: any) => c.code === "DEMO10" && c.is_active);
+  const testOrder = orders[0];
+  const clerkKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
+  const minOrder = minOrderTotalPaisa();
+  const adminCount = (process.env.ADMIN_EMAILS ?? "")
+    .split(",").map((e) => e.trim()).filter(Boolean).length;
+
+  const items: ReadinessItem[] = [
+    {
+      label: "Delivery areas (districts served)",
+      done: activeAreas.length > 0,
+      detail: activeAreas.length > 0
+        ? `${activeAreas.length} active area(s) covering ${covered.size} district(s): ${[...covered].join(", ")}. Checkout requires an area; other districts are refused.`
+        : "No active delivery area — checkout accepts any district and confirms the charge by phone (legacy flow). Add areas in Shipping to charge per location; once any area is active, unserved districts are refused.",
+      href: "/admin/shipping", action: "Delivery areas",
+    },
+    {
+      label: "Delivery fees / free-delivery threshold",
+      done: activeAreas.length > 0,
+      detail: activeAreas.length === 0
+        ? "Set per-area fees in Shipping (district, area, fee, free-over, minimum, ETA, COD)."
+        : activeAreas.slice(0, 8).map((a) =>
+            `${a.district}/${a.areaName}: Rs. ${(a.feePaisa / 100).toLocaleString("en-IN")}` +
+            (a.freeAbovePaisa !== null
+              ? `, free over Rs. ${(a.freeAbovePaisa / 100).toLocaleString("en-IN")}` : ""),
+          ).join(" · ") + (activeAreas.length > 8 ? ` · +${activeAreas.length - 8} more` : ""),
+      href: "/admin/shipping", action: "Set fees",
+    },
+    {
+      label: "Minimum order",
+      done: minOrder > 0 ? true : null,
+      detail: minOrder > 0
+        ? `MIN_ORDER_TOTAL is Rs. ${(minOrder / 100).toLocaleString("en-IN")} (subtotal).`
+        : "No minimum order. Set MIN_ORDER_TOTAL (rupees) in env if wanted.",
+    },
+    {
+      label: "Final prices confirmed by owner",
+      done: null,
+      detail: `Current: ${products.map((p: any) =>
+        `${p.weight_grams}g Rs. ${(p.price_paisa / 100).toLocaleString("en-IN")}`).join(" · ")}. Owner must confirm these are final.`,
+      href: "/admin/products", action: "Edit prices",
+    },
+    {
+      label: "Stock counts entered",
+      done: products.length > 0 && products.every((p: any) => p.stock !== null),
+      detail: products.map((p: any) =>
+        `${p.weight_grams}g: ${p.stock === null ? "unknown" : p.stock}`).join(" · ") +
+        ". Stock 0 blocks ordering; unknown never claims availability.",
+      href: "/admin/products", action: "Enter stock",
+    },
+    {
+      label: "Ingredients / allergens / net weight / shelf life / storage / food licence",
+      done: products.length > 0 && foodMissing.length === 0,
+      detail: foodMissing.length
+        ? `Missing fields on: ${foodMissing.map((p: any) => `${p.name} ${p.weight_grams}g`).join(", ")}. Empty fields are hidden on product pages.`
+        : "Filled for all active products.",
+      href: "/admin/products", action: "Fill food info",
+    },
+    {
+      label: "DEMO10 placeholder coupon deactivated",
+      done: !demo10,
+      detail: demo10
+        ? "DEMO10 is still ACTIVE in the database — deactivate unless owner confirms keeping it."
+        : "No active DEMO10 coupon.",
+      href: "/admin/coupons", action: "Coupons",
+    },
+    {
+      label: "Test order PKL-123386 cancelled",
+      done: !testOrder || testOrder.status === "cancelled",
+      detail: testOrder
+        ? `Still exists with status ${testOrder.status} — cancel it so stats stay clean.`
+        : "Not present in orders.",
+      href: "/admin/orders", action: "Orders",
+    },
+    {
+      label: "Admin access (ADMIN_EMAILS / staff roles)",
+      done: adminCount > 0,
+      detail: `${adminCount} ADMIN_EMAILS address(es), ${staff[0]?.n ?? 0} active staff role(s). Staff are assigned in Admin → Staff.`,
+      href: "/admin/staff", action: "Staff",
+    },
+    {
+      label: "Support hours confirmed",
+      done: null,
+      detail: "Not published anywhere yet. Owner to confirm hours before showing them.",
+      href: "/admin/settings", action: "Settings",
+    },
+    {
+      label: "Policy pages approved by owner",
+      done: null,
+      detail: "Shipping/returns/privacy/terms state only verified facts (COD, delivery as configured, real contact). Owner to approve wording; return/refund terms still need decisions.",
+      href: "/shipping", action: "View shipping page",
+    },
+    {
+      label: "Clerk production keys + signed-in verification",
+      done: clerkKey.startsWith("pk_live_"),
+      detail: clerkKey.startsWith("pk_live_")
+        ? "Live publishable key detected. Still verify a real signed-in customer/admin/staff session."
+        : "Development keys (or none) in use. Create Clerk production instance, swap keys in Vercel env, verify signed-in flows.",
+    },
+    {
+      label: "Owner new-order email notification",
+      done: ownerEmailConfigured(),
+      detail: ownerEmailConfigured()
+        ? "Resend env configured — email sends on new orders (in-app notification always on)."
+        : "In-app notification to ADMIN_EMAILS is on. Email pending Resend env (RESEND_API_KEY, ORDER_NOTIFICATION_TO, ORDER_NOTIFICATION_FROM). WhatsApp pending provider choice.",
+    },
+    {
+      label: "Site URL / SEO canonical",
+      done: !SITE.url.includes("localhost"),
+      detail: `Canonical base: ${SITE.url}. Set NEXT_PUBLIC_SITE_URL when a custom domain exists.`,
+    },
+    {
+      label: "Database backup / restore drill",
+      done: null,
+      detail: "Runbook in docs/BACKUP_RESTORE.md. Drill pending prod access (Neon branch restore test).",
+    },
+    {
+      label: "Online payments (eSewa/Khalti/Fonepay)",
+      done: paymentGatewayNames().length > 0,
+      detail: paymentGatewayNames().length > 0
+        ? `Configured: ${paymentGatewayNames().join(", ")} (server-verified). Verify a sandbox payment before taking real money.`
+        : "COD only. Gateways need owner merchant credentials + sandbox verification — never simulated.",
+    },
+  ];
+  return {
+    items,
+    counts: {
+      done: items.filter((i) => i.done === true).length,
+      notDone: items.filter((i) => i.done === false).length,
+      ownerConfirm: items.filter((i) => i.done === null).length,
+      total: items.length,
+    },
+  };
+}

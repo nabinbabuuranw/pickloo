@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useBackend } from "@/components/use-backend";
 import type { RealOrder } from "@/lib/orders-shared";
 import { useDemo } from "@/components/demo-provider";
@@ -7,6 +7,9 @@ import { Badge, btnGhost, btnPrimary, Card, DashboardShell, PermissionGate } fro
 import { Invoice, OrderRow, OrderTimeline, statusTone } from "@/components/order-ui";
 import { inputClass } from "@/components/ui";
 import { formatNpr } from "@/lib/money";
+import { formatOrderAge } from "@/lib/orders-query";
+import type { PeriodId } from "@/lib/periods";
+import { PeriodToggle } from "@/components/period-toggle";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, can, nextOrderStatuses, transitionOrder, withAudit, type OrderStatus } from "@/lib/demo-db";
 
 function DemoAdminOrdersPage() {
@@ -105,23 +108,63 @@ function DemoAdminOrdersPage() {
 }
 
 function RealAdminOrdersPage() {
+  // Triage defaults: pending + confirmed, today (Nepal), oldest first —
+  // the orders that need a confirmation call, in the order they arrived.
   const [orders, setOrders] = useState<RealOrder[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState("triage");
+  const [period, setPeriod] = useState<PeriodId>("today");
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
+  const [selectedDetail, setSelectedDetail] = useState<RealOrder | null>(null);
   const [busy, setBusy] = useState(false);
-  async function load() {
-    const res = await fetch("/api/admin/orders");
-    const data = await res.json().catch(() => ({}));
-    if (res.ok) setOrders(data.orders);
-    else setError(data.error ?? "Could not load orders.");
-  }
-  useEffect(() => { load(); }, []);
-  const visible = (orders ?? []).filter((o) =>
-    (filter === "all" || o.status === filter) &&
-    (o.id + o.customerName + o.phone).toLowerCase().includes(query.toLowerCase()));
-  const selected = (orders ?? []).find((o) => o.id === selectedId) ?? visible[0];
+  const [attempts, setAttempts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const params = new URLSearchParams({
+      period, page: String(page), pageSize: String(pageSize), sort: "oldest",
+    });
+    if (filter === "triage") params.set("status", "pending,confirmed");
+    else if (filter !== "all") params.set("status", filter);
+    if (search) params.set("search", search);
+    try {
+      const res = await fetch(`/api/admin/orders?${params}`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setOrders(data.orders);
+        setTotal(data.total ?? data.orders.length);
+        setError("");
+      } else setError(data.error ?? "Could not load orders.");
+    } catch {
+      setError("Could not load orders.");
+    } finally { setLoading(false); }
+  }, [filter, period, search, page]);
+  useEffect(() => { load(); }, [load]);
+  const selectedForAttempts = selectedDetail?.id ?? selectedId;
+  useEffect(() => {
+    if (!selectedForAttempts) { setAttempts([]); return; }
+    fetch(`/api/admin/orders/${encodeURIComponent(selectedForAttempts)}`)
+      .then((r) => r.json()).then((b) => setAttempts(b.attempts ?? []))
+      .catch(() => setAttempts([]));
+  }, [selectedForAttempts]);
+  // Debounced search resets to the first page.
+  useEffect(() => {
+    const t = setTimeout(() => { setSearch(query.trim()); setPage(1); }, 350);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  const visible = orders ?? [];
+  const selected = selectedDetail && selectedDetail.id === selectedId
+    ? selectedDetail
+    : visible.find((o) => o.id === selectedId) ?? visible[0];
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+
   function exportCsv() {
     const cell = (v: string | number) => {
       const text = String(v);
@@ -151,7 +194,9 @@ function RealAdminOrdersPage() {
         body: JSON.stringify({ status }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Could not update status.");
-      setOrders((prev) => (prev ?? []).map((o) => o.id === data.order.id ? data.order : o));
+      setSelectedId(data.order.id);
+      setSelectedDetail(data.order);
+      await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update status.");
     } finally { setBusy(false); }
@@ -164,28 +209,62 @@ function RealAdminOrdersPage() {
           <p className="text-charcoal/65 mt-2 text-sm">Sign in with an email listed in ADMIN_EMAILS, then reload this page.</p></Card>
       ) : (
       <div className="grid gap-6 xl:grid-cols-2 items-start">
-        <Card title={`Orders (${visible.length})`}>
-          <div className="grid gap-3 sm:grid-cols-2 mb-4">
-            <label className="text-sm font-semibold">Status
-              <select aria-label="Filter by status" className={`${inputClass} mt-1.5`} value={filter}
-                onChange={(e) => setFilter(e.target.value)}>
-                <option value="all">All</option>
-                {ORDER_STATUSES.map((s) => <option key={s} value={s}>{ORDER_STATUS_LABELS[s]}</option>)}
-              </select></label>
-            <label className="text-sm font-semibold">Search
-              <input aria-label="Search orders" className={`${inputClass} mt-1.5`} placeholder="PKL-123456, name, phone"
-                value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+        <Card title={`Orders (${total}) — oldest first`}>
+          <div className="mb-4 space-y-3">
+            <PeriodToggle value={period} onChange={(p) => { setPeriod(p); setPage(1); }} label="Orders period" />
+            {period === "today" && filter === "triage" && (
+              <p className="text-sm text-charcoal/60">
+                Showing today&apos;s pending + confirmed orders. Older waiting
+                orders: switch the period to Last 7 days or All time.
+              </p>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold">Status
+                <select aria-label="Filter by status" className={`${inputClass} mt-1.5`} value={filter}
+                  onChange={(e) => { setFilter(e.target.value); setPage(1); }}>
+                  <option value="triage">Needs action (pending + confirmed)</option>
+                  <option value="all">All statuses</option>
+                  {ORDER_STATUSES.map((s) => <option key={s} value={s}>{ORDER_STATUS_LABELS[s]}</option>)}
+                </select></label>
+              <label className="text-sm font-semibold">Search
+                <input aria-label="Search orders" className={`${inputClass} mt-1.5`} placeholder="PKL-123456, name, phone"
+                  value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button className={btnGhost} onClick={load} disabled={loading}>
+                {loading ? "Refreshing…" : "Refresh"}</button>
+              <button className={btnGhost} onClick={exportCsv} disabled={visible.length === 0}>
+                Export CSV (this page, {visible.length})</button>
+            </div>
           </div>
-          <div className="mb-4"><button className={btnGhost} onClick={exportCsv} disabled={visible.length === 0}>Export CSV ({visible.length})</button></div>
           {error && <p role="alert" className="text-primary-dark mb-3">{error}</p>}
           {orders === null ? <p className="text-charcoal/65 py-6 text-center">Loading…</p>
-            : visible.length === 0 ? <p className="text-charcoal/65 py-6 text-center">No orders match.</p> : (
+            : visible.length === 0 ? <p className="text-charcoal/65 py-6 text-center">No orders match. Try a wider period.</p> : (
             <div className="space-y-3">{visible.map((o) => (
-              <button key={o.id} type="button" onClick={() => setSelectedId(o.id)}
+              <button key={o.id} type="button"
+                onClick={() => { setSelectedId(o.id); setSelectedDetail(o); }}
                 className={`block w-full text-left rounded-2xl focus-visible:outline-2 focus-visible:outline-primary-dark ${selected?.id === o.id ? "ring-2 ring-primary-dark" : ""}`}
                 aria-pressed={selected?.id === o.id}>
                 <OrderRow order={o} href="/admin/orders" />
+                <span className="mt-1 flex flex-wrap gap-2">
+                  <Badge tone={o.status === "pending" ? "amber" : "neutral"}>
+                    {formatOrderAge(o.createdAt)} · {new Date(o.createdAt).toLocaleString("en-GB")}
+                  </Badge>
+                  {o.items.some((i) => i.stockUnknown) && (
+                    <Badge tone="amber">Stock unknown at order</Badge>
+                  )}
+                </span>
               </button>))}</div>
+          )}
+          {total > pageSize && (
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <button className={btnGhost} disabled={page <= 1 || loading}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</button>
+              <p className="text-sm text-charcoal/65" role="status">
+                Page {page} of {pageCount} · {total} orders</p>
+              <button className={btnGhost} disabled={page >= pageCount || loading}
+                onClick={() => setPage((p) => p + 1)}>Next</button>
+            </div>
           )}
         </Card>
         {selected ? (
@@ -193,13 +272,14 @@ function RealAdminOrdersPage() {
             <Card title={`${selected.id} — order detail`}>
               <div className="flex flex-wrap gap-2 mb-4">
                 <Badge tone={statusTone(selected.status)}>{ORDER_STATUS_LABELS[selected.status]}</Badge>
-                <Badge tone={statusTone(selected.paymentStatus)}>COD {selected.paymentStatus}</Badge>
+                <Badge tone={statusTone(selected.paymentStatus)}>{(selected.paymentMethod ?? "cod").toUpperCase()} {selected.paymentStatus}</Badge>
                 <Badge>{formatNpr(selected.totalPaisa)} total</Badge>
+                <Badge>{formatOrderAge(selected.createdAt)}</Badge>
               </div>
               <dl className="grid gap-2 text-sm sm:grid-cols-2">
                 <div><dt className="text-charcoal/55">Customer</dt><dd className="font-semibold">{selected.customerName} · {selected.phone}</dd></div>
                 <div><dt className="text-charcoal/55">Address</dt><dd className="font-semibold">{selected.address}, {selected.locality}, {selected.city}, {selected.district}, {selected.province}</dd></div>
-                <div><dt className="text-charcoal/55">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams}g ×${i.quantity}`).join(", ")}</dd></div>
+                <div><dt className="text-charcoal/55">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams}g ×${i.quantity}${i.stockUnknown ? " (stock unknown at order — not deducted)" : ""}`).join(", ")}</dd></div>
                 <div><dt className="text-charcoal/55">Delivery charge</dt><dd className="font-semibold">Confirmed by phone</dd></div>
               </dl>
               <div className="flex flex-wrap gap-2 mt-5" role="group" aria-label="Change order status">
@@ -212,6 +292,26 @@ function RealAdminOrdersPage() {
                       {s === "cancelled" ? "Cancel order" : `Mark ${ORDER_STATUS_LABELS[s]}`}</button>
                   ))}
               </div>
+              {attempts.length > 0 && (
+                <div className="mt-6">
+                  <h3 className="font-extrabold mb-2">Payment attempts</h3>
+                  <ul className="space-y-2 text-sm">
+                    {attempts.map((a: any) => (
+                      <li key={a.id} className="rounded-xl border border-line p-3">
+                        <span className="font-bold capitalize">{a.gateway}</span>{" "}
+                        <Badge tone={a.status === "verified" ? "green" : a.status === "pending" || a.status === "initiated" ? "amber" : "red"}>
+                          {a.status === "verified" ? "verified paid" : a.status}</Badge>{" "}
+                        {formatNpr(a.amount_paisa)}
+                        <span className="block text-xs text-charcoal/60">
+                          Our ref {a.our_reference}
+                          {a.provider_reference ? ` · provider ref ${a.provider_reference}` : ""}
+                          {" · "}{new Date(a.created_at).toLocaleString("en-GB")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="mt-6"><h3 className="font-extrabold mb-3">Timeline</h3><OrderTimeline order={selected} /></div>
             </Card>
             <Invoice order={selected} real />

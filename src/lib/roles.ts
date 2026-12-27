@@ -28,6 +28,14 @@ export function canAccessModule(
 export function modulesForRole(role: StaffRole | null | undefined): Module[] {
   return role ? [...ROLE_MODULES[role]] : [];
 }
+/** Direct dashboard link for a signed-in admin/staff member, else null. */
+export function dashboardLinkForRole(
+  role: StaffRole | null | undefined,
+): { href: string; label: string } | null {
+  if (!role) return null;
+  if (role === "super_admin") return { href: "/admin", label: "Admin Dashboard" };
+  return { href: `/${role}`, label: `${ROLE_LABELS[role]} Dashboard` };
+}
 export function isStaffRole(value: unknown): value is StaffRole {
   return typeof value === "string" && (STAFF_ROLES as readonly string[]).includes(value);
 }
@@ -54,27 +62,10 @@ export function deliveryStatusForOrder(orderStatus: string): DeliveryStatus | nu
   }
 }
 
-/** Stock adjustment math: never below zero; unknown (null) stays unknown unless set. */
-export function adjustedStock(
-  current: number | null, delta: number,
-): { ok: true; stock: number } | { ok: false; error: string } {
-  if (!Number.isInteger(delta) || delta === 0)
-    return { ok: false, error: "Adjustment must be a non-zero whole number." };
-  if (current === null) {
-    if (delta < 0)
-      return { ok: false, error: "Stock is not set yet — add stock first (stock in)." };
-    return { ok: true, stock: delta };
-  }
-  const next = current + delta;
-  if (next < 0)
-    return { ok: false, error: `Only ${current} in stock; cannot remove ${-delta}.` };
-  return { ok: true, stock: next };
-}
-
-export const LOW_STOCK_THRESHOLD = 10;
-export function isLowStock(stock: number | null): boolean {
-  return stock !== null && stock <= LOW_STOCK_THRESHOLD;
-}
+/** Stock math lives in @/lib/stock (Prompt 6); re-exported for compat. */
+export { adjustedStock, isLowStock } from "./stock";
+import { DEFAULT_LOW_STOCK_THRESHOLD } from "./stock";
+export const LOW_STOCK_THRESHOLD = DEFAULT_LOW_STOCK_THRESHOLD;
 
 /** Finance totals (paisa). Revenue = COD collected; net = collected - refunds - expenses. */
 export function financeTotals(input: {

@@ -37,6 +37,7 @@ export const SITE = {
   location: "Inaruwa-1, Sunsari, Nepal",
   phoneDisplay: "+977 9716311232",
   phoneHref: "tel:+9779716311232",
+  whatsappHref: "https://wa.me/9779716311232",
   email: "iconiquepickloo@gmail.com",
   instagram: "https://www.instagram.com/pickloo.np/",
   tiktok: "https://www.tiktok.com/@pickloo.np",

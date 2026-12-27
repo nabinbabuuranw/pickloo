@@ -7,28 +7,44 @@ export interface CartItem {
 
 export const MAX_QUANTITY_PER_ITEM = 99;
 
-export function clampQuantity(quantity: number): number {
-  if (!Number.isFinite(quantity)) return 1;
-  return Math.min(MAX_QUANTITY_PER_ITEM, Math.max(1, Math.floor(quantity)));
+export function clampQuantity(
+  quantity: number, maxQuantity: number = MAX_QUANTITY_PER_ITEM,
+): number {
+  const cap = Math.max(0, Math.min(MAX_QUANTITY_PER_ITEM, Math.floor(maxQuantity)));
+  if (!Number.isFinite(quantity)) return Math.min(1, cap);
+  return Math.min(cap, Math.max(1, Math.floor(quantity)));
 }
 
 /** Pure cart operations — unit-tested in tests/cart.test.ts. */
-export function addItem(items: CartItem[], productId: string, quantity = 1): CartItem[] {
+/**
+ * Add to cart, capped at maxQuantity when real stock is counted
+ * (Prompt 6). maxQuantity 0 (out of stock) adds nothing.
+ */
+export function addItem(
+  items: CartItem[], productId: string, quantity = 1,
+  maxQuantity: number = MAX_QUANTITY_PER_ITEM,
+): CartItem[] {
+  if (maxQuantity <= 0) return items;
   const existing = items.find((i) => i.productId === productId);
   if (existing) {
     return items.map((i) =>
       i.productId === productId
-        ? { ...i, quantity: clampQuantity(i.quantity + quantity) }
+        ? { ...i, quantity: clampQuantity(i.quantity + quantity, maxQuantity) }
         : i,
     );
   }
-  return [...items, { productId, quantity: clampQuantity(quantity) }];
+  return [...items, { productId, quantity: clampQuantity(quantity, maxQuantity) }];
 }
 
-export function setItemQuantity(items: CartItem[], productId: string, quantity: number): CartItem[] {
-  if (quantity <= 0) return items.filter((i) => i.productId !== productId);
+export function setItemQuantity(
+  items: CartItem[], productId: string, quantity: number,
+  maxQuantity: number = MAX_QUANTITY_PER_ITEM,
+): CartItem[] {
+  if (quantity <= 0 || maxQuantity <= 0)
+    return items.filter((i) => i.productId !== productId);
   return items.map((i) =>
-    i.productId === productId ? { ...i, quantity: clampQuantity(quantity) } : i,
+    i.productId === productId
+      ? { ...i, quantity: clampQuantity(quantity, maxQuantity) } : i,
   );
 }
 

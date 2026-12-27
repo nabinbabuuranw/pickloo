@@ -11,7 +11,7 @@ import { formatNpr } from "@/lib/money";
 function DemoAccountPage() {
   const { db, hydrated } = useDemo();
   const { wishlist } = useStore();
-  const mine = db.orders.filter((o) => o.customerId === db.profile.id);
+  const mine = db.orders.filter((o) => o.customerId === db.profile.id && o.status !== "cancelled");
   return (
     <DashboardShell kind="account" title={`Namaste, ${db.profile.fullName}`}>
       {!hydrated ? <Skeleton /> : (

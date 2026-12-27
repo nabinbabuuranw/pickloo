@@ -7,6 +7,8 @@ export interface BackendState {
   /** True once DATABASE_URL is provisioned — real orders/data. */
   dbConfigured: boolean;
   clerkConfigured: boolean;
+  /** DB configured but health ping failed — refuse orders, no demo. */
+  dbDegraded: boolean;
 }
 
 let cached: Omit<BackendState, "loading"> | null = null;
@@ -19,7 +21,7 @@ export function useBackend(): BackendState {
   const [state, setState] = useState<BackendState>(
     cached
       ? { loading: false, ...cached }
-      : { loading: true, dbConfigured: false, clerkConfigured: false },
+      : { loading: true, dbConfigured: false, clerkConfigured: false, dbDegraded: false },
   );
   useEffect(() => {
     if (cached) return;
@@ -30,11 +32,12 @@ export function useBackend(): BackendState {
         cached = {
           dbConfigured: Boolean(data.dbConfigured),
           clerkConfigured: Boolean(data.clerkConfigured),
+          dbDegraded: Boolean(data.dbConfigured && (data.degraded || data.dbHealthy === false)),
         };
         if (!cancelled) setState({ loading: false, ...cached });
       })
       .catch(() => {
-        cached = { dbConfigured: false, clerkConfigured: false };
+        cached = { dbConfigured: false, clerkConfigured: false, dbDegraded: false };
         if (!cancelled) setState({ loading: false, ...cached });
       });
     return () => {

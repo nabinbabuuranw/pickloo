@@ -1,5 +1,5 @@
 "use client";
-import { RealNotWiredPage } from "@/components/admin-real";
+import { RealNotificationsPage } from "@/components/admin-modules";
 import { useBackend } from "@/components/use-backend";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, btnGhost, Card, DashboardShell, PermissionGate } from "@/components/dashboard";
@@ -39,6 +39,6 @@ export default function AdminNotificationsPage() {
   const backend = useBackend();
   if (backend.loading) return null;
   return backend.dbConfigured
-    ? <RealNotWiredPage title="Notifications" />
+    ? <RealNotificationsPage />
     : <DemoAdminNotificationsPage />;
 }

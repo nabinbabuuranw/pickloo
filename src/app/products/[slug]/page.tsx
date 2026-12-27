@@ -12,6 +12,7 @@ import { RecentlyViewed } from "@/components/recently-viewed";
 import { ProductCard } from "@/components/product-card";
 import { ProductDetailActions } from "@/components/product-detail-actions";
 import { PendingNotice } from "@/components/ui";
+import { storefrontStockLabel } from "@/lib/stock";
 
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ slug: p.slug }));
@@ -125,8 +126,10 @@ export default async function ProductPage({
           <p className="mt-4">
             <span className="text-3xl font-extrabold text-primary-dark">{formatNpr(product.pricePaisa)}</span>
           </p>
-          {product.stock != null && product.stock <= 0 && (
-            <p className="mt-1 text-sm font-bold text-primary-dark">Out of stock</p>
+          {storefrontStockLabel(product.stock, product.lowStockThreshold) && (
+            <p className="mt-1 text-sm font-bold text-primary-dark">
+              {storefrontStockLabel(product.stock, product.lowStockThreshold)}
+            </p>
           )}
           <div className="mt-5">
             <p className="text-sm font-semibold" id="size-label">Jar size</p>
@@ -163,7 +166,7 @@ export default async function ProductPage({
             {product.stock != null && (
               <div className="flex justify-between px-5 py-3">
                 <dt className="text-charcoal/60">Availability</dt>
-                <dd className="font-medium">{product.stock > 0 ? "In stock" : "Out of stock"}</dd>
+                <dd className="font-medium">{storefrontStockLabel(product.stock, product.lowStockThreshold) ?? "In stock"}</dd>
               </div>
             )}
             {product.sku?.trim() && (

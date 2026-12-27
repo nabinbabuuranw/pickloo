@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { PageShell, PendingNotice } from "@/components/ui";
 import { FAQS } from "@/lib/faqs";
+import { getPublishedContent } from "@/lib/server/storefront-content";
 
 export const metadata: Metadata = {
   title: "FAQ",
@@ -10,9 +11,13 @@ export const metadata: Metadata = {
 };
 
 
-export default function FaqPage() {
+export default async function FaqPage() {
+  const published = await getPublishedContent("faq");
   return (
     <PageShell title="Frequently Asked Questions">
+      {published && (
+        <p className="mb-6 max-w-3xl text-charcoal/75">{published.body}</p>
+      )}
       <div className="space-y-3 max-w-3xl">
         {FAQS.map((faq) => (
           <details key={faq.question} className="bg-white rounded-2xl border border-line px-6 py-4 group">

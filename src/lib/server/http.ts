@@ -26,7 +26,16 @@ export async function readJson(req: Request): Promise<Record<string, unknown>> {
   }
 }
 
+/**
+ * 500 without leaking internals: the real error (which can contain SQL,
+ * connection strings or stack detail) goes to the server log under a
+ * correlation id; the client only sees a generic message + that id.
+ */
 export function serverError(err: unknown) {
-  const message = err instanceof Error ? err.message : "Unexpected server error";
-  return json({ error: message }, 500);
+  const correlationId = crypto.randomUUID();
+  console.error(`[serverError ${correlationId}]`, err);
+  return json(
+    { error: "Something went wrong. Please try again.", correlationId },
+    500,
+  );
 }

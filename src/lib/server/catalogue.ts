@@ -13,17 +13,38 @@ export interface CatalogueCategory {
   description: string;
 }
 
+/**
+ * Degraded state: DB configured but the catalogue query failed, so the
+ * storefront is serving the code fallback. Surfaced honestly via
+ * /api/health instead of silently pretending the DB catalogue is live.
+ */
+let catalogueDegraded = false;
+let catalogueLastErrorAt: string | null = null;
+let catalogueLastSuccessAt: string | null = null;
+
+export function catalogueHealth() {
+  return {
+    degraded: catalogueDegraded,
+    lastErrorAt: catalogueLastErrorAt,
+    lastSuccessAt: catalogueLastSuccessAt,
+  };
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export async function getCatalogue(): Promise<{
   products: Product[];
   categories: CatalogueCategory[];
   fromDb: boolean;
+  /** True when DB configured but catalogue query failed (fallback served). */
+  degraded: boolean;
+  correlationId?: string;
 }> {
   if (!dbConfigured)
     return {
       products: PRODUCTS,
       categories: CATEGORIES.map((c) => ({ ...c })),
       fromDb: false,
+      degraded: false,
     };
   try {
     const rows = await query(
@@ -34,6 +55,8 @@ export async function getCatalogue(): Promise<{
     );
     const products: Product[] = rows.map((r: any) => {
       const code = PRODUCTS.find((p) => p.slug === r.slug);
+      const dbImages: { url: string; alt: string }[] =
+        Array.isArray(r.images) ? r.images.filter((i: any) => i?.url) : [];
       return {
         id: r.slug,
         slug: r.slug,
@@ -43,10 +66,13 @@ export async function getCatalogue(): Promise<{
         originalPricePaisa: r.compare_at_paisa ?? r.price_paisa,
         category: r.category_slug,
         description: r.description || code?.description || "",
-        image: r.image || code?.image || "",
-        imageAlt: code?.imageAlt ?? `${r.name} ${r.weight_grams}g`,
-        gallery: code?.gallery ?? (r.image ? [{ src: r.image, alt: r.name }] : []),
+        image: dbImages[0]?.url || r.image || code?.image || "/images/pickloo/crown.jpg",
+        imageAlt: dbImages[0]?.alt || code?.imageAlt || `${r.name} ${r.weight_grams}g`,
+        gallery: dbImages.length
+          ? dbImages.map((i) => ({ src: i.url, alt: i.alt || r.name }))
+          : code?.gallery ?? (r.image ? [{ src: r.image, alt: r.name }] : []),
         stock: r.stock,
+        lowStockThreshold: r.low_stock_threshold ?? 10,
         sku: r.sku ?? "",
         food: {
           ingredients: r.ingredients ?? "",
@@ -58,19 +84,29 @@ export async function getCatalogue(): Promise<{
         },
       };
     });
+    catalogueDegraded = false;
+    catalogueLastSuccessAt = new Date().toISOString();
     return {
       products,
       categories: cats.map((c: any) => ({
         slug: c.slug, name: c.name, description: c.description,
       })),
       fromDb: true,
+      degraded: false,
     };
-  } catch {
-    // DB configured but unreachable: fall back so storefront never blanks.
+  } catch (err) {
+    // DB configured but unreachable: fall back so storefront never
+    // blanks, but log it and flag degradation for /api/health.
+    catalogueDegraded = true;
+    catalogueLastErrorAt = new Date().toISOString();
+    const correlationId = `cat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    console.error(`[catalogue] DB catalogue failed, serving code fallback correlationId=${correlationId}`, err);
     return {
       products: PRODUCTS,
       categories: CATEGORIES.map((c) => ({ ...c })),
       fromDb: false,
+      degraded: true,
+      correlationId,
     };
   }
 }
@@ -87,4 +123,28 @@ export async function getDbCoupons(): Promise<CouponDef[]> {
     usageLimit: r.usage_limit ?? null,
     perCustomerLimit: r.per_customer_limit ?? null,
   }));
+}
+
+/**
+ * Health probe on the SAME connection path the shop page uses
+ * (query() -> ensureSchema + pool, products table), so /api/health
+ * and /shop can never disagree about database health again.
+ */
+export async function pingCatalogue(timeoutMs = 3000): Promise<boolean> {
+  if (!dbConfigured) return false;
+  try {
+    await Promise.race([
+      query("SELECT slug FROM products LIMIT 1"),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("catalogue ping timeout")), timeoutMs)),
+    ]);
+    catalogueDegraded = false;
+    catalogueLastSuccessAt = new Date().toISOString();
+    return true;
+  } catch (err) {
+    catalogueDegraded = true;
+    catalogueLastErrorAt = new Date().toISOString();
+    console.error("[catalogue] health ping failed", err);
+    return false;
+  }
 }

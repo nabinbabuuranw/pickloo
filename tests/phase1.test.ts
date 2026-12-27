@@ -65,13 +65,13 @@ describe("coupon usage limits", () => {
   });
 });
 
-describe("product food info (render only filled fields)", () => {
-  it("empty food info renders no rows (no 'to be confirmed' text)", () => {
-    expect(foodInfoRows(PRODUCTS[0])).toEqual([]);
-    expect(foodInfoRows({ ...PRODUCTS[0], food: { ingredients: "  ", allergens: "" } }))
-      .toEqual([]);
+describe("product food info (unknown = Not provided)", () => {
+  it("empty food info renders Not provided rows", () => {
+    const rows = foodInfoRows(PRODUCTS[0]);
+    expect(rows).toHaveLength(6);
+    expect(rows.every((r) => r.value === "Not provided")).toBe(true);
   });
-  it("filled fields render trimmed, in order", () => {
+  it("filled fields render trimmed, unknowns Not provided, in order", () => {
     const rows = foodInfoRows({
       ...PRODUCTS[0],
       food: { allergens: "Chicken", ingredients: " Chicken, spices ", foodLicence: "LIC-1" },
@@ -79,6 +79,9 @@ describe("product food info (render only filled fields)", () => {
     expect(rows).toEqual([
       { label: "Ingredients", value: "Chicken, spices" },
       { label: "Allergens", value: "Chicken" },
+      { label: "Net weight", value: "Not provided" },
+      { label: "Shelf life", value: "Not provided" },
+      { label: "Storage", value: "Not provided" },
       { label: "Food licence", value: "LIC-1" },
     ]);
   });

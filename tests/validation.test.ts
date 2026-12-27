@@ -50,10 +50,11 @@ describe("checkout schema", () => {
     expect(checkoutSchema.safeParse(valid).success).toBe(true);
   });
 
-  it("rejects online payment methods while gateways are setup-pending", () => {
-    for (const method of ["esewa", "khalti", "fonepay"]) {
-      expect(checkoutSchema.safeParse({ ...valid, paymentMethod: method }).success).toBe(false);
+  it("accepts gateway ids in schema; server refuses unconfigured gateways", () => {
+    for (const method of ["cod", "esewa", "khalti", "fonepay"]) {
+      expect(checkoutSchema.safeParse({ ...valid, paymentMethod: method }).success).toBe(true);
     }
+    expect(checkoutSchema.safeParse({ ...valid, paymentMethod: "card" }).success).toBe(false);
   });
 
   it("rejects bad phone, province and short address", () => {
@@ -66,7 +67,7 @@ describe("checkout schema", () => {
 });
 
 describe("register schema", () => {
-  it("requires matching passwords of at least 8 characters", () => {
+  it("requires matching passwords of 8-15 characters", () => {
     const base = {
       fullName: "Test Customer",
       email: "test@example.com",
@@ -77,5 +78,9 @@ describe("register schema", () => {
     expect(registerSchema.safeParse(base).success).toBe(true);
     expect(registerSchema.safeParse({ ...base, confirmPassword: "different" }).success).toBe(false);
     expect(registerSchema.safeParse({ ...base, password: "short", confirmPassword: "short" }).success).toBe(false);
+    const tooLong = "a".repeat(16);
+    expect(registerSchema.safeParse({ ...base, password: tooLong, confirmPassword: tooLong }).success).toBe(false);
+    const maxOk = "a".repeat(15);
+    expect(registerSchema.safeParse({ ...base, password: maxOk, confirmPassword: maxOk }).success).toBe(true);
   });
 });

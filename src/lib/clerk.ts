@@ -40,3 +40,19 @@ export const clerkAppearance = {
     footerActionLink: "text-[#ED3D22] hover:text-[#c9331c] font-semibold",
   },
 } as const;
+
+/**
+ * True when Clerk session cookies suggest a signed-in visitor. Lets the
+ * header skip loading the Clerk UI chunk entirely for signed-out
+ * storefront visitors (the avatar button only renders signed-in).
+ * __client_uat is a unix timestamp, "0" when signed out.
+ */
+export function hasClerkSessionCookie(cookieHeader: string): boolean {
+  for (const part of cookieHeader.split(";")) {
+    const [name, ...rest] = part.trim().split("=");
+    const value = rest.join("=");
+    if (name === "__session" && value) return true;
+    if (name === "__client_uat" && value && value !== "0") return true;
+  }
+  return false;
+}

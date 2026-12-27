@@ -84,3 +84,39 @@ export async function replyTicket(
     ).catch(() => {});
   return rows[0] ? (await hydrateTickets(rows))[0] : null;
 }
+
+/** Guest ticket (no account): name + email/phone identify it later. */
+export async function createGuestTicket(input: {
+  name: string; email: string; phone: string; subject: string;
+  category: string; orderId?: string; body: string;
+}): Promise<RealTicket> {
+  const id = `TKT-${randomInt(100000, 1000000)}`;
+  const message = { author: input.name, body: input.body,
+    createdAt: new Date().toISOString() };
+  const rows = await query(
+    `INSERT INTO support_tickets (id, clerk_user_id, customer_name, email,
+       phone, subject, category, priority, status, order_id, messages)
+     VALUES ($1,NULL,$2,$3,$4,$5,$6,'normal','open',$7,$8::jsonb) RETURNING *`,
+    [id, input.name, input.email.toLowerCase(), input.phone, input.subject,
+     input.category, input.orderId ?? "", JSON.stringify([message])],
+  );
+  await query(
+    "INSERT INTO ticket_messages (ticket_id, author, author_email, is_staff, body) VALUES ($1,$2,$3,false,$4)",
+    [id, input.name, input.email.toLowerCase(), input.body],
+  ).catch(() => {});
+  return rowToTicket(rows[0]);
+}
+
+/** Guest ticket lookup: ID + the email or phone it was opened with. */
+export async function getGuestTicket(
+  id: string, contact: string,
+): Promise<RealTicket | null> {
+  const wanted = contact.trim().toLowerCase();
+  const rows = await query(
+    `SELECT * FROM support_tickets WHERE UPPER(id) = UPPER($1)
+       AND (lower(email) = $2 OR phone = $3)`,
+    [id.trim(), wanted, contact.trim()],
+  );
+  if (!rows[0]) return null;
+  return (await hydrateTickets(rows))[0];
+}

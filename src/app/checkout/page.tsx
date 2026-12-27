@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatNpr } from "@/lib/money";
 import { PRODUCTS } from "@/lib/products";
 import {
@@ -18,7 +18,14 @@ import { calculateOrderTotals, createDemoOrder, type DemoOrder } from "@/lib/dem
 import { useBackend } from "@/components/use-backend";
 import type { RealOrder } from "@/lib/orders-shared";
 import { EmptyState, Field, PageShell, PendingNotice, inputClass } from "@/components/ui";
-import { DELIVERY_CONFIG, deliveryConfigured, servedDistricts } from "@/lib/delivery";
+import { SITE } from "@/lib/site";
+import {
+  DELIVERY_CONFIG, deliveryConfigured, resolveAreaDelivery, servedDistricts,
+  type DeliveryArea,
+} from "@/lib/delivery";
+import {
+  NEPAL_PROVINCE_DISTRICTS, NEPAL_PROVINCES_LIST,
+} from "@/lib/nepal-districts";
 
 export default function CheckoutPage() {
   const { lines, subtotalPaisa, hydrated, couponCode, setCouponCode, clearCart } = useStore();
@@ -36,6 +43,39 @@ export default function CheckoutPage() {
   const [orderError, setOrderError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState<CheckoutInput | null>(null);
+  // Per-location delivery areas (real mode, Prompt 15): only
+  // gate/charge once the owner activates an area in /admin/shipping;
+  // while none is active, the legacy phone-confirmed flow applies.
+  const [dbAreas, setDbAreas] = useState<DeliveryArea[]>([]);
+  const [areasConfigured, setAreasConfigured] = useState(false);
+  const [district, setDistrict] = useState("");
+  const [areaId, setAreaId] = useState<number | null>(null);
+  const [gateways, setGateways] = useState<string[]>([]);
+  const [payMethod, setPayMethod] = useState("cod");
+  const [qr, setQr] = useState<{ attemptId: string; qrData: string } | null>(null);
+  useEffect(() => {
+    if (!real) return;
+    fetch("/api/payments/methods").then((r) => r.json())
+      .then((b) => setGateways(b.gateways ?? [])).catch(() => {});
+  }, [real]);
+  useEffect(() => {
+    if (!real) return;
+    fetch("/api/delivery-areas").then((r) => r.json()).then((b) => {
+      setAreasConfigured(Boolean(b.configured));
+      setDbAreas(b.areas ?? []);
+    }).catch(() => {});
+  }, [real]);
+  const areasActive = real && areasConfigured;
+  const servedDbDistricts = [...new Set(dbAreas.map((a) => a.district))].sort();
+  const districtAreas = dbAreas.filter((a) => a.district === district);
+  const selectedArea = dbAreas.find((a) => a.id === areaId) ?? null;
+  const deliveryPreview = areasActive && district
+    ? resolveAreaDelivery({
+        district, areaId, subtotalPaisa,
+        paymentMethod: payMethod, areas: dbAreas,
+        supportPhone: SITE.phoneDisplay,
+      })
+    : null;
 
   // Real backend: server prices DB coupons in the order transaction;
   // display totals must not use the demo seed coupon (DEMO10 leak).
@@ -69,6 +109,22 @@ export default function CheckoutPage() {
     }
     setErrors({});
     setOrderError("");
+    if (areasActive && !areaId) {
+      // Once areas are configured an area is required; a district with
+      // no active area is unserved and cannot order online.
+      setErrors({ deliveryArea: district && districtAreas.length === 0
+        ? `We do not deliver to ${district} yet. Call or message ${SITE.phoneDisplay} and we will arrange it.`
+        : "Please select your delivery area." });
+      return;
+    }
+    if (areasActive && deliveryPreview?.error) {
+      setOrderError(deliveryPreview.error);
+      return;
+    }
+    if (backend.dbDegraded) {
+      setOrderError(`Ordering is temporarily unavailable — please order on WhatsApp ${SITE.phoneDisplay}. No order was placed.`);
+      return;
+    }
     if (real) {
       // REAL order: server re-prices from the catalogue and stores in Postgres.
       setPlacing(true);
@@ -81,6 +137,7 @@ export default function CheckoutPage() {
             items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
             couponCode,
             idempotencyKey: idempotencyKey.current,
+            deliveryAreaId: areasActive ? areaId : null,
           }),
         });
         const data = await res.json().catch(() => ({}));
@@ -88,6 +145,28 @@ export default function CheckoutPage() {
           setOrderError(data.error ?? "Could not place the order. Please try again or call us.");
           return;
         }
+        if (data.payment) {
+          const pay = data.payment;
+          clearCart(); setCouponCode(""); setCouponInput("");
+          if (pay.type === "redirect" && pay.url) { window.location.href = pay.url; return; }
+          if (pay.type === "form" && pay.action) {
+            const form = document.createElement("form");
+            form.method = "POST"; form.action = pay.action;
+            for (const [k, v] of Object.entries(pay.fields ?? {})) {
+              const input = document.createElement("input");
+              input.type = "hidden"; input.name = k; input.value = String(v);
+              form.appendChild(input);
+            }
+            document.body.appendChild(form); form.submit(); return;
+          }
+          if (pay.type === "qr") {
+            setQr({ attemptId: pay.attemptId, qrData: pay.qrData ?? "" });
+            setCreatedOrder(data.order as RealOrder);
+            setSubmitted(result.data);
+            return;
+          }
+        }
+        if (data.paymentError) setOrderError(data.paymentError);
         setCreatedOrder(data.order as RealOrder);
         setSubmitted(result.data);
         clearCart();
@@ -130,9 +209,17 @@ export default function CheckoutPage() {
 
   return (
     <PageShell title="Checkout" intro={real
-      ? "Cash on Delivery — pay when your Pickloo jars arrive. Delivery charge is confirmed by phone."
+      ? "Pay cash on delivery, or online where available. Delivery charge depends on your area — see Delivery Areas & Fees."
       : "Demo checkout — creates a labelled DEMO order locally. Orders not live, database setup pending."}>
-      {!real && (
+      {backend.dbDegraded && (
+      <div role="alert" className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="font-semibold">Ordering is temporarily unavailable right now.</p>
+        <p className="mt-1">Please order on WhatsApp{" "}
+          <a className="font-semibold underline" href={SITE.whatsappHref} target="_blank" rel="noreferrer">{SITE.phoneDisplay}</a>{" "}
+          or call <a className="font-semibold underline" href={SITE.phoneHref}>{SITE.phoneDisplay}</a>.</p>
+      </div>
+      )}
+      {!real && !backend.dbDegraded && (
       <div className="mb-6">
         <PendingNotice>
           <strong>Demo checkout.</strong> Submitting creates a <strong>DEMO order in this
@@ -144,12 +231,20 @@ export default function CheckoutPage() {
       )}
 
       {submitted ? (
-        <section className="bg-white rounded-[2rem] border border-line shadow-card p-8" aria-labelledby="demo-summary-heading">
+        <section className="motion-fade-rise bg-white rounded-[2rem] border border-line shadow-card p-8" aria-labelledby="demo-summary-heading">
           <h2 id="demo-summary-heading" className="text-2xl font-extrabold text-charcoal">
             {real ? "Order placed — dhanyabad!" : "Demo order created — orders not live"}
           </h2>
           <p className="mt-2 text-charcoal/70">
-            {real ? (
+            {real && qr ? (
+              <>Scan the Fonepay QR below with your banking app, then tap
+              “I have paid — check”. Your order is confirmed only after we
+              verify the payment with Fonepay.</>
+            ) : real && submitted.paymentMethod !== "cod" ? (
+              <>Your order is placed and payment is being verified with the
+              provider. If payment did not complete, use Track Order to retry.
+              We will call{" "}</>
+            ) : real ? (
               <>Your Cash on Delivery order is confirmed. We will call{" "}
               <strong>{normaliseNepalMobile(submitted.phone)}</strong> to confirm delivery
               details and the delivery charge. Track it any time with your order ID and phone number.</>
@@ -194,15 +289,41 @@ export default function CheckoutPage() {
             <div className="flex justify-between"><dt>Subtotal</dt><dd className="font-semibold">{formatNpr(createdOrder?.subtotalPaisa ?? subtotalPaisa)}</dd></div>
             {(createdOrder?.discountPaisa ?? 0) > 0 && (
               <div className="flex justify-between"><dt>Coupon {createdOrder?.couponCode}</dt><dd>−{formatNpr(createdOrder?.discountPaisa ?? 0)}</dd></div>)}
-            <div className="flex justify-between"><dt>Delivery charge</dt><dd>Confirmed by phone</dd></div>
+            <div className="flex justify-between"><dt>Delivery charge{
+              (createdOrder as RealOrder | null)?.deliveryAreaName
+                ? ` (${(createdOrder as RealOrder).deliveryAreaName})` : ""
+            }</dt><dd>{
+              (createdOrder as RealOrder | null)?.deliveryFeeStatus === "charged"
+                ? formatNpr(createdOrder?.deliveryPaisa ?? 0)
+                : (createdOrder as RealOrder | null)?.deliveryFeeStatus === "free"
+                  ? "Free" : "Confirmed by phone"
+            }</dd></div>
             <div className="flex justify-between text-base font-bold">
-              <dt>{real ? "Total (before delivery)" : "Total (before delivery, demo)"}</dt><dd className="text-primary-dark">{formatNpr(createdOrder?.totalPaisa ?? subtotalPaisa)}</dd>
+              <dt>{!real ? "Total (before delivery, demo)"
+                : (createdOrder as RealOrder | null)?.deliveryFeeStatus === "charged"
+                  ? "Total (incl. delivery)" : "Total (before delivery)"}</dt><dd className="text-primary-dark">{formatNpr(createdOrder?.totalPaisa ?? subtotalPaisa)}</dd>
             </div>
           </dl>
+          {qr && (
+            <div className="mt-6 rounded-2xl border border-line p-5 text-center">
+              <p className="font-bold">Fonepay QR</p>
+              <p className="mt-2 break-all text-xs text-charcoal/60">{qr.qrData}</p>
+              <button type="button" className="mt-4 rounded-full bg-primary-dark text-white font-semibold px-6 py-2.5 text-sm"
+                onClick={async () => {
+                  const res = await fetch("/api/payments/status", { method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ attemptId: qr.attemptId }) });
+                  const b = await res.json().catch(() => ({}));
+                  window.location.href = `/payment/result?state=${b.state === "paid" || b.state === "already_paid" ? "paid" : b.state === "pending" ? "pending" : "failed"}&order=${createdOrder?.id ?? ""}`;
+                }}>
+                I have paid — check
+              </button>
+            </div>
+          )}
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => { setSubmitted(null); setCreatedOrder(null); }}
+              onClick={() => { setSubmitted(null); setCreatedOrder(null); setQr(null); }}
               className="rounded-full border border-charcoal/25 font-semibold px-6 py-2.5 text-sm hover:border-primary-dark hover:text-primary-dark"
             >
               {real ? "Place Another Order" : "New Demo Checkout"}
@@ -237,7 +358,23 @@ export default function CheckoutPage() {
                 </select>
               </Field>
               <Field label="District" htmlFor="district" error={errors.district}>
-                {deliveryConfigured() ? (
+                {areasActive ? (
+                  <select id="district" name="district" value={district}
+                    onChange={(e) => { setDistrict(e.target.value); setAreaId(null); }}
+                    className={inputClass}
+                    aria-invalid={Boolean(errors.district)} aria-describedby={errors.district ? "district-error" : undefined}>
+                    <option value="" disabled>Select your district</option>
+                    {NEPAL_PROVINCES_LIST.map((province) => (
+                      <optgroup key={province} label={province}>
+                        {NEPAL_PROVINCE_DISTRICTS[province].map((d) => (
+                          <option key={d} value={d}>
+                            {d}{servedDbDistricts.includes(d) ? "" : " — not served yet"}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                ) : deliveryConfigured() ? (
                   <select id="district" name="district" defaultValue="" className={inputClass}
                     aria-invalid={Boolean(errors.district)} aria-describedby={errors.district ? "district-error" : undefined}>
                     <option value="" disabled>Select district</option>
@@ -245,9 +382,44 @@ export default function CheckoutPage() {
                   </select>
                 ) : (
                   <input id="district" name="district" autoComplete="address-level2" className={inputClass}
+                    value={district} onChange={(e) => setDistrict(e.target.value)}
                     aria-invalid={Boolean(errors.district)} aria-describedby={errors.district ? "district-error" : undefined} />
                 )}
               </Field>
+              {areasActive && (
+                <Field label="Delivery area" htmlFor="deliveryArea" error={errors.deliveryArea}
+                  hint={district && districtAreas.length > 0
+                    ? "Fee for your area is shown in the order summary."
+                    : undefined}>
+                  <select id="deliveryArea" name="deliveryArea"
+                    value={areaId ?? ""} disabled={!district || districtAreas.length === 0}
+                    onChange={(e) => setAreaId(e.target.value ? Number(e.target.value) : null)}
+                    className={inputClass}
+                    aria-invalid={Boolean(errors.deliveryArea)}
+                    aria-describedby={errors.deliveryArea ? "deliveryArea-error" : undefined}>
+                    <option value="" disabled>
+                      {!district ? "Select your district first"
+                        : districtAreas.length === 0 ? `No delivery areas in ${district} yet`
+                        : "Select your delivery area"}
+                    </option>
+                    {districtAreas.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.areaName} — {a.feePaisa === 0 ? "free delivery" : formatNpr(a.feePaisa)}
+                        {a.etaDays !== null ? ` · ${a.etaDays === 0 ? "same day" : `${a.etaDays} day(s)`}` : ""}
+                        {a.codAllowed ? "" : " · no COD"}
+                      </option>
+                    ))}
+                  </select>
+                  {district && districtAreas.length === 0 && (
+                    <p role="alert" className="mt-1.5 text-xs font-medium text-primary-dark">
+                      We do not deliver to {district} yet. Call or WhatsApp{" "}
+                      <a className="underline" href={SITE.phoneHref}>{SITE.phoneDisplay}</a>{" "}
+                      and we will arrange it.{" "}
+                      <Link href="/delivery" className="underline">See delivery areas</Link>
+                    </p>
+                  )}
+                </Field>
+              )}
               <Field label="Municipality" htmlFor="municipality" error={errors.municipality}>
                 <input id="municipality" name="municipality" autoComplete="address-level2" className={inputClass}
                   placeholder="e.g. Inaruwa"
@@ -274,30 +446,59 @@ export default function CheckoutPage() {
             <fieldset>
               <legend className="text-sm font-semibold text-charcoal mb-2">Payment method</legend>
               <div className="grid gap-2 sm:grid-cols-2">
-                {PAYMENT_METHODS.map((method) => (
+                {PAYMENT_METHODS.map((method) => {
+                  const available = method.id === "cod" || (real && gateways.includes(method.id));
+                  return (
                   <label
                     key={method.id}
-                    className={`flex items-center gap-2.5 rounded-xl border border-charcoal/20 px-4 py-3 text-sm font-medium has-checked:border-primary-dark has-checked:bg-primary-dark/5 ${method.available ? "cursor-pointer" : "opacity-55 cursor-not-allowed"}`}
+                    className={`flex min-h-14 items-center gap-3 rounded-xl border border-charcoal/20 px-4 py-3 text-left text-sm font-medium has-checked:border-primary-dark has-checked:bg-primary-dark/5 ${available ? "cursor-pointer" : "cursor-not-allowed opacity-60 grayscale"}`}
                   >
                     <input
                       type="radio"
                       name="paymentMethod"
                       value={method.id}
-                      disabled={!method.available}
-                      defaultChecked={method.id === "cod"}
-                      className="accent-primary-dark w-4 h-4"
+                      disabled={!available}
+                      checked={payMethod === method.id}
+                      onChange={() => setPayMethod(method.id)}
+                      className="accent-primary-dark h-5 w-5 shrink-0"
                     />
-                    {method.label}
+                    {/* Official provider logo files were not downloadable
+                        from provider brand kits, so this is a plain text
+                        wordmark placeholder — never a redrawn logo.
+                        Height is reserved (h-6) so swapping in official
+                        assets later causes no layout shift. */}
+                    <span aria-hidden="true" className="flex h-6 shrink-0 items-center">
+                      {method.id === "cod" ? (
+                        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M3 7h11v8H3zM14 10h4l3 3v2h-7z" />
+                          <circle cx="7" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" />
+                        </svg>
+                      ) : (
+                        <span className="text-base font-extrabold tracking-tight text-charcoal">
+                          {method.label}
+                        </span>
+                      )}
+                    </span>
+                    <span className="min-w-0">
+                      {method.label}
+                      {!available && (
+                        <span className="ml-2 rounded-full bg-charcoal/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide">
+                          Coming soon
+                        </span>
+                      )}
+                    </span>
                   </label>
-                ))}
+                  );
+                })}
               </div>
               {errors.paymentMethod && (
                 <p role="alert" className="mt-1.5 text-xs font-medium text-primary-dark">{errors.paymentMethod}</p>
               )}
               <p className="mt-2 text-xs text-charcoal/55">
-                Cash on Delivery is the current payment method. eSewa, Khalti and Fonepay are
-                coming soon — merchant setup and sandbox verification are still pending, so
-                they can&apos;t be selected yet.{real ? " Pay in cash when your order arrives." : " No payment is taken in this demo."}
+                {gateways.length > 0 && real
+                  ? "Online payment is confirmed only after we verify it with the provider — a redirect alone never marks an order paid."
+                  : real ? "Pay in cash when your order arrives."
+                  : "No payment is taken in this demo."}
               </p>
             </fieldset>
           </div>
@@ -314,8 +515,50 @@ export default function CheckoutPage() {
             </ul>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-charcoal/65">Subtotal</dt><dd className="font-semibold">{formatNpr(subtotalPaisa)}</dd></div>
-              <div className="flex justify-between"><dt className="text-charcoal/65">Delivery charge</dt><dd>{deliveryConfigured() ? "By district — confirmed by phone" : "Confirmed by phone"}</dd></div>
-              {deliveryConfigured() && (
+              <div className="flex justify-between"><dt className="text-charcoal/65">Delivery charge</dt><dd>{
+                deliveryPreview && selectedArea
+                  ? deliveryPreview.status === "charged" ? formatNpr(deliveryPreview.feePaisa)
+                    : deliveryPreview.status === "free" ? "Free"
+                    : "Confirmed by phone"
+                  : areasActive ? (district ? "Select your delivery area" : "Select your district")
+                  : deliveryConfigured() ? "By district — confirmed by phone" : "Confirmed by phone"
+              }</dd></div>
+              {areasActive && selectedArea?.freeAbovePaisa !== null && selectedArea && (
+                <p className="text-xs text-charcoal/55">
+                  {subtotalPaisa >= (selectedArea.freeAbovePaisa ?? 0)
+                    ? `Free delivery unlocked — orders over ${formatNpr(selectedArea.freeAbovePaisa ?? 0)} in ${selectedArea.areaName} ship free.`
+                    : `Free delivery on orders over ${formatNpr(selectedArea.freeAbovePaisa ?? 0)} in ${selectedArea.areaName} — add ${formatNpr((selectedArea.freeAbovePaisa ?? 0) - subtotalPaisa)} more.`}
+                </p>
+              )}
+              {areasActive && selectedArea?.minOrderPaisa !== null && selectedArea
+                && subtotalPaisa < (selectedArea.minOrderPaisa ?? 0) && (
+                <p role="alert" className="text-xs font-medium text-primary-dark">
+                  Minimum order for {selectedArea.areaName} is {formatNpr(selectedArea.minOrderPaisa ?? 0)}.
+                </p>
+              )}
+              {areasActive && selectedArea && !selectedArea.codAllowed && payMethod === "cod" && (
+                <p role="alert" className="text-xs font-medium text-primary-dark">
+                  Cash on Delivery is not available in {selectedArea.areaName} — please pay online or call {SITE.phoneDisplay}.
+                </p>
+              )}
+              {areasActive && (
+                <p className="text-xs text-charcoal/55">
+                  We deliver to: {servedDbDistricts.join(", ")}.{" "}
+                  <Link href="/delivery" className="font-semibold text-primary-dark underline">
+                    Delivery areas &amp; fees
+                  </Link>
+                </p>
+              )}
+              {real && !areasActive && (
+                <p className="text-xs text-charcoal/55">
+                  Delivery areas are being set up — the delivery charge is
+                  confirmed by phone after you order.{" "}
+                  <Link href="/delivery" className="font-semibold text-primary-dark underline">
+                    Delivery areas &amp; fees
+                  </Link>
+                </p>
+              )}
+              {!areasActive && deliveryConfigured() && (
                 <p className="text-xs text-charcoal/55">We deliver to: {DELIVERY_CONFIG.zones.map((z) => `${z.district} (${formatNpr(z.feePaisa)})`).join(", ")}.</p>
               )}
               {totals.discountPaisa > 0 && (
@@ -324,7 +567,7 @@ export default function CheckoutPage() {
                 </div>
               )}
               <div className="border-t border-line pt-3 flex justify-between font-bold">
-                <dt>Total (before delivery)</dt><dd className="text-primary-dark">{formatNpr(totals.totalPaisa)}</dd>
+                <dt>{deliveryPreview?.status === "charged" ? "Total (incl. delivery)" : "Total (before delivery)"}</dt><dd className="text-primary-dark">{formatNpr(totals.totalPaisa + (deliveryPreview?.feePaisa ?? 0))}</dd>
               </div>
             </dl>
             <div className="mt-4">
@@ -346,14 +589,20 @@ export default function CheckoutPage() {
             )}
             <button
               type="submit"
-              disabled={placing}
+              disabled={placing || backend.dbDegraded
+                || (areasActive && (!areaId || Boolean(deliveryPreview?.error)))}
               className="mt-5 w-full rounded-full bg-primary-dark text-white font-semibold py-3 hover:bg-primary-darker disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
             >
-              {placing ? "Placing order…" : real ? "Place Order (Cash on Delivery)" : "Create Demo Order"}
+              {placing ? "Placing order…" : real ? (payMethod === "cod" ? "Place Order (Cash on Delivery)" : "Place Order & Pay Online") : "Create Demo Order"}
             </button>
             <p className="mt-3 text-xs text-center text-charcoal/55">
               {real
-                ? "Delivery charge confirmed by phone. No online payment needed."
+                ? areasActive && selectedArea
+                  ? deliveryPreview?.status === "free"
+                    ? `Free delivery to ${selectedArea.areaName}, ${selectedArea.district}.`
+                    : `Delivery fee included for ${selectedArea.areaName}, ${selectedArea.district}.`
+                  : payMethod === "cod" ? "Delivery charge confirmed by phone."
+                  : "You will be sent to the payment provider to complete payment."
                 : "Demo only — saves a DEMO order locally, no real order/payment."}
             </p>
           </aside>

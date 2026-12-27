@@ -8,9 +8,14 @@ import { Field, inputClass } from "@/components/ui";
 import { formatNpr, nprToPaisa } from "@/lib/money";
 import { uid, withAudit, type CouponScope } from "@/lib/demo-db";
 import { CATEGORIES, PRODUCTS } from "@/lib/products";
+import { useCatalogueProducts } from "@/components/admin-real";
 
 function DemoCouponsPage() {
   const { db, role, update } = useDemo();
+  // Scope picker options come from /api/products (DB catalogue when
+  // configured); code catalogue is only the offline fallback.
+  const catalogue = useCatalogueProducts();
+  const pickerProducts = catalogue.length ? catalogue : PRODUCTS;
   const [code, setCode] = useState("");
   const [type, setType] = useState<"percent" | "fixed">("percent");
   const [value, setValue] = useState("10");
@@ -105,7 +110,7 @@ function DemoCouponsPage() {
                       <option value="">Select…</option>
                       {scopeType === "category"
                         ? CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)
-                        : PRODUCTS.map((p) => <option key={p.id} value={p.id}>{p.name} {p.weightGrams}g</option>)}
+                        : pickerProducts.map((p: { id?: string; slug?: string; name: string; weightGrams: number }) => <option key={p.slug ?? p.id} value={p.slug ?? p.id}>{p.name} {p.weightGrams}g</option>)}
                     </select></Field>)}
               </div>
               <p className="text-xs text-charcoal/55">Validation (window, limits, scope) runs as pure logic in cart/checkout now; backend validation arrives with Supabase.</p>

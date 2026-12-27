@@ -1,5 +1,5 @@
 import { query, withTransaction } from "./db";
-import { couponLimitError, generateOrderId, priceOrder } from "./pricing";
+import { couponLimitError, generateOrderId, priceOrderWithDelivery } from "./pricing";
 import { getCatalogue, getDbCoupons } from "./catalogue";
 import {
   canTransitionOrder,
@@ -8,8 +8,16 @@ import {
 } from "@/lib/order-status";
 import { normaliseNepalMobile, type CheckoutInput } from "@/lib/validation";
 import type { RealOrder } from "@/lib/orders-shared";
-import { notify, notifyOwnerNewOrder } from "./notifications";
+import { notify, notifyCustomerOrderConfirmation, notifyOwnerNewOrder } from "./notifications";
 import { deliveryStatusForOrder } from "@/lib/roles";
+import { minOrderError } from "@/lib/delivery";
+import { buildOrdersWhere, type OrdersQuery } from "@/lib/orders-query";
+import { listDeliveryAreas } from "./delivery-areas";
+import { SITE } from "@/lib/site";
+import {
+  notifyLowStockAlerts, recordSaleDeduction, restoreOrderStock,
+  type LowStockAlert,
+} from "./stock";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function rowToOrder(row: any, items: any[], history: any[]): RealOrder {
@@ -34,14 +42,22 @@ function rowToOrder(row: any, items: any[], history: any[]): RealOrder {
       weightGrams: i.weight_grams,
       unitPricePaisa: i.unit_price_paisa,
       quantity: i.quantity,
+      stockUnknown: Boolean(i.stock_unknown),
+      stockDeducted: Boolean(i.stock_deducted),
+      stockRestored: Boolean(i.stock_restored),
     })),
     subtotalPaisa: row.subtotal_paisa,
     discountPaisa: row.discount_paisa,
     couponCode: row.coupon_code,
     deliveryPaisa: row.delivery_paisa,
+    deliveryFeeStatus: row.delivery_fee_status ?? "phone",
+    deliveryZoneName: row.delivery_zone_name ?? "",
+    deliveryAreaId: row.delivery_area_id === null || row.delivery_area_id === undefined
+      ? null : Number(row.delivery_area_id),
+    deliveryAreaName: row.delivery_area_name ?? "",
     totalPaisa: row.total_paisa,
     status: row.status as OrderStatus,
-    paymentMethod: "cod",
+    paymentMethod: row.payment_method ?? "cod",
     paymentStatus: row.payment_status,
     notes: row.notes,
     history: history.map((h) => ({
@@ -80,6 +96,8 @@ export async function createOrder(
   couponCode: string,
   clerkUserId: string | null,
   idempotencyKey?: string,
+  paymentMethod: "cod" | "esewa" | "khalti" | "fonepay" = "cod",
+  deliveryAreaId?: number | null,
 ): Promise<RealOrder> {
   // Idempotent retry: same key returns the original order, never a duplicate.
   if (idempotencyKey) {
@@ -92,19 +110,34 @@ export async function createOrder(
   }
   const { products } = await getCatalogue();
   const coupons = await getDbCoupons().catch(() => undefined);
-  const priced = priceOrder(
+  // Per-location delivery (Prompt 15): area rows are the only pricing
+  // source; the client sends an area id, never a fee. While no area is
+  // active anywhere this keeps the legacy phone-confirmed flow; once
+  // configured, unserved/invalid areas are refused inside pricing.
+  const areas = await listDeliveryAreas();
+  const priced = priceOrderWithDelivery(
     requested, couponCode, new Date(),
     products.map((p) => ({ slug: p.slug, name: p.name,
       weightGrams: p.weightGrams, pricePaisa: p.pricePaisa })),
     coupons,
+    { district: customer.district, areaId: deliveryAreaId ?? null,
+      paymentMethod, areas, supportPhone: SITE.phoneDisplay },
   );
   if (couponCode.trim() && priced.couponError) throw new Error(priced.couponError);
+  const minError = minOrderError(priced.subtotalPaisa);
+  if (minError) throw new Error(minError);
+  const deliveryPaisa = priced.deliveryPaisa;
+  const totalPaisa = priced.totalPaisa;
   const phone = normaliseNepalMobile(customer.phone) ?? customer.phone;
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const id = generateOrderId();
+    const stockAlerts: LowStockAlert[] = [];
     try {
+      stockAlerts.length = 0; // a rolled-back attempt must not alert
       await withTransaction(async (client) => {
+        const deducted = new Map<string, boolean>();
+        const unknownStock = new Map<string, boolean>();
         // Coupon usage limits: lock the coupon row so concurrent checkouts
         // serialize, count real redemptions (incl. legacy orders placed
         // before coupon_usage existed, excluding cancelled/refunded),
@@ -136,57 +169,56 @@ export async function createOrder(
           });
           if (limitError) throw new Error(limitError);
         }
-        // Stock: validate + decrement atomically ONLY when stock is set
-        // (NULL = unknown, never fabricated, checkout proceeds).
-        const deducted = new Map<string, boolean>();
+        // Stock (Prompt 6, ledger-first via server/stock): counted
+        // stock is validated + deducted with a 'sale' movement; NULL
+        // (unknown, never fabricated) proceeds and the item is marked
+        // stock_unknown. Counted stock below quantity rejects.
         for (const item of priced.items) {
-          const { rows } = await client.query(
-            "SELECT stock, is_active FROM products WHERE slug = $1 FOR UPDATE",
-            [item.slug]);
-          if (rows.length === 0 || !rows[0].is_active)
-            throw new Error(`Product unavailable: ${item.name}`);
-          if (rows[0].stock !== null && rows[0].stock < item.quantity)
-            throw new Error(
-              rows[0].stock <= 0
-                ? `${item.name} is out of stock.`
-                : `Only ${rows[0].stock} × ${item.name} left in stock.`);
-          deducted.set(item.slug, rows[0].stock !== null);
-          if (rows[0].stock !== null) {
-            await client.query(
-              "UPDATE products SET stock = stock - $2, updated_at = now() WHERE slug = $1",
-              [item.slug, item.quantity]);
-            await client.query(
-              "INSERT INTO stock_movements (product_slug, delta, stock_after, reason, actor) VALUES ($1,$2,$3,$4,'order')",
-              [item.slug, -item.quantity, rows[0].stock - item.quantity, `Order ${id}`]);
-          }
+          const sale = await recordSaleDeduction(client, {
+            slug: item.slug, quantity: item.quantity, orderId: id,
+          });
+          deducted.set(item.slug, sale.deducted);
+          unknownStock.set(item.slug, sale.unknown);
+          if (sale.alert) stockAlerts.push(sale.alert);
         }
         await client.query(
           `INSERT INTO orders (id, clerk_user_id, customer_name, phone, email, province,
              district, municipality, ward, city, locality, address, instructions,
              subtotal_paisa, discount_paisa, coupon_code, delivery_paisa, total_paisa,
-             payment_method, payment_status, status, notes, idempotency_key)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'cod','pending','pending',$19,$20)`,
+             payment_method, payment_status, status, notes, idempotency_key,
+             delivery_zone_id, delivery_zone_name, delivery_fee_status,
+             delivery_area_id, delivery_area_name)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$24,$25,'pending',$19,$20,$21,$22,$23,$26,$27)`,
           [
             id, clerkUserId, customer.fullName, phone, customer.email ?? "",
             customer.province, customer.district, customer.municipality,
             customer.ward ?? "", customer.city ?? customer.municipality,
             customer.locality, customer.address, customer.deliveryInstructions ?? "",
             priced.subtotalPaisa, priced.discountPaisa, priced.couponCode,
-            priced.deliveryPaisa, priced.totalPaisa,
-            "Delivery charge confirmed by phone", idempotencyKey ?? null,
+            deliveryPaisa, totalPaisa,
+            priced.deliveryFeeStatus === "phone"
+              ? "Delivery charge confirmed by phone"
+              : priced.deliveryFeeStatus === "free"
+                ? `Free delivery (${priced.deliveryAreaName || "area"})`
+                : `Delivery fee included (${priced.deliveryAreaName || "area"})`,
+            idempotencyKey ?? null,
+            priced.deliveryZoneId, priced.deliveryZoneName,
+            priced.deliveryFeeStatus, paymentMethod,
+            paymentMethod === "cod" ? "pending" : "payment_pending",
+            priced.deliveryAreaId, priced.deliveryAreaName,
           ],
         );
         for (const item of priced.items) {
           await client.query(
-            `INSERT INTO order_items (order_id, product_slug, product_name, weight_grams, quantity, unit_price_paisa, stock_deducted)
-             VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+            `INSERT INTO order_items (order_id, product_slug, product_name, weight_grams, quantity, unit_price_paisa, stock_deducted, stock_unknown)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
             [id, item.slug, item.name, item.weightGrams, item.quantity, item.unitPricePaisa,
-             deducted.get(item.slug) ?? false],
+             deducted.get(item.slug) ?? false, unknownStock.get(item.slug) ?? false],
           );
         }
         await client.query(
           "INSERT INTO order_status_history (order_id, status, note) VALUES ($1,'pending',$2)",
-          [id, "Order placed — Cash on Delivery"],
+          [id, paymentMethod === "cod" ? "Order placed — Cash on Delivery" : `Order placed — awaiting ${paymentMethod} payment verification`],
         );
         if (priced.couponCode)
           await client.query(
@@ -196,12 +228,27 @@ export async function createOrder(
              (customer.email ?? "").trim().toLowerCase(), priced.discountPaisa],
           );
       });
+      // Low-stock owner alerts only after the order committed.
+      await notifyLowStockAlerts(stockAlerts).catch(() => undefined);
       const order = await getOrderById(id);
       if (!order) throw new Error("Order was created but could not be loaded");
       // Owner alert (in-app always; email only if Resend configured).
       await notifyOwnerNewOrder({
         id: order.id, customerName: order.customerName,
         phone: order.phone, totalPaisa: order.totalPaisa,
+        district: order.district,
+        deliveryLabel: order.deliveryFeeStatus === "charged"
+          ? `Rs. ${(order.deliveryPaisa / 100).toLocaleString("en-IN")} included (${order.deliveryAreaName || order.deliveryZoneName})`
+          : order.deliveryFeeStatus === "free"
+            ? `Free (${order.deliveryAreaName || order.deliveryZoneName})`
+            : "Confirmed by phone",
+        itemsLabel: order.items
+          .map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g`).join(", "),
+      }).catch(() => undefined);
+      await notifyCustomerOrderConfirmation({
+        id: order.id, customerName: order.customerName, email: order.email,
+        totalPaisa: order.totalPaisa,
+        itemsLabel: order.items.map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g`).join(", "),
       }).catch(() => undefined);
       return order;
     } catch (err: any) {
@@ -240,8 +287,11 @@ export async function getOrderByIdAndPhone(
 }
 
 export async function listUserOrders(clerkUserId: string): Promise<RealOrder[]> {
+  // Cancelled orders disappear from customer history (owner rule). The
+  // row stays in the database for admin/audit/finance, and track-by-id
+  // still shows the cancelled status honestly.
   const rows = await query(
-    "SELECT * FROM orders WHERE clerk_user_id = $1 ORDER BY created_at DESC LIMIT 100",
+    "SELECT * FROM orders WHERE clerk_user_id = $1 AND status <> 'cancelled' ORDER BY created_at DESC LIMIT 100",
     [clerkUserId],
   );
   return hydrate(rows);
@@ -255,6 +305,31 @@ export async function listAllOrders(limit = 200): Promise<RealOrder[]> {
   return hydrate(rows);
 }
 
+/** Admin triage list: filtered, paginated, oldest-first by default. */
+export async function listOrdersPage(queryParams: OrdersQuery): Promise<{
+  orders: RealOrder[];
+  total: number;
+  page: number;
+  pageSize: number;
+}> {
+  const { where, values } = buildOrdersWhere(queryParams);
+  const [count] = await query(
+    `SELECT COUNT(*)::int AS total FROM orders WHERE ${where}`, values);
+  const rows = await query(
+    `SELECT * FROM orders WHERE ${where}
+      ORDER BY created_at ${queryParams.sort === "newest" ? "DESC" : "ASC"}, id
+      LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    [...values, queryParams.pageSize,
+     (queryParams.page - 1) * queryParams.pageSize],
+  );
+  return {
+    orders: await hydrate(rows),
+    total: count.total,
+    page: queryParams.page,
+    pageSize: queryParams.pageSize,
+  };
+}
+
 /** Enforced-transition status update; COD collected on delivery, refunded on refund. */
 export async function updateOrderStatus(
   id: string,
@@ -262,9 +337,10 @@ export async function updateOrderStatus(
   actor: string,
   note = "",
 ): Promise<RealOrder> {
+  const stockAlerts: LowStockAlert[] = [];
   await withTransaction(async (client) => {
     const { rows } = await client.query(
-      "SELECT status, payment_status FROM orders WHERE id = $1 FOR UPDATE",
+      "SELECT status, payment_status, payment_method FROM orders WHERE id = $1 FOR UPDATE",
       [id],
     );
     if (rows.length === 0) throw new Error("Order not found");
@@ -274,7 +350,7 @@ export async function updateOrderStatus(
         `Invalid order transition: ${ORDER_STATUS_LABELS[from]} -> ${ORDER_STATUS_LABELS[to]}`,
       );
     let paymentStatus = rows[0].payment_status as string;
-    if (to === "delivered" && paymentStatus === "pending") paymentStatus = "collected";
+    if (to === "delivered" && paymentStatus === "pending" && rows[0].payment_method === "cod") paymentStatus = "collected";
     if (to === "refunded") paymentStatus = "refunded";
     await client.query(
       "UPDATE orders SET status = $2, payment_status = $3, updated_at = now() WHERE id = $1",
@@ -284,23 +360,11 @@ export async function updateOrderStatus(
       "INSERT INTO order_status_history (order_id, status, note) VALUES ($1,$2,$3)",
       [id, to, note || `Status set to ${ORDER_STATUS_LABELS[to]} by ${actor}`],
     );
-    // Stock restoration on eligible cancellation/return (only what was deducted).
-    if (to === "cancelled" || to === "returned") {
-      const items = await client.query(
-        "SELECT id, product_slug, quantity FROM order_items WHERE order_id = $1 AND stock_deducted AND NOT stock_restored",
-        [id]);
-      for (const item of items.rows) {
-        const upd = await client.query(
-          "UPDATE products SET stock = COALESCE(stock,0) + $2, updated_at = now() WHERE slug = $1 RETURNING stock",
-          [item.product_slug, item.quantity]);
-        await client.query(
-          "INSERT INTO stock_movements (product_slug, delta, stock_after, reason, actor) VALUES ($1,$2,$3,$4,$5)",
-          [item.product_slug, item.quantity, upd.rows[0]?.stock ?? null,
-           `Stock restored — order ${id} ${to}`, actor]);
-        await client.query(
-          "UPDATE order_items SET stock_restored = true WHERE id = $1", [item.id]);
-      }
-    }
+    // Stock restoration on cancellation/return, exactly once per item
+    // (ledger 'cancel'/'return' movements via server/stock).
+    if (to === "cancelled" || to === "returned")
+      stockAlerts.push(...await restoreOrderStock(client,
+        { orderId: id, to, actor }));
     // Delivery record stays in sync with order fulfilment status.
     const deliveryStatus = deliveryStatusForOrder(to);
     if (deliveryStatus) {
@@ -310,7 +374,7 @@ export async function updateOrderStatus(
         [id, deliveryStatus]);
     }
     // COD collected on delivery -> payment record (finance reconciliation).
-    if (to === "delivered") {
+    if (to === "delivered" && rows[0].payment_method === "cod") {
       const ord = await client.query("SELECT total_paisa FROM orders WHERE id = $1", [id]);
       const existing = await client.query(
         "SELECT id FROM payments WHERE order_id = $1 AND method = 'cod' AND status = 'collected'", [id]);
@@ -320,6 +384,7 @@ export async function updateOrderStatus(
           [id, ord.rows[0].total_paisa, actor]);
     }
   });
+  await notifyLowStockAlerts(stockAlerts).catch(() => undefined);
   // In-app customer notification (email/SMS pending provider).
   const [cust] = await query(
     "SELECT clerk_user_id, email FROM orders WHERE id = $1", [id]).catch(() => [null]);

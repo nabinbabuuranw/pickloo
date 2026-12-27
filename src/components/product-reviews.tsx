@@ -46,7 +46,7 @@ export function ProductReviews({ slug }: { slug: string }) {
   }
   return (
     <div className="mt-4 bg-white rounded-[2rem] border border-line shadow-card p-8 text-center text-charcoal/65">
-      <p>No verified reviews yet. Reviews from customers will appear here after moderation.</p>
+      <p>Bought a jar? Share how it tasted.</p>
       <p className="mt-3">
         <Link href="/account/reviews" className="font-semibold text-primary-dark underline">
           Write a review from your account

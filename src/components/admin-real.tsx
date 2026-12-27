@@ -1,9 +1,14 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { ProductImagesEditor } from "./product-images-editor";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Badge, btnGhost, btnPrimary, Card, DashboardShell, Stat } from "./dashboard";
 import { Field, inputClass } from "./ui";
 import { formatNpr } from "@/lib/money";
+import { toCsv } from "@/lib/roles";
+import type { PeriodId } from "@/lib/periods";
+import { PeriodToggle } from "./period-toggle";
+import { LiveBadge, useLivePoll } from "./live-refresh";
 
 /**
  * Real admin panels (DB-configured mode). All data via /api/admin/*
@@ -12,7 +17,7 @@ import { formatNpr } from "@/lib/money";
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-function useAdminResource(resource: string) {
+export function useAdminResource(resource: string, pollMs = 0) {
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState("");
   async function load() {
@@ -25,10 +30,11 @@ function useAdminResource(resource: string) {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resource]);
-  return { data, error, load, setError };
+  const lastUpdated = useLivePoll(load, pollMs || 86400000);
+  return { data, error, load, setError, lastUpdated: pollMs ? lastUpdated : null };
 }
 
-async function adminSend(method: string, url: string, body?: unknown) {
+export async function adminSend(method: string, url: string, body?: unknown) {
   const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
@@ -39,7 +45,22 @@ async function adminSend(method: string, url: string, body?: unknown) {
   return data;
 }
 
-function Shell({ title, error, children }: { title: string; error: string; children: React.ReactNode }) {
+/**
+ * Product picker options from the live catalogue API (DB products when
+ * configured, code fallback otherwise) — never a hardcoded list.
+ */
+export function useCatalogueProducts() {
+  const [products, setProducts] = useState<any[]>([]);
+  useEffect(() => {
+    fetch("/api/products")
+      .then((r) => r.json())
+      .then((d) => setProducts(Array.isArray(d.products) ? d.products : []))
+      .catch(() => setProducts([]));
+  }, []);
+  return products;
+}
+
+export function AdminShell({ title, error, children }: { title: string; error: string; children: React.ReactNode }) {
   return (
     <DashboardShell kind="admin" title={title} real>
       {error ? (
@@ -61,7 +82,7 @@ export function RealStatsPage() {
   const { data, error } = useAdminResource("stats");
   const { data: orders } = useAdminResource("customers");
   return (
-    <Shell title="Admin Overview" error={error}>
+    <AdminShell title="Admin Overview" error={error}>
       {!data ? (
         <Card><p className="text-charcoal/65">Loading…</p></Card>
       ) : (
@@ -90,12 +111,12 @@ export function RealStatsPage() {
           </Card>
         </div>
       )}
-    </Shell>
+    </AdminShell>
   );
 }
 
 export function RealProductsPage() {
-  const { data, error, load, setError } = useAdminResource("products");
+  const { data, error, load, setError, lastUpdated } = useAdminResource("products", 7000);
   const [form, setForm] = useState({
     slug: "", name: "", weightGrams: "", priceNpr: "", compareAtNpr: "",
     stock: "", image: "", description: "",
@@ -128,8 +149,9 @@ export function RealProductsPage() {
     }
   }
   return (
-    <Shell title="Products" error={data === null ? error : ""}>
+    <AdminShell title="Products" error={data === null ? error : ""}>
       <div className="space-y-6">
+        <LiveBadge lastUpdated={lastUpdated} />
         {error && data !== null && <p role="alert" className="text-primary-dark">{error}</p>}
         <Card title="Catalogue (database)">
           {!data ? <p className="text-charcoal/65">Loading…</p> : (
@@ -153,7 +175,12 @@ export function RealProductsPage() {
                         if (v !== p.price_paisa) patch(p.slug, { pricePaisa: v });
                       }} />
                   </label>
-                  <label className="text-xs font-semibold">Stock (blank = unknown)
+                  <label className="text-xs font-semibold">SKU
+                    <input defaultValue={p.sku ?? ""} placeholder="Owner SKU"
+                      className={`${inputClass} mt-1 w-28`}
+                      onBlur={(e) => { if (e.target.value !== (p.sku ?? "")) patch(p.slug, { sku: e.target.value }); }} />
+                  </label>
+                  <label className="text-xs font-semibold">Stock (blank = unknown, change is logged)
                     <input type="number" min="0" defaultValue={p.stock ?? ""}
                       className={`${inputClass} mt-1 w-28`}
                       onBlur={(e) => {
@@ -161,6 +188,23 @@ export function RealProductsPage() {
                         if (v !== p.stock) patch(p.slug, { stock: v });
                       }} />
                   </label>
+                  <label className="text-xs font-semibold">Low-stock threshold
+                    <input type="number" min="0" defaultValue={p.low_stock_threshold ?? 10}
+                      className={`${inputClass} mt-1 w-28`}
+                      onBlur={(e) => {
+                        const v = Number(e.target.value);
+                        if (Number.isInteger(v) && v >= 0 && v !== (p.low_stock_threshold ?? 10))
+                          patch(p.slug, { lowStockThreshold: v });
+                      }} />
+                  </label>
+                  <details className="w-full">
+                    <summary className="cursor-pointer text-sm font-semibold text-primary-dark">Product images</summary>
+                    <div className="mt-3">
+                      <ProductImagesEditor
+                        initial={Array.isArray(p.images) ? p.images : []}
+                        onSave={async (images) => { await patch(p.slug, { images }); }} />
+                    </div>
+                  </details>
                   <details className="w-full">
                     <summary className="cursor-pointer text-sm font-semibold text-primary-dark">Food info (ingredients, allergens, licence…)</summary>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -209,7 +253,7 @@ export function RealProductsPage() {
           </form>
         </Card>
       </div>
-    </Shell>
+    </AdminShell>
   );
 }
 
@@ -222,11 +266,11 @@ export function RealSimpleListPage({
 }) {
   const { data, error, load } = useAdminResource(resource);
   return (
-    <Shell title={title} error={data === null ? error : ""}>
+    <AdminShell title={title} error={data === null ? error : ""}>
       <Card title={title}>
         {data === null ? <p className="text-charcoal/65">Loading…</p> : render(data, load)}
       </Card>
-    </Shell>
+    </AdminShell>
   );
 }
 
@@ -269,10 +313,33 @@ export function RealCategoriesPage() {
 }
 
 export function RealCouponsPage() {
-  const [form, setForm] = useState({ code: "", value: "", minNpr: "" });
+  const catalogue = useCatalogueProducts();
+  const [previewSlug, setPreviewSlug] = useState("");
+  const [form, setForm] = useState({
+    code: "", type: "percent", value: "", minNpr: "",
+    usageLimit: "", perCustomerLimit: "", startsAt: "", expiresAt: "",
+  });
+  const set = (k: string) => (e: { target: { value: string } }) =>
+    setForm({ ...form, [k]: e.target.value });
   return (
     <RealSimpleListPage title="Coupons" resource="coupons" render={(data, load) => (
       <div className="space-y-5">
+        <div className="max-w-md">
+          <Field label="Preview discount on product (live catalogue)" htmlFor="cp-preview">
+            <select id="cp-preview" className={inputClass} value={previewSlug}
+              onChange={(e) => setPreviewSlug(e.target.value)}>
+              <option value="">Select a product…</option>
+              {catalogue.map((prod: any) => (
+                <option key={prod.slug} value={prod.slug}>
+                  {prod.name} {prod.weightGrams}g — {formatNpr(prod.pricePaisa)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <p className="mt-1 text-xs text-charcoal/55">
+            Preview only: coupons apply storewide; product scope is not stored.
+          </p>
+        </div>
         <ul className="divide-y divide-line">
           {data.map((c: any) => (
             <li key={c.code} className="py-3 flex flex-wrap items-center gap-3">
@@ -280,11 +347,27 @@ export function RealCouponsPage() {
                 <p className="text-sm text-charcoal/60">
                   {c.type === "percent" ? `${c.value}% off` : `${formatNpr(c.value)} off`}
                   {c.min_subtotal_paisa ? ` · min ${formatNpr(c.min_subtotal_paisa)}` : ""}
+                  {c.usage_limit ? ` · max ${c.usage_limit} uses` : ""}
+                  {c.per_customer_limit ? ` · ${c.per_customer_limit}/customer` : ""}
+                  {c.starts_at ? ` · from ${String(c.starts_at).slice(0, 10)}` : ""}
+                  {c.expires_at ? ` · until ${String(c.expires_at).slice(0, 10)}` : ""}
+                  {(() => {
+                    const prod = catalogue.find((x: any) => x.slug === previewSlug);
+                    if (!prod) return "";
+                    const off = c.type === "percent"
+                      ? Math.round((prod.pricePaisa * c.value) / 100)
+                      : Math.min(c.value, prod.pricePaisa);
+                    return ` · saves ${formatNpr(off)} on ${prod.name} ${prod.weightGrams}g`;
+                  })()}
                 </p></div>
-              {c.is_active && (
+              {c.is_active ? (
                 <button className={btnGhost}
                   onClick={() => adminSend("DELETE", `/api/admin/coupons/${encodeURIComponent(c.code)}`).then(load)}>
                   Deactivate</button>
+              ) : (
+                <button className={btnGhost}
+                  onClick={() => adminSend("PATCH", `/api/admin/coupons/${encodeURIComponent(c.code)}`, { isActive: true }).then(load)}>
+                  Reactivate</button>
               )}
             </li>
           ))}
@@ -293,33 +376,46 @@ export function RealCouponsPage() {
           onSubmit={async (e) => {
             e.preventDefault();
             await adminSend("POST", "/api/admin/coupons", {
-              code: form.code, type: "percent", value: Number(form.value),
+              code: form.code, type: form.type,
+              value: form.type === "percent" ? Number(form.value)
+                : Math.round(Number(form.value) * 100),
               minSubtotalPaisa: Math.round(Number(form.minNpr || 0) * 100),
+              usageLimit: form.usageLimit === "" ? null : Number(form.usageLimit),
+              perCustomerLimit: form.perCustomerLimit === "" ? null : Number(form.perCustomerLimit),
+              startsAt: form.startsAt || null, expiresAt: form.expiresAt || null,
             });
-            setForm({ code: "", value: "", minNpr: "" });
+            setForm({ code: "", type: "percent", value: "", minNpr: "",
+              usageLimit: "", perCustomerLimit: "", startsAt: "", expiresAt: "" });
             load();
           }}>
           <Field label="Code" htmlFor="cp-code"><input id="cp-code" className={inputClass} value={form.code}
             onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></Field>
-          <Field label="Percent off" htmlFor="cp-value"><input id="cp-value" type="number" className={inputClass} value={form.value}
-            onChange={(e) => setForm({ ...form, value: e.target.value })} /></Field>
-          <Field label="Minimum subtotal (NPR)" htmlFor="cp-min"><input id="cp-min" type="number" className={inputClass} value={form.minNpr}
-            onChange={(e) => setForm({ ...form, minNpr: e.target.value })} /></Field>
-          <div><button className={btnPrimary} type="submit">Add coupon</button></div>
+          <Field label="Type" htmlFor="cp-type">
+            <select id="cp-type" className={inputClass} value={form.type} onChange={set("type")}>
+              <option value="percent">Percent off</option>
+              <option value="fixed">Rupees off</option>
+            </select></Field>
+          <Field label={form.type === "percent" ? "Percent off" : "Rupees off"} htmlFor="cp-value">
+            <input id="cp-value" type="number" className={inputClass} value={form.value} onChange={set("value")} /></Field>
+          <Field label="Minimum subtotal (NPR)" htmlFor="cp-min"><input id="cp-min" type="number" className={inputClass} value={form.minNpr} onChange={set("minNpr")} /></Field>
+          <Field label="Total usage limit (blank = unlimited)" htmlFor="cp-usage"><input id="cp-usage" type="number" className={inputClass} value={form.usageLimit} onChange={set("usageLimit")} /></Field>
+          <Field label="Per-customer limit (blank = unlimited)" htmlFor="cp-per"><input id="cp-per" type="number" className={inputClass} value={form.perCustomerLimit} onChange={set("perCustomerLimit")} /></Field>
+          <Field label="Starts (optional)" htmlFor="cp-starts"><input id="cp-starts" type="date" className={inputClass} value={form.startsAt} onChange={set("startsAt")} /></Field>
+          <Field label="Expires (optional)" htmlFor="cp-expires"><input id="cp-expires" type="date" className={inputClass} value={form.expiresAt} onChange={set("expiresAt")} /></Field>
+          <div className="self-end"><button className={btnPrimary} type="submit">Add coupon</button></div>
         </form>
       </div>
     )} />
   );
 }
 
-export function RealDeliveryPage() {
+export function RealDeliveryPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { data, error, load } = useAdminResource("delivery");
   const [areas, setAreas] = useState<string | null>(null);
   const [fee, setFee] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
-  return (
-    <Shell title="Delivery Settings" error={data === null ? error : ""}>
+  const inner = (
       <Card title="Delivery areas & fee">
         {!data ? <p className="text-charcoal/65">Loading…</p> : (
           <form className="space-y-4 max-w-2xl" noValidate
@@ -332,7 +428,7 @@ export function RealDeliveryPage() {
                   : Math.round(Number(fee ?? data.fee_paisa / 100) * 100),
                 note: note ?? data.note,
               });
-              setMsg("Saved. Checkout still confirms the delivery charge by phone until a fee is set here and wired into totals.");
+              setMsg("Saved. Per-district fees and served areas are managed in Delivery Zones.");
               load();
             }}>
             <Field label="Delivery areas" htmlFor="d-areas">
@@ -353,20 +449,48 @@ export function RealDeliveryPage() {
           </form>
         )}
       </Card>
-    </Shell>
+  );
+  return embedded ? inner : (
+    <AdminShell title="Delivery Settings" error={data === null ? error : ""}>
+      {inner}
+    </AdminShell>
   );
 }
 
 export function RealReviewsPage() {
+  const catalogue = useCatalogueProducts();
+  const [productSlug, setProductSlug] = useState("");
+  const productName = (slug: string) => {
+    const prod = catalogue.find((x: any) => x.slug === slug);
+    return prod ? `${prod.name} ${prod.weightGrams}g` : slug;
+  };
   return (
-    <RealSimpleListPage title="Reviews Moderation" resource="reviews" render={(data, load) => (
-      data.length === 0 ? <p className="text-charcoal/65">No reviews submitted yet.</p> : (
+    <RealSimpleListPage title="Reviews Moderation" resource="reviews" render={(data, load) => {
+      const visible = productSlug
+        ? data.filter((r: any) => r.product_slug === productSlug)
+        : data;
+      return (
+      <div className="space-y-4">
+        <div className="max-w-md">
+          <Field label="Filter by product (live catalogue)" htmlFor="rv-product">
+            <select id="rv-product" className={inputClass} value={productSlug}
+              onChange={(e) => setProductSlug(e.target.value)}>
+              <option value="">All products</option>
+              {catalogue.map((prod: any) => (
+                <option key={prod.slug} value={prod.slug}>
+                  {prod.name} {prod.weightGrams}g
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        {visible.length === 0 ? <p className="text-charcoal/65">No reviews{productSlug ? " for this product" : " submitted yet"}.</p> : (
         <ul className="divide-y divide-line">
-          {data.map((r: any) => (
+          {visible.map((r: any) => (
             <li key={r.id} className="py-4">
               <p className="font-bold">{r.title || "Review"} · {"★".repeat(r.rating)}
                 {" "}<Badge tone={r.status === "approved" ? "green" : r.status === "rejected" ? "red" : "amber"}>{r.status}</Badge></p>
-              <p className="text-sm text-charcoal/65">{r.customer_name} · {r.product_slug} · {new Date(r.created_at).toLocaleDateString("en-GB")}</p>
+              <p className="text-sm text-charcoal/65">{r.customer_name} · {productName(r.product_slug)} · {new Date(r.created_at).toLocaleDateString("en-GB")}</p>
               <p className="text-sm mt-1">{r.body}</p>
               <div className="flex gap-2 mt-2">
                 {r.status !== "approved" && (
@@ -383,8 +507,10 @@ export function RealReviewsPage() {
             </li>
           ))}
         </ul>
-      )
-    )} />
+        )}
+      </div>
+      );
+    }} />
   );
 }
 
@@ -392,19 +518,56 @@ export function RealInboxPage() {
   const contact = useAdminResource("contact");
   const newsletter = useAdminResource("newsletter");
   const tickets = useAdminResource("tickets");
+  const [selectedId, setSelectedId] = useState("");
+  const [thread, setThread] = useState<any>(null);
+  const [reply, setReply] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function openThread(id: string) {
+    setSelectedId(id);
+    setThread(null);
+    setMsg("");
+    try {
+      const res = await fetch(`/api/support-desk/tickets/${encodeURIComponent(id)}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Could not load the ticket thread.");
+      setThread(data.ticket);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Could not load the ticket thread.");
+    }
+  }
+  async function sendReply() {
+    if (!selectedId || reply.trim().length < 2) return;
+    setBusy(true);
+    try {
+      await adminSend("POST",
+        `/api/support-desk/tickets/${encodeURIComponent(selectedId)}/reply`,
+        { body: reply.trim() });
+      setReply("");
+      setMsg("Reply sent — the customer is notified in-app.");
+      await openThread(selectedId);
+      tickets.load();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Could not send the reply.");
+    } finally { setBusy(false); }
+  }
   return (
-    <Shell title="Support Inbox" error={contact.data === null ? contact.error : ""}>
+    <AdminShell title="Support Inbox" error={contact.data === null ? contact.error : ""}>
       <div className="space-y-6">
+        <div className="grid gap-6 xl:grid-cols-2 items-start">
         <Card title="Support tickets">
           {!tickets.data ? <p className="text-charcoal/65">Loading…</p>
             : tickets.data.length === 0 ? <p className="text-charcoal/65">No tickets yet.</p> : (
             <ul className="divide-y divide-line">
               {tickets.data.map((t: any) => (
                 <li key={t.id} className="py-3 flex flex-wrap items-center gap-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-bold">{t.id} — {t.subject}</p>
-                    <p className="text-sm text-charcoal/60">{t.customer_name} · {t.email} · {t.category}</p>
-                  </div>
+                  <button type="button" onClick={() => openThread(t.id)}
+                    aria-pressed={selectedId === t.id}
+                    className={`flex-1 min-w-0 text-left rounded-xl focus-visible:outline-2 focus-visible:outline-primary-dark ${selectedId === t.id ? "ring-2 ring-primary-dark px-2 py-1" : ""}`}>
+                    <span className="block font-bold">{t.id} — {t.subject}</span>
+                    <span className="block text-sm text-charcoal/60">{t.customer_name} · {t.email} · {t.category} · {t.priority} priority</span>
+                  </button>
                   <select aria-label={`Status for ${t.id}`} className={`${inputClass} w-44`} value={t.status}
                     onChange={(e) => adminSend("PATCH", `/api/admin/tickets/${encodeURIComponent(t.id)}`,
                       { status: e.target.value }).then(tickets.load)}>
@@ -416,6 +579,42 @@ export function RealInboxPage() {
             </ul>
           )}
         </Card>
+        <Card title={selectedId ? `${selectedId} — conversation` : "Conversation"}>
+          {!selectedId ? (
+            <p className="text-charcoal/65">Select a ticket to read the thread and reply.</p>
+          ) : !thread ? (
+            <p className="text-charcoal/65">{msg || "Loading thread…"}</p>
+          ) : (
+            <div>
+              <p className="font-bold">{thread.subject}</p>
+              <p className="text-sm text-charcoal/60">
+                {thread.customerName} · {thread.email} · {thread.category}
+                {thread.orderId ? ` · order ${thread.orderId}` : ""}
+                {" · "}{String(thread.status).replace(/_/g, " ")}
+              </p>
+              <ul className="mt-4 space-y-3">
+                {(thread.messages ?? []).map((m: any, i: number) => (
+                  <li key={i} className="rounded-2xl border border-charcoal/10 p-3">
+                    <p className="text-sm font-semibold">{m.author}
+                      <span className="ml-2 font-normal text-charcoal/55">
+                        {new Date(m.createdAt).toLocaleString("en-GB")}</span></p>
+                    <p className="mt-1 text-sm whitespace-pre-wrap">{m.body}</p>
+                  </li>
+                ))}
+              </ul>
+              <label className="sr-only" htmlFor="admin-support-reply">Reply to customer</label>
+              <textarea id="admin-support-reply" rows={3} className={`${inputClass} mt-4`}
+                value={reply} placeholder="Reply to customer…"
+                onChange={(e) => setReply(e.target.value)} />
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button className={btnPrimary} disabled={busy || reply.trim().length < 2}
+                  onClick={sendReply}>{busy ? "Sending…" : "Send reply"}</button>
+                {msg && <p role="status" className="text-sm text-charcoal/70">{msg}</p>}
+              </div>
+            </div>
+          )}
+        </Card>
+        </div>
         <Card title="Contact messages">
           {!contact.data ? <p className="text-charcoal/65">Loading…</p>
             : contact.data.length === 0 ? <p className="text-charcoal/65">No contact messages yet.</p> : (
@@ -441,7 +640,7 @@ export function RealInboxPage() {
           )}
         </Card>
       </div>
-    </Shell>
+    </AdminShell>
   );
 }
 
@@ -464,34 +663,112 @@ export function RealCustomersPage() {
 }
 
 export function RealAuditPage() {
+  const [rows, setRows] = useState<any[] | null>(null);
+  const [error, setError] = useState("");
+  const [period, setPeriod] = useState<PeriodId>("30d");
+  const [actor, setActor] = useState("");
+  const [action, setAction] = useState("");
+  const [entity, setEntity] = useState("");
+  const [search, setSearch] = useState("");
+
+  const load = useCallback(async () => {
+    const params = new URLSearchParams({ period });
+    if (actor.trim()) params.set("actor", actor.trim());
+    if (action.trim()) params.set("action", action.trim());
+    if (entity) params.set("entity", entity);
+    if (search.trim()) params.set("search", search.trim());
+    const res = await fetch(`/api/admin/audit?${params}`);
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) { setRows(data.data); setError(""); }
+    else setError(data.error ?? "Could not load audit logs.");
+  }, [period, actor, action, entity, search]);
+  useEffect(() => { load(); }, [load]);
+
+  function exportCsv() {
+    const csv = toCsv(
+      ["id", "created_at", "actor", "actor_role", "action", "entity", "entity_id", "detail", "before", "after"],
+      (rows ?? []).map((a: any) => [
+        a.id, new Date(a.created_at).toISOString(), a.actor, a.actor_role ?? "",
+        a.action, a.entity ?? "", a.entity_id ?? "", a.detail,
+        a.before_json ? JSON.stringify(a.before_json) : "",
+        a.after_json ? JSON.stringify(a.after_json) : "",
+      ]),
+    );
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "pickloo-audit-logs.csv"; a.click();
+    URL.revokeObjectURL(url);
+  }
+  const diffText = (value: any) =>
+    value && typeof value === "object"
+      ? Object.entries(value).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ")
+      : "";
   return (
-    <RealSimpleListPage title="Audit Logs" resource="audit" render={(data) => (
-      data.length === 0 ? <p className="text-charcoal/65">No admin actions recorded yet.</p> : (
-        <ul className="divide-y divide-line text-sm">
-          {data.map((a: any) => (
-            <li key={a.id} className="py-2.5 flex flex-wrap justify-between gap-2">
-              <span><strong>{a.action}</strong> {a.detail} · {a.actor}</span>
-              <span className="text-charcoal/55">{new Date(a.created_at).toLocaleString("en-GB")}</span>
-            </li>
-          ))}
-        </ul>
-      )
-    )} />
+    <AdminShell title="Audit Logs" error={rows === null ? error : ""}>
+      <Card title="Audit Logs">
+        <div className="mb-4 space-y-3">
+          <PeriodToggle value={period} onChange={setPeriod} label="Audit period" />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Field label="Actor (email contains)" htmlFor="au-actor">
+              <input id="au-actor" className={inputClass} value={actor}
+                onChange={(e) => setActor(e.target.value)} placeholder="owner email" /></Field>
+            <Field label="Action (contains)" htmlFor="au-action">
+              <input id="au-action" className={inputClass} value={action}
+                onChange={(e) => setAction(e.target.value)} placeholder="order.status" /></Field>
+            <Field label="Entity" htmlFor="au-entity">
+              <select id="au-entity" className={inputClass} value={entity}
+                onChange={(e) => setEntity(e.target.value)}>
+                <option value="">All entities</option>
+                {["product", "coupon", "order", "settings", "review", "ticket"].map((e) => (
+                  <option key={e} value={e}>{e}</option>))}
+              </select></Field>
+            <Field label="Search detail / ID" htmlFor="au-search">
+              <input id="au-search" className={inputClass} value={search}
+                onChange={(e) => setSearch(e.target.value)} placeholder="PKL-…, slug…" /></Field>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button className={btnGhost} onClick={load}>Refresh</button>
+            <button className={btnGhost} onClick={exportCsv} disabled={!rows?.length}>
+              Export CSV ({rows?.length ?? 0})</button>
+          </div>
+        </div>
+        {rows === null ? <p className="text-charcoal/65">Loading…</p>
+          : rows.length === 0 ? <p className="text-charcoal/65">No audit entries match these filters.</p> : (
+          <ul className="divide-y divide-line text-sm">
+            {rows.map((a: any) => (
+              <li key={a.id} className="py-2.5">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span><strong>{a.action}</strong> {a.detail} · {a.actor}
+                    {a.actor_role ? ` (${a.actor_role})` : ""}
+                    {a.entity ? ` · ${a.entity} ${a.entity_id}` : ""}</span>
+                  <span className="text-charcoal/55">{new Date(a.created_at).toLocaleString("en-GB")}</span>
+                </div>
+                {(a.before_json || a.after_json) && (
+                  <p className="mt-1 text-xs text-charcoal/60">
+                    {a.before_json && <>Before: {diffText(a.before_json)} </>}
+                    {a.after_json && <>→ After: {diffText(a.after_json)}</>}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </AdminShell>
   );
 }
 
 /** Admin areas not yet wired to the DB: honest panel instead of demo data. */
 export function RealNotWiredPage({ title }: { title: string }) {
   return (
-    <Shell title={title} error="">
+    <AdminShell title={title} error="">
       <Card title={title}>
         <p className="text-charcoal/65">
-          This admin area is not connected to the database yet, so no data is
-          shown here rather than placeholder data. Core commerce (orders,
-          products, categories, coupons, delivery, reviews, support inbox,
-          customers, stats, audit logs) is live in the other sections.
+          This admin area has no database records to show yet, so nothing is
+          displayed here rather than placeholder data.
         </p>
       </Card>
-    </Shell>
+    </AdminShell>
   );
 }

@@ -26,7 +26,19 @@ export const MOTION = {
   /** Mobile bottom-nav active label scale. */
   bottomNavActiveScale: 1.1,
   bottomNavDurationS: 0.15,
+  /** Professional upgrade: page entrance + scroll reveal + stagger. */
+  pageRisePx: 8,
+  pageDurationS: 0.28,
+  revealRisePx: 14,
+  revealDurationS: 0.36,
+  staggerStepS: 0.06,
+  staggerMaxDelayS: 0.3,
 } as const;
+
+/** Stagger delay for item i, capped so long grids never feel slow. */
+export function staggerDelayS(index: number): number {
+  return Math.min(Math.max(index, 0) * MOTION.staggerStepS, MOTION.staggerMaxDelayS);
+}
 
 /** Ease-out curve shared by entrances (motion cubic-bezier form). */
 export const EASE_OUT = [0.22, 1, 0.36, 1] as const;

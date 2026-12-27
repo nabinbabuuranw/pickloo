@@ -1,5 +1,5 @@
 "use client";
-import { RealProductsPage } from "@/components/admin-real";
+import { RealInventoryPage } from "@/components/admin-inventory";
 import { useBackend } from "@/components/use-backend";
 import { useState } from "react";
 import { useDemo } from "@/components/demo-provider";
@@ -73,5 +73,5 @@ export default function InventoryPage() {
   const backend = useBackend();
   if (backend.loading)
     return <DashboardShell kind="admin" title="Admin"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
-  return backend.dbConfigured ? <RealProductsPage /> : <DemoInventoryPage />;
+  return backend.dbConfigured ? <RealInventoryPage /> : <DemoInventoryPage />;
 }

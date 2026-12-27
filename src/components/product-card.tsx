@@ -11,6 +11,8 @@ import { isPackshot, type Product } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { QuickView } from "./quick-view";
 import { useStore } from "./store-provider";
+import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
+import { useLiveStock } from "./live-refresh";
 
 export function ProductCard({
   product,
@@ -29,7 +31,10 @@ export function ProductCard({
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [quickViewOpen, setQuickViewOpen] = useState(false);
-  const outOfStock = product.stock != null && product.stock <= 0;
+  const live = useLiveStock(product.slug, { stock: product.stock ?? null, lowStockThreshold: product.lowStockThreshold });
+  const outOfStock = live.stock != null && live.stock <= 0;
+  const stockLabel = storefrontStockLabel(live.stock, live.lowStockThreshold);
+  const maxQuantity = maxQuantityForStock(live.stock);
   const wishlisted = isWishlisted(product.id);
 
   function handleAdd() {
@@ -47,8 +52,8 @@ export function ProductCard({
     >
       <div className={`relative ${isPackshot(product.image) ? "bg-white" : "bg-warm-deep"} rounded-2xl overflow-hidden ${layout === "list" ? "w-40 sm:w-56 shrink-0 self-start aspect-[4/3]" : "aspect-[4/3]"}`}>
         <span className="absolute top-3 right-3 z-10 grid h-11 w-11 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-center text-[10px] font-extrabold leading-tight text-white ring-2 ring-secondary">{product.weightGrams}<span className="-mt-1">g</span></span>
-        {outOfStock && (
-          <span className="absolute bottom-3 left-3 z-10 bg-charcoal text-white text-xs font-bold rounded-full px-2.5 py-1">Out of stock</span>
+        {stockLabel && (
+          <span className={`absolute bottom-3 left-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</span>
         )}
         <button
           type="button"
@@ -102,7 +107,7 @@ export function ProductCard({
       <p className="text-sm text-charcoal/60">{product.weightGrams}g · Chicken Pickle</p>
       <p className="mt-2">
         <span className="text-lg font-extrabold text-charcoal">{formatNpr(product.pricePaisa)}</span>
-        {outOfStock && <span className="ml-2 text-xs font-bold text-primary-dark">Out of stock</span>}
+        {stockLabel && <span className="ml-2 text-xs font-bold text-primary-dark">{stockLabel}</span>}
       </p>
 
       <div className="mt-4 flex items-center gap-2">
@@ -120,7 +125,8 @@ export function ProductCard({
             type="button"
             className="w-9 h-10 rounded-r-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
             aria-label={`Increase quantity of ${product.name}`}
-            onClick={() => setQuantity((q) => Math.min(99, q + 1))}
+            disabled={quantity >= maxQuantity}
+            onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
           >
             +
           </button>

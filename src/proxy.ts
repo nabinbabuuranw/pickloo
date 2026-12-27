@@ -3,11 +3,13 @@ import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server
 import { clerkConfigured, isPlausibleClerkSecretKey } from "@/lib/clerk";
 
 // Account + department dashboards require sign-in once Clerk keys are set.
+// /delivery is the PUBLIC delivery-areas page (Prompt 15); the staff
+// delivery dashboard lives at /delivery-dashboard.
 // Role authorisation itself is enforced server-side per API (RBAC);
 // customers signing in still get 403 from department APIs.
 const isProtectedRoute = createRouteMatcher([
   "/account(.*)", "/admin(.*)", "/staff(.*)", "/support(.*)",
-  "/inventory(.*)", "/delivery(.*)", "/finance(.*)",
+  "/inventory(.*)", "/delivery-dashboard(.*)", "/finance(.*)",
 ]);
 
 const isAdminRoute = createRouteMatcher(["/admin(.*)"]);
@@ -19,13 +21,22 @@ function loginUrlFor(req: NextRequest): string {
     : "/login";
 }
 
+// The admin layout guard needs the pathname (layouts don't receive it);
+// propagate it as a request header on every pass-through response.
+function withPathname(req: NextRequest): NextResponse {
+  const headers = new Headers(req.headers);
+  headers.set("x-pathname", req.nextUrl.pathname);
+  return NextResponse.next({ request: { headers } });
+}
+
 const clerkHandler = clerkMiddleware(async (auth, req) => {
-  if (req.nextUrl.pathname === "/admin/login") return;
+  if (req.nextUrl.pathname === "/admin/login") return withPathname(req);
   if (isProtectedRoute(req)) {
     await auth.protect({
       unauthenticatedUrl: new URL(loginUrlFor(req), req.url).toString(),
     });
   }
+  return withPathname(req);
 });
 
 /** Clerk session/handshake cookies cleared when verification fails. */
@@ -42,7 +53,7 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
   // 500s on 2026-12-27). Without valid keys the storefront stays up and
   // protected APIs fail closed on their own auth checks.
   if (!clerkConfigured || !isPlausibleClerkSecretKey(process.env.CLERK_SECRET_KEY)) {
-    return NextResponse.next();
+    return withPathname(req);
   }
   try {
     return await clerkHandler(req, event);
@@ -56,7 +67,7 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
     const response =
       isProtectedRoute(req) && req.nextUrl.pathname !== "/admin/login"
         ? NextResponse.redirect(new URL(loginUrlFor(req), req.url))
-        : NextResponse.next();
+        : withPathname(req);
     for (const name of CLERK_COOKIES) {
       response.cookies.set(name, "", { path: "/", maxAge: 0 });
     }

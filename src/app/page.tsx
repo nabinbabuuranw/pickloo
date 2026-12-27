@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getCatalogue } from "@/lib/server/catalogue";
+import {
+  getActiveCollections, getPinnedOffers, getPublishedContent,
+} from "@/lib/server/storefront-content";
 import { SITE } from "@/lib/site";
 import { FAQS } from "@/lib/faqs";
 import { formatNpr } from "@/lib/money";
@@ -52,8 +55,10 @@ const outlineButton =
 
 export default async function HomePage() {
   const { products: PRODUCTS, categories: CATEGORIES } = await getCatalogue();
-  const featured = PRODUCTS[1];
-  const others = PRODUCTS.filter((p) => p.id !== featured.id);
+  // Owner-published admin content; null/[] keeps current verified copy.
+  const [heroContent, pinnedOffers, collections] = await Promise.all([
+    getPublishedContent("hero"), getPinnedOffers(), getActiveCollections(),
+  ]);
 
   return (
     <main className="overflow-x-clip pb-4">
@@ -71,8 +76,10 @@ export default async function HomePage() {
               <span className="text-secondary-light">Reimagined.</span>
             </h1>
             <p className="mt-6 max-w-md text-base leading-relaxed text-white/75 sm:text-lg">
-              Signature chicken pickle — spicy, masala-daar, made for dal-bhat,
-              noodles and snacks. {SITE.tagline}
+              {heroContent ? heroContent.body : <>
+                Signature chicken pickle — spicy, masala-daar, made for dal-bhat,
+                noodles and snacks. {SITE.tagline}
+              </>}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/shop" className={`${primaryButton} px-7 py-3`}>Shop the Jars →</Link>
@@ -122,6 +129,51 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+
+
+      {/* Pinned offers — only owner-created, pinned + active offers */}
+      {pinnedOffers.length > 0 && (
+        <section className={sectionClass} aria-labelledby="pinned-offers-heading">
+          <SectionHeading id="pinned-offers-heading" eyebrow="Offers"
+            title="Pinned Offers" href="/offers" />
+          <div className="mt-6 grid gap-5 md:grid-cols-3">
+            {pinnedOffers.map((offer) => (
+              <div key={offer.id}
+                className="bg-white rounded-[2rem] border border-line shadow-card p-6">
+                <h3 className="font-extrabold text-charcoal">{offer.title}</h3>
+                {offer.body && (
+                  <p className="mt-2 text-sm text-charcoal/70">{offer.body}</p>)}
+                {offer.productSlug && (
+                  <Link href={`/products/${offer.productSlug}`}
+                    className={`${primaryButton} inline-block mt-4 px-5 py-2 text-sm`}>
+                    View product →
+                  </Link>)}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Collections — only active collections with active products */}
+      {collections.map((collection) => {
+        const items = collection.productSlugs
+          .map((slug) => PRODUCTS.find((p) => p.slug === slug))
+          .filter((p): p is NonNullable<typeof p> => Boolean(p));
+        if (items.length === 0) return null;
+        return (
+          <section key={collection.slug} className={sectionClass}
+            aria-labelledby={`collection-${collection.slug}`}>
+            <SectionHeading id={`collection-${collection.slug}`}
+              eyebrow="Collection" title={collection.name}
+              note={collection.description || undefined} href="/shop" />
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((product, i) => (
+                <Reveal key={product.id} index={i}><ProductCard product={product} /></Reveal>
+              ))}
+            </div>
+          </section>
+        );
+      })}
 
       {/* Shop by Category — one verified category today */}
       <section className={sectionClass} aria-labelledby="category-heading">
@@ -224,111 +276,14 @@ export default async function HomePage() {
           href="/best-sellers"
         />
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {PRODUCTS.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {PRODUCTS.map((product, i) => (
+            <Reveal key={product.id} index={i}><ProductCard product={product} /></Reveal>
           ))}
         </div>
       </section>
 
       {/* Promotional banner — active demo banner, verified-facts fallback */}
       <PromoBanner />
-
-      {/* Featured Products — spotlight + rest of range */}
-      <section className={sectionClass} aria-labelledby="featured-heading">
-        <SectionHeading
-          id="featured-heading"
-          eyebrow="Spotlight"
-          title="Featured Products"
-          note="A closer look at the range — three jar sizes, one signature flavour."
-          href="/shop"
-        />
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
-          <div className="bg-white rounded-3xl border border-primary-dark/40 p-6 sm:p-8 grid sm:grid-cols-2 gap-6 items-center">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-white">
-              <Image src={featured.image} alt={featured.imageAlt} fill sizes="(max-width: 1024px) 90vw, 400px" className="object-contain transition-transform duration-300 hover:scale-[1.03]" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-dark">Featured jar</p>
-              <h3 className="mt-1 text-2xl font-extrabold text-charcoal">{featured.name}</h3>
-              <p className="text-sm text-charcoal/60">{featured.weightGrams}g · Chicken Pickle</p>
-              <p className="mt-3 text-sm text-charcoal/70">{featured.description}</p>
-              <p className="mt-4">
-<span className="text-2xl font-extrabold text-charcoal">{formatNpr(featured.pricePaisa)}</span>
-              </p>
-              <Link href={`/products/${featured.slug}`} className={`${primaryButton} inline-block mt-5 px-6 py-2.5 text-sm`}>
-                View Product →
-              </Link>
-            </div>
-          </div>
-          <div className="grid gap-5">
-            {others.map((p) => (
-              <Link
-                key={p.id}
-                href={`/products/${p.slug}`}
-                className="bg-white rounded-[2rem] border border-line shadow-card hover:border-primary-dark/50 transition-colors p-5 flex items-center gap-5"
-              >
-                <span className="relative h-24 w-32 shrink-0 overflow-hidden rounded-2xl bg-white">
-                  <Image src={p.image} alt={p.imageAlt} fill sizes="96px" className="object-contain" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-extrabold text-charcoal">{p.name}</span>
-                  <span className="block text-sm text-charcoal/60">{p.weightGrams}g · Chicken Pickle</span>
-                  <span className="mt-1 block">
-<span className="font-extrabold text-charcoal">{formatNpr(p.pricePaisa)}</span>
-                  </span>
-                </span>
-                <span aria-hidden="true" className="ml-auto text-primary-dark font-bold">→</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* New Arrivals */}
-      <section className={sectionClass} aria-labelledby="new-heading">
-        <SectionHeading
-          id="new-heading"
-          eyebrow="Just landed"
-          title="New Arrivals"
-          note="The current Pickloo Family jars."
-          href="/new-arrivals"
-        />
-        <div className="no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-          {[...PRODUCTS].reverse().map((product) => (
-            <div key={product.id} className="w-[85vw] max-w-sm shrink-0 snap-start sm:w-[calc(50%-0.625rem)] sm:max-w-none lg:w-[calc(33.333%-0.875rem)]">
-              <ProductCard product={product} />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Special Offers — compare-at savings only */}
-      <section className={sectionClass} aria-labelledby="offers-heading">
-        <SectionHeading
-          id="offers-heading"
-          eyebrow="Honest pricing"
-          title="Jar Prices"
-          note="One clear price per jar. Delivery charge is confirmed by phone."
-          href="/offers"
-        />
-        <div className="mt-6 grid gap-5 md:grid-cols-3">
-          {PRODUCTS.map((p) => (
-            <div
-              key={p.id}
-              className="bg-white rounded-[2rem] border border-line shadow-card hover:border-primary-dark/50 transition-colors p-6 text-center"
-            >
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-dark">{p.weightGrams}g jar</p>
-              <h3 className="mt-1 font-extrabold text-charcoal">{p.name}</h3>
-              <p className="mt-3 text-3xl font-extrabold text-charcoal">{formatNpr(p.pricePaisa)}</p>
-              <div>
-                <Link href={`/products/${p.slug}`} className={`${primaryButton} inline-block mt-5 px-6 py-2.5 text-sm`}>
-                  View Jar
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* Editorial story split */}
       <Reveal><section className={`${sectionClass} relative overflow-hidden rounded-[2rem] bg-charcoal-deep text-white`}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  adjustedStock, canAccessModule, deliveryStatusForOrder, financeTotals,
+  adjustedStock, canAccessModule, dashboardLinkForRole, deliveryStatusForOrder, financeTotals,
   isLowStock, modulesForRole, orderStatusForDelivery, toCsv,
   MODULES, STAFF_ROLES,
 } from "@/lib/roles";
@@ -22,6 +22,13 @@ describe("RBAC permission matrix", () => {
       expect(canAccessModule(undefined, m)).toBe(false);
     }
     expect(modulesForRole(null)).toEqual([]);
+  });
+  it("dashboard link only for admin/staff, to their own dashboard", () => {
+    expect(dashboardLinkForRole("super_admin")).toEqual({ href: "/admin", label: "Admin Dashboard" });
+    expect(dashboardLinkForRole("finance")?.href).toBe("/finance");
+    expect(dashboardLinkForRole("support")?.href).toBe("/support");
+    expect(dashboardLinkForRole(null)).toBeNull();
+    expect(dashboardLinkForRole(undefined)).toBeNull();
   });
   it("staff cannot reach admin or finance", () => {
     expect(canAccessModule("staff", "admin")).toBe(false);

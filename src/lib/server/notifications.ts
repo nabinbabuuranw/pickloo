@@ -1,5 +1,24 @@
 import { query } from "./db";
 
+/** Log every email attempt (kind/ref/status only — never secrets or
+ *  recipient addresses) so /admin can audit notification delivery. */
+export async function logEmailAttempt(kind: string, reference: string, status: string, detail = "") {
+  try {
+    await query(
+      "INSERT INTO email_attempts (kind, reference, status, detail) VALUES ($1,$2,$3,$4)",
+      [kind, reference, status, detail.slice(0, 200)],
+    );
+  } catch { /* logging must never break commerce */ }
+}
+
+/** Owner/admin addresses from ADMIN_EMAILS (comma-separated env). */
+export function adminEmailList(
+  env: Record<string, string | undefined> = process.env,
+): string[] {
+  return (env.ADMIN_EMAILS ?? "")
+    .split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+}
+
 /** In-app notifications. Email/SMS need a provider — not claimed as sent. */
 export async function notify(input: {
   clerkUserId?: string | null; email?: string; title: string; body?: string;
@@ -15,13 +34,26 @@ export async function notify(input: {
   }
 }
 
-/** Owner new-order email via Resend — env-gated, honest pending state. */
+/**
+ * Owner new-order email via Resend — env-gated, honest pending state.
+ * Recipient: ORDER_NOTIFICATION_TO (zip-core name) or the earlier
+ * ORDER_NOTIFICATION_EMAIL. Sender: ORDER_NOTIFICATION_FROM.
+ */
+export function ownerEmailTarget(
+  env: Record<string, string | undefined> = process.env,
+): { apiKey: string; to: string; from: string } {
+  return {
+    apiKey: (env.RESEND_API_KEY ?? "").trim(),
+    to: (env.ORDER_NOTIFICATION_TO ?? env.ORDER_NOTIFICATION_EMAIL ?? "").trim(),
+    from: (env.ORDER_NOTIFICATION_FROM ?? "").trim(),
+  };
+}
+
 export function ownerEmailConfigured(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  return Boolean(
-    env.RESEND_API_KEY && env.ORDER_NOTIFICATION_EMAIL && env.ORDER_NOTIFICATION_FROM,
-  );
+  const t = ownerEmailTarget(env);
+  return Boolean(t.apiKey && t.to && t.from);
 }
 
 /**
@@ -32,44 +64,56 @@ export function ownerEmailConfigured(
  */
 export async function notifyOwnerNewOrder(order: {
   id: string; customerName: string; phone: string; totalPaisa: number;
+  district?: string; deliveryLabel?: string; itemsLabel?: string;
 }): Promise<{ inApp: boolean; email: "sent" | "not-configured" | "failed" }> {
-  const admins = (process.env.ADMIN_EMAILS ?? "")
-    .split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  const admins = adminEmailList();
   for (const email of admins)
     await notify({
       email,
       title: `New order ${order.id}`,
-      body: `${order.customerName} (${order.phone}) — COD Rs. ${(order.totalPaisa / 100).toLocaleString("en-IN")}. Open /admin/orders.`,
+      body: `${order.customerName} (${order.phone})${order.district ? ` · ${order.district}` : ""} — COD Rs. ${(order.totalPaisa / 100).toLocaleString("en-IN")}. Open /admin/orders.`,
     });
   if (!ownerEmailConfigured()) {
     // Honest log: no email was sent. In-app notification above is the
     // only owner alert until Resend env is set (see /admin/launch).
     console.info(
-      `[pickloo] owner email not sent for order ${order.id}: Resend env not configured (in-app only)`,
+      `[pickloo] owner email not sent for order ${order.id}: Resend env not configured (need RESEND_API_KEY, ORDER_NOTIFICATION_TO, ORDER_NOTIFICATION_FROM; in-app only)`,
     );
+    await logEmailAttempt("owner-order", order.id, "not-configured");
     return { inApp: admins.length > 0, email: "not-configured" };
   }
   try {
+    const target = ownerEmailTarget();
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        Authorization: `Bearer ${target.apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.ORDER_NOTIFICATION_FROM,
-        to: [process.env.ORDER_NOTIFICATION_EMAIL],
-        subject: `PICKLOO new order ${order.id}`,
-        text: `New COD order ${order.id}\nCustomer: ${order.customerName} (${order.phone})\nTotal: Rs. ${(order.totalPaisa / 100).toLocaleString("en-IN")}\nManage: /admin/orders`,
+        from: target.from,
+        to: [target.to],
+        subject: `PICKLOO new order ${order.id}${order.district ? ` · ${order.district}` : ""}`,
+        text: [
+          `New COD order ${order.id}`,
+          `Customer: ${order.customerName} (${order.phone})`,
+          order.district ? `District: ${order.district}` : "",
+          order.itemsLabel ? `Items: ${order.itemsLabel}` : "",
+          order.deliveryLabel ? `Delivery: ${order.deliveryLabel}` : "",
+          `Total: Rs. ${(order.totalPaisa / 100).toLocaleString("en-IN")}`,
+          "Manage: /admin/orders",
+        ].filter(Boolean).join("\n"),
       }),
     });
     if (!res.ok)
       console.warn(
         `[pickloo] owner email failed for order ${order.id}: Resend responded ${res.status}`,
       );
+    await logEmailAttempt("owner-order", order.id, res.ok ? "sent" : "failed", res.ok ? "" : `Resend ${res.status}`);
     return { inApp: admins.length > 0, email: res.ok ? "sent" : "failed" };
   } catch {
     console.warn(`[pickloo] owner email failed for order ${order.id}: network error`);
+    await logEmailAttempt("owner-order", order.id, "failed", "network error");
     return { inApp: admins.length > 0, email: "failed" };
   }
 }
@@ -99,4 +143,72 @@ export async function markNotificationsRead(
       [user.userId, user.email],
     );
   }
+}
+
+/** Owner alert for a new support ticket: in-app always, Resend if set. */
+export async function notifyOwnerNewTicket(ticket: {
+  id: string; subject: string; name: string; email: string;
+}): Promise<{ inApp: boolean; email: "sent" | "not-configured" | "failed" }> {
+  const admins = adminEmailList();
+  for (const email of admins)
+    await notify({ email, title: `New support ticket ${ticket.id}`,
+      body: `${ticket.subject} — ${ticket.name} (${ticket.email}). Open /admin/tickets.` });
+  if (!ownerEmailConfigured()) {
+    console.info(`[pickloo] owner ticket email not sent for ${ticket.id}: Resend env not configured (in-app only)`);
+    await logEmailAttempt("owner-ticket", ticket.id, "not-configured");
+    return { inApp: admins.length > 0, email: "not-configured" };
+  }
+  try {
+    const target = ownerEmailTarget();
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${target.apiKey}`,
+        "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: target.from, to: [target.to], reply_to: ticket.email || undefined,
+        subject: `PICKLOO support ${ticket.id}: ${ticket.subject}`,
+        text: `New support ticket ${ticket.id}\n${ticket.subject}\nFrom: ${ticket.name} (${ticket.email})\nReply: /admin/tickets/${ticket.id}`,
+      }),
+    });
+    await logEmailAttempt("owner-ticket", ticket.id, res.ok ? "sent" : "failed", res.ok ? "" : `Resend ${res.status}`);
+    return { inApp: admins.length > 0, email: res.ok ? "sent" : "failed" };
+  } catch {
+    await logEmailAttempt("owner-ticket", ticket.id, "failed", "network error");
+    return { inApp: admins.length > 0, email: "failed" };
+  }
+}
+
+/** Customer order confirmation email — same Resend gate; needs a
+ * customer email on the order. Never claims sent when not configured. */
+export async function notifyCustomerOrderConfirmation(order: {
+  id: string; customerName: string; email?: string; totalPaisa: number;
+  itemsLabel?: string;
+}): Promise<"sent" | "not-configured" | "no-email" | "failed"> {
+  const to = (order.email ?? "").trim();
+  if (!to) { await logEmailAttempt("customer-order", order.id, "no-email"); return "no-email"; }
+  if (!ownerEmailConfigured()) {
+    console.info(`[pickloo] customer confirmation not sent for order ${order.id}: Resend env not configured`);
+    await logEmailAttempt("customer-order", order.id, "not-configured");
+    return "not-configured";
+  }
+  try {
+    const target = ownerEmailTarget();
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${target.apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: target.from, to: [to],
+        subject: `PICKLOO order ${order.id} confirmed — Cash on Delivery`,
+        text: [
+          `Namaste ${order.customerName},`,
+          `Your PICKLOO order ${order.id} is confirmed.`,
+          order.itemsLabel ? `Items: ${order.itemsLabel}` : "",
+          `Total (Cash on Delivery): Rs. ${(order.totalPaisa / 100).toLocaleString("en-IN")}`,
+          "We will call you to confirm delivery. Track with your order ID and phone number on pickloo.vercel.app/track-order.",
+        ].filter(Boolean).join("\n"),
+      }),
+    });
+    await logEmailAttempt("customer-order", order.id, res.ok ? "sent" : "failed", res.ok ? "" : `Resend ${res.status}`);
+    return res.ok ? "sent" : "failed";
+  } catch { await logEmailAttempt("customer-order", order.id, "failed", "network error"); return "failed"; }
 }

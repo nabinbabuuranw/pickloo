@@ -5,6 +5,11 @@ import { useState, type ReactNode } from "react";
 import { useDemo } from "./demo-provider";
 import { LogoMark, Wordmark } from "./brand";
 import { can, ROLES, ROLE_LABELS, type Permission, type Role } from "@/lib/demo-db";
+import { ADMIN_NAV, ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
+import { clerkConfigured } from "@/lib/clerk";
+import { useUser } from "@clerk/nextjs";
+
+export { ADMIN_NAV };
 
 export const ACCOUNT_NAV = [
   ["/account", "Overview"], ["/account/profile", "Profile"], ["/account/orders", "Orders"],
@@ -13,31 +18,6 @@ export const ACCOUNT_NAV = [
   ["/account/notifications", "Notifications"], ["/account/support", "Support"],
   ["/account/settings", "Settings"],
 ] as const;
-
-export const ADMIN_NAV: [string, string, Permission | null][] = [
-  ["/admin", "Overview", null], ["/admin/launch", "Launch Readiness", null], ["/admin/products", "Products", "products:write"],
-  ["/admin/categories", "Categories", "categories:write"], ["/admin/inventory", "Inventory", "inventory:write"],
-  ["/admin/orders", "Orders", "orders:read"], ["/admin/customers", "Customers", "customers:read"],
-  ["/admin/payments", "Payments", "payments:read"], ["/admin/refunds", "Refunds", "refunds:write"],
-  ["/admin/coupons", "Coupons", "coupons:write"], ["/admin/promotions", "Promotions", "promotions:write"],
-  ["/admin/reviews", "Reviews", "reviews:moderate"], ["/admin/delivery", "Delivery", "delivery:write"],
-  ["/admin/support", "Support", "support:write"], ["/admin/returns", "Returns", "returns:write"],
-  ["/admin/banners", "Banners", "banners:write"], ["/admin/pages", "Pages & FAQ", "pages:write"],
-  ["/admin/staff", "Staff", "staff:read"], ["/admin/roles", "Roles", "roles:read"],
-  ["/admin/reports", "Reports", "reports:read"], ["/admin/analytics", "Analytics", "analytics:read"],
-  ["/admin/content", "Content", "content:write"], ["/admin/notifications", "Notifications", "notifications:read"],
-  ["/admin/settings", "Settings", "settings:write"], ["/admin/audit-logs", "Audit Logs", "audit:read"],
-];
-
-/* Phase 3 admin: grouped navigation. Order/hrefs/permissions unchanged. */
-const ADMIN_GROUPS: { label: string; hrefs: string[] }[] = [
-  { label: "Dashboard", hrefs: ["/admin"] },
-  { label: "Catalogue", hrefs: ["/admin/products", "/admin/categories", "/admin/inventory"] },
-  { label: "Sales", hrefs: ["/admin/orders", "/admin/customers", "/admin/payments", "/admin/refunds", "/admin/returns"] },
-  { label: "Marketing", hrefs: ["/admin/coupons", "/admin/promotions", "/admin/reviews", "/admin/banners", "/admin/pages", "/admin/content"] },
-  { label: "Operations", hrefs: ["/admin/delivery", "/admin/support", "/admin/notifications"] },
-  { label: "System", hrefs: ["/admin/launch", "/admin/staff", "/admin/roles", "/admin/reports", "/admin/analytics", "/admin/settings", "/admin/audit-logs"] },
-];
 
 /* Minimal original SVG icon set (stroke, currentColor) — no emoji icons. */
 const ICON_PATHS: Record<string, string> = {
@@ -53,6 +33,9 @@ const ICON_PATHS: Record<string, string> = {
   "/admin/promotions": "M4 11v3l11 5V6L4 11zM7 14v5a2 2 0 0 0 4 0v-3.5M18 9a4 4 0 0 1 0 7",
   "/admin/reviews": "M12 4l2.3 4.9 5.4.7-4 3.7 1.1 5.3L12 16l-4.8 2.6 1.1-5.3-4-3.7 5.4-.7z",
   "/admin/delivery": "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  "/admin/dashboard": "M4 19V10M10 19V5M16 19v-8M22 19H2",
+  "/admin/zones": "M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  "/admin/tickets": "M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2.5 2.5 0 0 0 0 5v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2.5 2.5 0 0 0 0-5zM13 6v2M13 11v2M13 16v2",
   "/admin/support": "M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5",
   "/admin/returns": "M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-2",
   "/admin/banners": "M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M9 9h.01",
@@ -64,6 +47,14 @@ const ICON_PATHS: Record<string, string> = {
   "/admin/content": "M5 4h14v16H5zM9 8h6M9 12h6M9 16h4",
   "/admin/notifications": "M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15zM10 21a2 2 0 0 0 4 0",
   "/admin/settings": "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1",
+  "/admin/offers": "M12 21s-7-4.6-9.3-9A5.2 5.2 0 0 1 12 6.5 5.2 5.2 0 0 1 21.3 12C19 16.4 12 21 12 21zM12 6.5V3",
+  "/admin/policy": "M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12h6M9 15.5h4",
+  "/admin/gallery": "M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M9 9h.01",
+  "/admin/brands": "M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2 8 12.7 4 8.8 9.5 8z",
+  "/admin/collections": "M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4",
+  "/admin/shipping": "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  "/admin/launch": "M5 15c-1.5 1.2-2 5-2 5s3.8-.5 5-2M14 4c3-2 7-2 7-2s0 4-2 7l-7 7-5-5zM9 12l3 3",
+  "/admin/launch-readiness": "M5 12l4 4L19 6",
   "/admin/audit-logs": "M6 4h13M6 9h13M6 14h9M6 19h11M3 4h.01M3 9h.01M3 14h.01M3 19h.01",
 };
 function NavIcon({ href }: { href: string }) {
@@ -82,6 +73,15 @@ function LockIcon() {
       <path d="M8 11V8a4 4 0 0 1 8 0v3M6 11h12v9H6z" />
     </svg>
   );
+}
+
+/** Signed-in admin email (Clerk). Only mounted when Clerk is configured,
+ *  so useUser always runs inside ClerkProvider. */
+function AdminEmailFooter() {
+  const { user } = useUser();
+  const email = user?.primaryEmailAddress?.emailAddress;
+  if (!email) return null;
+  return <p className="mb-1 truncate font-semibold text-white/80" title={email}>{email}</p>;
 }
 
 export function DemoBanner() {
@@ -209,19 +209,20 @@ export function DashboardShell({ kind, title, children, real = false }: {
               </p>
             </div>
             <nav aria-label="Admin" className="admin-nav-scroll max-h-[calc(100vh-220px)] overflow-y-auto p-3">
-              {ADMIN_GROUPS.map((group) => (
+              {ADMIN_NAV_GROUPS.map((group) => (
                 <div key={group.label} className="mb-4 last:mb-1">
                   <p className="px-3.5 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/45">
                     {group.label}
                   </p>
                   <div className="grid gap-0.5">
-                    {group.hrefs.map((href) => { const item = byHref.get(href); return item ? navLink(item) : null; })}
+                    {group.items.map((i) => { const item = byHref.get(i.href); return item ? navLink(item) : null; })}
                   </div>
                 </div>
               ))}
             </nav>
             <div className="border-t border-white/10 px-5 py-4 text-xs leading-relaxed text-white/55">
-              {real ? "Real orders are stored in the database. Admin access is allowlist-only." : "Local demo data only. Real orders arrive once the database is connected."}
+              {real && clerkConfigured && <AdminEmailFooter />}
+              <p>{real ? "Real orders are stored in the database. Admin access is allowlist-only." : "Local demo data only. Real orders arrive once the database is connected."}</p>
             </div>
           </aside>
         ) : (
@@ -275,7 +276,7 @@ export function Stat({ label, value, hint, accent = "red" }: {
 }) {
   const bar = { red: "bg-primary", green: "bg-secondary", charcoal: "bg-charcoal" }[accent];
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-line bg-white p-5 shadow-card">
+    <div className="motion-fade-rise relative overflow-hidden rounded-3xl border border-line bg-white p-5 shadow-card">
       <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${bar}`} />
       <p className="text-xs font-bold uppercase tracking-wide text-charcoal/55">{label}</p>
       <p className="mt-1.5 text-[1.7rem] font-extrabold leading-tight text-charcoal">{value}</p>

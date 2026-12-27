@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { checkoutSchema, fieldErrors } from "@/lib/validation";
 import { createOrder } from "@/lib/server/orders";
+import { pingCatalogue } from "@/lib/server/catalogue";
+import { SITE } from "@/lib/site";
 import { getSessionUser } from "@/lib/server/auth";
 import { guardDb, json, readJson, serverError } from "@/lib/server/http";
 import { clientKey, rateLimit } from "@/lib/server/ratelimit";
+import { initiatePayment, paymentGatewayNames } from "@/lib/server/payments";
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +23,12 @@ const bodySchema = z.object({
     .max(20),
   couponCode: z.string().max(40).optional(),
   idempotencyKey: z.string().min(8).max(100).optional(),
+  // Per-location delivery: area id only — any client-sent fee is
+  // ignored (unknown fields are stripped; fee comes from the DB row).
+  deliveryAreaId: z.number().int().positive().nullable().optional(),
 });
 
-/** Create a REAL Cash-on-Delivery order. Prices are computed server-side. */
+/** Create a REAL order (COD or configured gateway). Prices server-side. */
 export async function POST(req: Request) {
   const guard = guardDb();
   if (guard) return guard;
@@ -35,6 +41,11 @@ export async function POST(req: Request) {
       { error: "Invalid order", fields: fieldErrors(parsed.error) },
       400,
     );
+  if (!(await pingCatalogue()))
+    return json({ error: `Ordering is temporarily unavailable — please order on WhatsApp ${SITE.phoneDisplay} or call us. No order was placed.` }, 503);
+  const method = parsed.data.customer.paymentMethod;
+  if (method !== "cod" && !paymentGatewayNames().includes(method))
+    return json({ error: "That payment method is not available right now. Please choose Cash on Delivery." }, 400);
   try {
     const user = await getSessionUser();
     const order = await createOrder(
@@ -43,11 +54,23 @@ export async function POST(req: Request) {
       parsed.data.couponCode ?? "",
       user?.userId ?? null,
       parsed.data.idempotencyKey,
+      method,
+      parsed.data.deliveryAreaId ?? null,
     );
-    return json({ order }, 201);
+    if (method === "cod" || order.paymentStatus === "paid")
+      return json({ order }, 201);
+    try {
+      const payment = await initiatePayment(order, method);
+      return json({ order, payment }, 201);
+    } catch (err) {
+      // Order exists as payment_pending; customer retries payment,
+      // never a fake success. Stock already deducted once.
+      return json({ order, paymentError: err instanceof Error ? err.message
+        : "Payment could not be started. Please retry." }, 201);
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
-    if (/coupon|Unknown product|no items|out of stock|left in stock|unavailable/i.test(message))
+    if (/coupon|Unknown product|no items|out of stock|left in stock|unavailable|do not deliver|Minimum order|delivery area|Cash on Delivery is not available/i.test(message))
       return json({ error: message }, 400);
     return serverError(err);
   }

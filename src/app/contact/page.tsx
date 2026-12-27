@@ -2,15 +2,18 @@ import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { PageShell } from "@/components/ui";
 import { ContactForm } from "@/components/contact-form";
+import { GuestSupport } from "@/components/guest-support";
+import { getPublishedContent } from "@/lib/server/storefront-content";
 
 export const metadata: Metadata = {
   title: "Contact",
   description: `Contact PICKLOO — ${SITE.location}, ${SITE.phoneDisplay}, ${SITE.email}.`,
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const published = await getPublishedContent("contact");
   return (
-    <PageShell title="Contact Us" intro="We'd love to hear from you.">
+    <PageShell title="Contact Us" intro={published ? published.body : "We'd love to hear from you."}>
       <div className="grid gap-6 lg:grid-cols-3">
         <aside className="bg-charcoal-deep text-white rounded-3xl p-8 h-fit space-y-5">
           <div>
@@ -37,13 +40,14 @@ export default function ContactPage() {
             </p>
           </div>
           <p className="text-xs text-white/60">
-            Support hours will be confirmed at launch.
+            Call, WhatsApp or email us and we will reply as soon as we can.
           </p>
         </aside>
         <div className="lg:col-span-2">
           <ContactForm />
         </div>
       </div>
+      <GuestSupport />
     </PageShell>
   );
 }

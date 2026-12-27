@@ -11,7 +11,7 @@ export default function NewArrivalsPage() {
     <CollectionPage
       title="New Arrivals"
       intro="The current Pickloo range, fresh from Inaruwa."
-      note="The current Pickloo jars. New products will be listed here as they are confirmed."
+      note="The current Pickloo jars."
     />
   );
 }

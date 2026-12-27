@@ -4,21 +4,25 @@ import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, PRODUCTS, type Product } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { ProductCard } from "./product-card";
+import { Reveal } from "./reveal";
 import { EmptyState, inputClass } from "./ui";
 import { useStore } from "./store-provider";
-
-type SortId = "featured" | "price-asc" | "price-desc" | "weight-asc" | "weight-desc" | "name";
+import type { SortId } from "@/lib/shop-sort";
 
 const PAGE_SIZE = 6;
 
 export function ShopBrowser({
   initialQuery = "",
   wishlistOnly = false,
+  initialSort = "featured",
+  initialCategory = "all",
   products = PRODUCTS,
   categories = CATEGORIES,
 }: {
   initialQuery?: string;
   wishlistOnly?: boolean;
+  initialSort?: SortId;
+  initialCategory?: string;
   products?: Product[];
   categories?: readonly { slug: string; name: string; description: string }[];
 }) {
@@ -26,14 +30,16 @@ export function ShopBrowser({
   const MIN_PRICE_PAISA = Math.min(...products.map((p) => p.pricePaisa), 0);
   const { wishlist, hydrated } = useStore();
   const [query, setQuery] = useState(initialQuery);
-  const [category, setCategory] = useState<string>("all");
-  const [sort, setSort] = useState<SortId>("featured");
+  const [category, setCategory] = useState<string>(initialCategory);
+  const [sort, setSort] = useState<SortId>(initialSort);
   const [maxPrice, setMaxPrice] = useState(MAX_PRICE_PAISA);
   const [minPrice, setMinPrice] = useState(MIN_PRICE_PAISA);
   const [availability, setAvailability] = useState<"all" | "to-confirm" | "in-stock">("all");
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [showWishlistOnly, setShowWishlistOnly] = useState(wishlistOnly);
+  // Mobile: filters collapsed by default so products are not below the fold.
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -43,6 +49,7 @@ export function ShopBrowser({
       // In-stock only when DB stock is set and positive; unknown stock
       // is never claimed as in stock.
       if (availability === "in-stock" && !(p.stock != null && p.stock > 0)) return false;
+      if (availability === "to-confirm" && p.stock != null) return false;
       if (showWishlistOnly && !wishlist.includes(p.id)) return false;
       if (q && !`${p.name} ${p.weightGrams}g chicken pickle`.toLowerCase().includes(q)) return false;
       return true;
@@ -74,9 +81,24 @@ export function ShopBrowser({
 
   const visible = results.slice(0, visibleCount);
 
+  const activeFilterCount =
+    (category !== "all" ? 1 : 0) + (availability !== "all" ? 1 : 0) +
+    (sort !== "featured" ? 1 : 0) +
+    (maxPrice !== MAX_PRICE_PAISA || minPrice !== MIN_PRICE_PAISA ? 1 : 0) +
+    (showWishlistOnly ? 1 : 0);
   return (
     <div>
-      <div className="bg-white rounded-[2rem] border border-line shadow-card p-5 grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+      <button
+        type="button"
+        aria-expanded={filtersOpen}
+        aria-controls="shop-filters"
+        onClick={() => setFiltersOpen((open) => !open)}
+        className="mb-4 flex min-h-11 w-full items-center justify-between rounded-full border border-charcoal/25 bg-white px-5 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary-dark md:hidden"
+      >
+        <span>Filters{activeFilterCount ? ` (${activeFilterCount} active)` : ""}</span>
+        <span aria-hidden="true">{filtersOpen ? "▴" : "▾"}</span>
+      </button>
+      <div id="shop-filters" className={`bg-white rounded-[2rem] border border-line shadow-card p-5 gap-4 md:grid md:grid-cols-2 xl:grid-cols-6 ${filtersOpen ? "grid" : "hidden"}`}>
         <div className="xl:col-span-2">
           <label htmlFor="shop-search" className="block text-sm font-semibold mb-1.5">Search</label>
           <input
@@ -193,8 +215,8 @@ export function ShopBrowser({
       ) : (
         <>
           <div className={layout === "grid" ? "mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "mt-4 grid gap-5"}>
-            {visible.map((product) => (
-              <ProductCard key={product.id} product={product} layout={layout} sharedImageTransition />
+            {visible.map((product, i) => (
+              <Reveal key={product.id} index={i}><ProductCard product={product} layout={layout} sharedImageTransition /></Reveal>
             ))}
           </div>
           {visibleCount < results.length && (

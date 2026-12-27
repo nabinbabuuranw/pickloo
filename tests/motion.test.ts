@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOTION, motionTransition, productViewTransitionName } from "@/lib/motion";
+import { MOTION, motionTransition, productViewTransitionName, staggerDelayS } from "@/lib/motion";
 
 describe("PROMPT 4 motion constants", () => {
   it("hero rises 12px staggered 80ms", () => {
@@ -63,5 +63,15 @@ describe("productViewTransitionName", () => {
   it("sanitizes unsafe characters", () => {
     expect(productViewTransitionName("Hot Large! 1000g")).toBe("product-image-hot-large-1000g");
     expect(productViewTransitionName("!!!")).toBe("product-image-item");
+  });
+});
+
+describe("professional motion upgrade", () => {
+  it("stagger capped, page/reveal durations premium-short", () => {
+    expect(staggerDelayS(0)).toBe(0);
+    expect(staggerDelayS(2)).toBeCloseTo(0.12);
+    expect(staggerDelayS(99)).toBe(MOTION.staggerMaxDelayS);
+    expect(MOTION.pageDurationS).toBeLessThanOrEqual(0.3);
+    expect(MOTION.revealDurationS).toBeLessThanOrEqual(0.4);
   });
 });

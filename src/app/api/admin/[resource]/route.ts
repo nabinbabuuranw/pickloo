@@ -5,11 +5,14 @@ import { guardDb, json, readJson, serverError } from "@/lib/server/http";
 export const dynamic = "force-dynamic";
 
 const READABLE = ["products","categories","coupons","delivery","reviews",
-  "contact","newsletter","tickets","audit","customers","stats"];
-const CREATABLE = ["products","categories","coupons"];
+  "contact","newsletter","tickets","audit","customers","stats",
+  "offers","gallery","brands","collections","content","returns",
+  "payments","refunds","notifications","settings"];
+const CREATABLE = ["products","categories","coupons","offers","gallery",
+  "brands","collections","content","returns","refunds"];
 
 export async function GET(
-  _req: Request, { params }: { params: Promise<{ resource: string }> },
+  req: Request, { params }: { params: Promise<{ resource: string }> },
 ) {
   const guard = guardDb();
   if (guard) return guard;
@@ -18,7 +21,7 @@ export async function GET(
   const { resource } = await params;
   if (!READABLE.includes(resource)) return json({ error: "Unknown resource" }, 404);
   try {
-    return json({ data: await adminList(resource) });
+    return json({ data: await adminList(resource, admin.user.email, new URL(req.url).searchParams) });
   } catch (err) {
     return serverError(err);
   }

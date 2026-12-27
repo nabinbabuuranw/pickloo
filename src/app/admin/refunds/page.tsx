@@ -1,5 +1,5 @@
 "use client";
-import { RealNotWiredPage } from "@/components/admin-real";
+import { RealRefundsPage } from "@/components/admin-modules";
 import { useBackend } from "@/components/use-backend";
 import { useState, type FormEvent } from "react";
 import { useDemo } from "@/components/demo-provider";
@@ -83,6 +83,6 @@ export default function RefundsPage() {
   const backend = useBackend();
   if (backend.loading) return null;
   return backend.dbConfigured
-    ? <RealNotWiredPage title="Refunds" />
+    ? <RealRefundsPage />
     : <DemoRefundsPage />;
 }

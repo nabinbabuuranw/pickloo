@@ -45,3 +45,4 @@ statements are `IF NOT EXISTS`/additive) and on a fresh database.
 | File | Date | Change |
 |------|------|--------|
 | 0001_baseline.sql | 2026-12-27 | Baseline snapshot incl. coupon_usage + product food-info columns (Phase 1) |
+| 0002_delivery_zones.sql | 2026-12-27 | delivery_zones table + orders delivery snapshot columns (zip-core replace, additive, no seed) |

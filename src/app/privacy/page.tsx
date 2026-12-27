@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PolicyPage
+    <PolicyPage contentKey="privacy"
       title="Privacy Policy"
       intro="How Pickloo handles your personal information."
       sections={[

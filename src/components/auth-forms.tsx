@@ -34,7 +34,7 @@ function AuthShell({
       <p className="mt-2 text-sm text-charcoal/65 text-center">{intro}</p>
       <div className="mt-6">
         <PendingNotice>
-          Accounts are coming soon — authentication is not connected yet. These forms validate
+          Account sign-in is unavailable right now. These forms validate
           your input only; nothing is stored.
         </PendingNotice>
       </div>
@@ -51,11 +51,15 @@ function PasswordInput({
   name,
   autoComplete,
   error,
+  minLength,
+  maxLength,
 }: {
   id: string;
   name: string;
   autoComplete: string;
   error?: string;
+  minLength?: number;
+  maxLength?: number;
 }) {
   const [visible, setVisible] = useState(false);
   return (
@@ -65,6 +69,8 @@ function PasswordInput({
         name={name}
         type={visible ? "text" : "password"}
         autoComplete={autoComplete}
+        minLength={minLength}
+        maxLength={maxLength}
         className={`${inputClass} pr-16`}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
@@ -147,7 +153,7 @@ export function LoginForm() {
         {done && <DoneNotice />}
         <button type="submit" className={submitClass}>Sign In</button>
         <p className="text-xs text-center text-charcoal/55">
-          Google sign-in will be offered once Supabase Auth is connected.
+          Google sign-in is unavailable right now.
         </p>
       </form>
     </AuthShell>
@@ -165,7 +171,7 @@ export function RegisterForm() {
   return (
     <AuthShell
       title="Create Account"
-      intro="Join Pickloo for faster checkout and order tracking (coming soon)."
+      intro="Join Pickloo for faster checkout and order tracking."
       footer={
         <>
           Already have an account?{" "}
@@ -186,8 +192,8 @@ export function RegisterForm() {
           <input id="phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" className={inputClass}
             aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "phone-error" : undefined} />
         </Field>
-        <Field label="Password" htmlFor="password" error={errors.password} hint="At least 8 characters">
-          <PasswordInput id="password" name="password" autoComplete="new-password" error={errors.password} />
+        <Field label="Password" htmlFor="password" error={errors.password} hint="Password must be 8-15 characters">
+          <PasswordInput id="password" name="password" autoComplete="new-password" error={errors.password} minLength={8} maxLength={15} />
         </Field>
         <Field label="Confirm password" htmlFor="confirmPassword" error={errors.confirmPassword}>
           <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" error={errors.confirmPassword} />
@@ -195,7 +201,7 @@ export function RegisterForm() {
         {done && <DoneNotice />}
         <button type="submit" className={submitClass}>Create Account</button>
         <p className="text-xs text-center text-charcoal/55">
-          Email verification will be required once accounts go live. Public registration can
+          Public registration can
           never create an admin account.
         </p>
       </form>
@@ -241,8 +247,8 @@ export function ResetPasswordForm() {
       }
     >
       <form onSubmit={onSubmit} noValidate className="space-y-5">
-        <Field label="New password" htmlFor="password" error={errors.password} hint="At least 8 characters">
-          <PasswordInput id="password" name="password" autoComplete="new-password" error={errors.password} />
+        <Field label="New password" htmlFor="password" error={errors.password} hint="Password must be 8-15 characters">
+          <PasswordInput id="password" name="password" autoComplete="new-password" error={errors.password} minLength={8} maxLength={15} />
         </Field>
         <Field label="Confirm new password" htmlFor="confirmPassword" error={errors.confirmPassword}>
           <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" error={errors.confirmPassword} />
@@ -258,7 +264,7 @@ export function VerifyEmailNotice() {
   return (
     <AuthShell
       title="Verify Your Email"
-      intro="Email verification will be part of account signup."
+      intro="Verify your email to finish signing up."
       footer={
         <Link href="/login" className="font-semibold text-primary-dark hover:underline">← Back to sign in</Link>
       }

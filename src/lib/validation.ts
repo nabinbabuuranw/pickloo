@@ -24,10 +24,14 @@ export const nepalMobileSchema = z
 
 export const emailSchema = z.string().trim().email("Enter a valid email address");
 
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 15;
+export const PASSWORD_HINT = "Password must be 8-15 characters";
+
 export const passwordSchema = z
   .string()
-  .min(8, "Password must be at least 8 characters")
-  .max(128, "Password is too long");
+  .min(PASSWORD_MIN_LENGTH, PASSWORD_HINT)
+  .max(PASSWORD_MAX_LENGTH, PASSWORD_HINT);
 
 export const loginSchema = z.object({
   email: emailSchema,
@@ -78,9 +82,9 @@ export const NEPAL_PROVINCES = [
  */
 export const PAYMENT_METHODS = [
   { id: "cod", label: "Cash on Delivery", available: true },
-  { id: "esewa", label: "eSewa — coming soon (setup pending)", available: false },
-  { id: "khalti", label: "Khalti — coming soon (setup pending)", available: false },
-  { id: "fonepay", label: "Fonepay — coming soon (setup pending)", available: false },
+  { id: "esewa", label: "eSewa", available: false },
+  { id: "khalti", label: "Khalti", available: false },
+  { id: "fonepay", label: "Fonepay", available: false },
 ] as const;
 
 export type PaymentMethodId = (typeof PAYMENT_METHODS)[number]["id"];
@@ -97,9 +101,10 @@ export const checkoutSchema = z.object({
   locality: z.string().trim().min(2, "Enter your locality / tole").max(120),
   address: z.string().trim().min(5, "Enter your full address").max(300),
   deliveryInstructions: z.string().trim().max(500).optional(),
-  // Only COD is live today; online gateways are setup-pending (see above).
-  paymentMethod: z.literal("cod", {
-    message: "Cash on Delivery is the only payment method available right now",
+  // Gateways are offered only when their env pair is configured
+  // (server re-checks; an unconfigured gateway order is refused).
+  paymentMethod: z.enum(["cod", "esewa", "khalti", "fonepay"], {
+    message: "Select a payment method",
   }),
 });
 

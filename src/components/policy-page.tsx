@@ -1,25 +1,41 @@
 import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { PageShell } from "./ui";
+import {
+  contentParagraphs, getPolicyContent,
+} from "@/lib/server/storefront-content";
 
 /**
  * Short policy pages written ONLY from verified facts (COD, phone-confirmed
  * delivery, real contact details, actual data handling). Anything the owner
  * has not confirmed is NOT stated here — it is tracked on /admin/launch.
  */
-export function PolicyPage({
+export async function PolicyPage({
   title,
   intro,
   sections,
+  contentKey,
 }: {
   title: string;
   intro: string;
   sections: { heading: string; body: string[] }[];
+  /** CMS key (privacy/terms/returns/shipping); published owner text
+   *  replaces the static sections, generic "policies" block second. */
+  contentKey?: string;
 }) {
+  const published = contentKey ? await getPolicyContent(contentKey) : null;
   return (
     <PageShell title={title} intro={intro}>
       <div className="max-w-3xl space-y-6">
-        {sections.map((section) => (
+        {published ? (
+          <section className="bg-white rounded-[2rem] border border-line shadow-card p-8">
+            {contentParagraphs(published.body).map((paragraph) => (
+              <p key={paragraph} className="mt-3 text-sm leading-relaxed text-charcoal/75 first:mt-0">
+                {paragraph}
+              </p>
+            ))}
+          </section>
+        ) : sections.map((section) => (
           <section key={section.heading} className="bg-white rounded-[2rem] border border-line shadow-card p-8">
             <h2 className="text-lg font-extrabold text-charcoal">{section.heading}</h2>
             {section.body.map((paragraph) => (

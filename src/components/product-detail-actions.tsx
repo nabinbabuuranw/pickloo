@@ -6,6 +6,8 @@ import type { Product } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { useStore } from "./store-provider";
 import { AddToCartLabel } from "./motion/add-to-cart-label";
+import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
+import { useLiveStock } from "./live-refresh";
 
 export function ProductDetailActions({ product }: { product: Product }) {
   const { addToCart, toggleWishlist, isWishlisted } = useStore();
@@ -14,7 +16,10 @@ export function ProductDetailActions({ product }: { product: Product }) {
   const [added, setAdded] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
   const wishlisted = isWishlisted(product.id);
-  const outOfStock = product.stock != null && product.stock <= 0;
+  const live = useLiveStock(product.slug, { stock: product.stock ?? null, lowStockThreshold: product.lowStockThreshold });
+  const outOfStock = live.stock != null && live.stock <= 0;
+  const stockLabel = storefrontStockLabel(live.stock, live.lowStockThreshold);
+  const maxQuantity = maxQuantityForStock(live.stock);
 
   function handleAdd() {
     addToCart(product.id, quantity);
@@ -55,7 +60,8 @@ export function ProductDetailActions({ product }: { product: Product }) {
             type="button"
             className="w-11 h-12 rounded-r-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
             aria-label="Increase quantity"
-            onClick={() => setQuantity((q) => Math.min(99, q + 1))}
+            disabled={quantity >= maxQuantity}
+            onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
           >
             +
           </button>
@@ -80,6 +86,9 @@ export function ProductDetailActions({ product }: { product: Product }) {
           Buy Now
         </button>
       </div>
+      {stockLabel && !outOfStock && (
+        <p className="mt-3 text-sm font-bold text-warning">{stockLabel} — order soon.</p>
+      )}
       <div className="mt-4 flex flex-wrap gap-3">
         <button
           type="button"
@@ -101,7 +110,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
         )}
       </div>
       {/* Sticky mobile add-to-cart bar */}
-      <div className="fixed inset-x-0 bottom-[3.3rem] z-40 lg:hidden bg-white shadow-dialog border-t border-line px-4 py-3 flex items-center gap-3">
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 lg:hidden bg-white shadow-dialog border-t border-line px-4 py-3 flex items-center gap-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-bold">{product.name} {product.weightGrams}g</p>
           <p className="text-sm font-extrabold text-primary-dark">{formatNpr(product.pricePaisa)}</p>

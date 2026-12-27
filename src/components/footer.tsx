@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { TerraceMotif, Wordmark } from "./brand";
+import {
+  getPublishedContent, getStoreSettings,
+} from "@/lib/server/storefront-content";
 
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
@@ -21,6 +24,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/faq", label: "FAQ" },
       { href: "/track-order", label: "Track Order" },
       { href: "/shipping", label: "Shipping" },
+      { href: "/delivery", label: "Delivery Areas & Fees" },
       { href: "/returns", label: "Returns" },
       { href: "/contact", label: "Contact" },
     ],
@@ -35,7 +39,13 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   },
 ];
 
-export function Footer() {
+export async function Footer() {
+  const [settings, footerContent] = await Promise.all([
+    getStoreSettings(), getPublishedContent("footer"),
+  ]);
+  const location = settings?.address || SITE.location;
+  const phone = settings?.phone || SITE.phoneDisplay;
+  const email = settings?.email || SITE.email;
   return (
     <footer className="bg-charcoal-deep text-white mt-20 border-t-4 border-primary">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-14 sm:py-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
@@ -43,14 +53,14 @@ export function Footer() {
           <Wordmark tone="light" className="text-3xl" />
           <p className="mt-1 text-white/80 text-sm">{SITE.tagline}</p>
           <p className="mt-4 text-sm text-white/80">
-            {SITE.location}
+            {location}
             <br />
-            <a href={SITE.phoneHref} className="underline underline-offset-2 hover:text-white">
-              {SITE.phoneDisplay}
+            <a href={`tel:${phone.replace(/[^+0-9]/g, "")}`} className="underline underline-offset-2 hover:text-white">
+              {phone}
             </a>
             <br />
-            <a href={`mailto:${SITE.email}`} className="underline underline-offset-2 hover:text-white">
-              {SITE.email}
+            <a href={`mailto:${email}`} className="underline underline-offset-2 hover:text-white">
+              {email}
             </a>
           </p>
           <p className="mt-3 text-sm text-white/80 flex gap-4">
@@ -62,7 +72,8 @@ export function Footer() {
             </a>
           </p>
           <p className="mt-4 text-xs text-white/60">
-            We make everyday food exciting. Made in Inaruwa-1, Sunsari, Nepal.
+            {footerContent ? footerContent.body
+              : "We make everyday food exciting. Made in Inaruwa-1, Sunsari, Nepal."}
           </p>
         </div>
         {COLUMNS.map((col) => (
@@ -86,7 +97,12 @@ export function Footer() {
       </div>
       <div className="border-t border-white/15">
         <p className="mx-auto max-w-7xl px-4 sm:px-6 py-4 text-xs text-white/60">
-          © {new Date().getFullYear()} PICKLOO, {SITE.location}. Made with love in Nepal.
+          © 2026 PICKLOO, Inaruwa-1, Sunsari, Nepal. Made with love in Nepal.
+          Website Developer:{" "}
+          <a href="https://nabinbabuuranw.com.np" target="_blank" rel="noopener noreferrer"
+            className="font-semibold text-white/80 underline underline-offset-2 hover:text-white">
+            Nabin Uranw
+          </a>
         </p>
       </div>
     </footer>

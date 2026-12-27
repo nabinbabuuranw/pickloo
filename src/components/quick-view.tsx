@@ -9,6 +9,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition } from "@/lib/motion";
 import { FadeImage } from "./motion/fade-image";
 import { AddToCartLabel } from "./motion/add-to-cart-label";
+import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
 
 export function QuickView({
   product,
@@ -23,6 +24,8 @@ export function QuickView({
   const [added, setAdded] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const outOfStock = product.stock != null && product.stock <= 0;
+  const stockLabel = storefrontStockLabel(product.stock, product.lowStockThreshold);
+  const maxQuantity = maxQuantityForStock(product.stock);
   const wishlisted = isWishlisted(product.id);
 
   useEffect(() => {
@@ -67,7 +70,7 @@ export function QuickView({
 
         <div className="mt-3 grid sm:grid-cols-2 gap-6">
           <div className={`relative ${isPackshot(product.image) ? "bg-white" : "bg-warm"} rounded-2xl overflow-hidden aspect-[4/3]`}>
-            {outOfStock && (<span className="absolute top-3 right-3 z-10 bg-charcoal text-white text-xs font-bold rounded-full px-2.5 py-1">Out of stock</span>)}
+            {stockLabel && (<span className={`absolute top-3 right-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</span>)}
             <FadeImage src={product.image} alt={product.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className={isPackshot(product.image) ? "object-contain" : "object-cover"} />
           </div>
 
@@ -79,6 +82,9 @@ export function QuickView({
             </p>
             <p className="text-xs text-charcoal/50">
             </p>
+            {stockLabel && !outOfStock && (
+              <p className="mt-2 text-sm font-bold text-warning">{stockLabel}</p>
+            )}
             <p className="mt-3 text-sm text-charcoal/80">{product.description}</p>
 
             <div className="mt-5 flex items-center gap-2">
@@ -96,7 +102,8 @@ export function QuickView({
                   type="button"
                   className="w-9 h-11 rounded-r-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
                   aria-label={`Increase quantity of ${product.name}`}
-                  onClick={() => setQuantity((q) => Math.min(99, q + 1))}
+                  disabled={quantity >= maxQuantity}
+                  onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
                 >
                   +
                 </button>

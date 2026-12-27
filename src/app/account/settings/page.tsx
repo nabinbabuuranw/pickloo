@@ -1,5 +1,5 @@
 "use client";
-import { RealAccountNotWiredPage } from "@/components/account-real";
+import { RealSettingsPage } from "@/components/account-real";
 import { useBackend } from "@/components/use-backend";
 import { useDemo } from "@/components/demo-provider";
 import { Card, DashboardShell } from "@/components/dashboard";
@@ -43,5 +43,5 @@ function DemoSettingsPage() {
 export default function SettingsPage() {
   const backend = useBackend();
   if (backend.loading) return null;
-  return backend.dbConfigured ? <RealAccountNotWiredPage title="Settings" /> : <DemoSettingsPage />;
+  return backend.dbConfigured ? <RealSettingsPage /> : <DemoSettingsPage />;
 }

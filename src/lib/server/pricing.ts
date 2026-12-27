@@ -1,6 +1,10 @@
 import { randomInt } from "node:crypto";
 import { getProductById } from "@/lib/products";
 import type { RealOrderItem } from "@/lib/orders-shared";
+import {
+  resolveAreaDelivery,
+  type DeliveryArea, type DeliveryFeeStatus,
+} from "@/lib/delivery";
 
 /**
  * Server-side pricing — the ONLY source of order totals. Client prices are
@@ -8,8 +12,11 @@ import type { RealOrderItem } from "@/lib/orders-shared";
  * Coupons come from the DB (admin-managed). No coupon is seeded or
  * hardcoded: DEMO10 placeholder was removed in Phase 1 pending owner
  * confirmation (any existing live DB row must be deactivated in admin).
- * Delivery: no fee is invented — delivery_paisa stays 0 and the charge is
- * confirmed by phone, matching current store practice.
+ * Delivery: no fee is invented. priceOrder alone keeps delivery 0
+ * (phone-confirmed); priceOrderWithDelivery prices from the owner's
+ * delivery_areas row for the selected area id — the client never sends
+ * a fee. While no area is active anywhere, delivery stays
+ * phone-confirmed (legacy decision, see src/lib/delivery.ts).
  */
 export interface CouponDef {
   code: string;
@@ -54,6 +61,12 @@ export interface PricedOrder {
   couponError: string;
   deliveryPaisa: number;
   totalPaisa: number;
+  /** Set by priceOrderWithDelivery; null/"" /"phone" in legacy mode. */
+  deliveryAreaId: number | null;
+  deliveryAreaName: string;
+  deliveryZoneId: number | null;
+  deliveryZoneName: string;
+  deliveryFeeStatus: DeliveryFeeStatus;
 }
 
 export interface CatalogueEntry {
@@ -119,6 +132,57 @@ export function priceOrder(
     couponError,
     deliveryPaisa,
     totalPaisa: Math.max(0, subtotalPaisa - discountPaisa + deliveryPaisa),
+    deliveryAreaId: null,
+    deliveryAreaName: "",
+    deliveryZoneId: null,
+    deliveryZoneName: "",
+    deliveryFeeStatus: "phone",
+  };
+}
+
+/**
+ * Price an order including per-location delivery. The area is looked
+ * up by id in `areas` (DB rows loaded by the caller); fee, free-above,
+ * min-order and COD rules all come from that row — any client-sent fee
+ * is ignored because it is never an input. Throws (refuses the order)
+ * for missing/inactive/mismatched areas, unserved districts once
+ * configured, below-minimum subtotals, and COD where not allowed.
+ */
+export function priceOrderWithDelivery(
+  requested: { productId: string; quantity: number }[],
+  couponCode: string,
+  now: Date,
+  catalogue: CatalogueEntry[] | undefined,
+  coupons: CouponDef[] | undefined,
+  delivery: {
+    district: string;
+    areaId: number | null | undefined;
+    paymentMethod: string;
+    areas: DeliveryArea[];
+    supportPhone?: string;
+  },
+): PricedOrder {
+  const priced = priceOrder(requested, couponCode, now, catalogue, coupons);
+  const resolved = resolveAreaDelivery({
+    district: delivery.district,
+    areaId: delivery.areaId,
+    subtotalPaisa: priced.subtotalPaisa,
+    paymentMethod: delivery.paymentMethod,
+    areas: delivery.areas,
+    supportPhone: delivery.supportPhone,
+  });
+  if (resolved.error) throw new Error(resolved.error);
+  return {
+    ...priced,
+    deliveryPaisa: resolved.feePaisa,
+    totalPaisa: Math.max(
+      0, priced.subtotalPaisa - priced.discountPaisa + resolved.feePaisa),
+    deliveryAreaId: resolved.area?.id ?? null,
+    deliveryAreaName: resolved.area
+      ? `${resolved.area.areaName}, ${resolved.area.district}` : "",
+    deliveryZoneId: resolved.area?.zoneId ?? null,
+    deliveryZoneName: resolved.area?.zoneName ?? "",
+    deliveryFeeStatus: resolved.status,
   };
 }
 

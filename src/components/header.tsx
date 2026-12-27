@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useStore } from "./store-provider";
 import { SITE } from "@/lib/site";
 import { PRODUCTS } from "@/lib/products";
@@ -15,7 +15,7 @@ import { CartDrawer } from "./cart-drawer";
 
 // Lazy-load Clerk UI out of the storefront initial bundle.
 const HeaderAuth = dynamic(() => import("./header-auth"), { ssr: false });
-import { clerkConfigured } from "@/lib/clerk";
+import { clerkConfigured, hasClerkSessionCookie } from "@/lib/clerk";
 
 const NAV = [
   { href: "/", label: "Home" },
@@ -27,6 +27,19 @@ const NAV = [
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact" },
 ];
+
+function BottomNavIcon({ name, active }: { name: string; active: boolean }) {
+  const common = {
+    width: 24, height: 24, viewBox: "0 0 24 24", fill: active ? "currentColor" : "none",
+    fillOpacity: active ? 0.18 : undefined, stroke: "currentColor",
+    strokeWidth: active ? 2.5 : 1.8, strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const, "aria-hidden": true, focusable: false,
+  };
+  if (name === "Home") return (<svg {...common}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M9.5 21v-6h5v6" /></svg>);
+  if (name === "Account") return (<svg {...common}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3.2" /><path d="M5.5 19.5c1.6-2.4 4-3.6 6.5-3.6s4.9 1.2 6.5 3.6" /></svg>);
+  // Shop and Cart: shopping bag (Cart adds the count badge).
+  return (<svg {...common}><path d="M5 8h14l-1.2 12.2a1.8 1.8 0 0 1-1.8 1.6H8a1.8 1.8 0 0 1-1.8-1.6L5 8Z" /><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10" /></svg>);
+}
 
 function SearchBox({ id, onNavigate }: { id: string; onNavigate?: () => void }) {
   const router = useRouter();
@@ -114,6 +127,13 @@ export function Header() {
   const { itemCount, wishlist, hydrated } = useStore();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Clerk UI chunk loads only for visitors with a session cookie;
+  // signed-out storefront visitors never download it. Re-checked on
+  // navigation so the avatar appears right after sign-in.
+  const [hasSession, setHasSession] = useState(false);
+  useEffect(() => {
+    setHasSession(hasClerkSessionCookie(document.cookie));
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-line shadow-[0_1px_0_rgb(37_37_37/0.04)]">
@@ -135,7 +155,7 @@ export function Header() {
             <Link href="/account" className="hidden px-2 py-2 text-sm font-medium hover:text-primary-dark min-[420px]:inline" aria-label="Customer dashboard">
               Account
             </Link>
-            {clerkConfigured && <HeaderAuth />}
+            {clerkConfigured && hasSession && <HeaderAuth />}
             <Link
               href="/shop?wishlist=1"
               className="relative px-2 py-2 text-sm font-medium hover:text-primary-dark"
@@ -218,10 +238,26 @@ export function Header() {
           </div>
         )}
       </div>
-      <nav aria-label="Mobile quick navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white lg:hidden">
+      <nav aria-label="Mobile quick navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
         {[{href:"/",label:"Home"},{href:"/shop",label:"Shop"},{href:"/cart",label:"Cart"},{href:"/account",label:"Account"}].map((item)=>{
           const active = item.href==="/" ? pathname==="/" : pathname.startsWith(item.href);
-          return <Link key={item.href} href={item.href} aria-current={active?"page":undefined} className={`py-3 text-center text-xs font-bold uppercase tracking-wide ${active?"text-primary-dark":"text-charcoal/60"}`}><motion.span className="inline-block" animate={{ scale: active && !reduced ? MOTION.bottomNavActiveScale : 1 }} transition={motionTransition(MOTION.bottomNavDurationS, reduced)}>{item.label}{item.href==="/cart"&&hydrated&&itemCount>0?` (${itemCount})`:""}</motion.span></Link>;
+          const count = hydrated ? itemCount : 0;
+          return (
+            <Link key={item.href} href={item.href}
+              aria-current={active ? "page" : undefined}
+              aria-label={item.href === "/cart" ? `Cart, ${count} item${count === 1 ? "" : "s"}` : item.label}
+              className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none ${active ? "font-extrabold text-primary-dark" : "font-semibold text-charcoal/60"}`}>
+              <motion.span className="relative block h-6 w-6 shrink-0" animate={{ scale: active && !reduced ? MOTION.bottomNavActiveScale : 1 }} transition={motionTransition(MOTION.bottomNavDurationS, reduced)}>
+                <BottomNavIcon name={item.label} active={active} />
+                {item.href === "/cart" && count > 0 && (
+                  <span aria-hidden="true" className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-dark px-1 text-[10px] font-extrabold leading-none text-white">
+                    {Math.min(count, 99)}
+                  </span>
+                )}
+              </motion.span>
+              <span>{item.label}</span>
+            </Link>
+          );
         })}
       </nav>
       <CartDrawer />
