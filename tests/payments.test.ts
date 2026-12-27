@@ -34,7 +34,7 @@ describe("gateway config / hidden at checkout", () => {
     const checkout = read("src/app/checkout/page.tsx");
     expect(checkout).toContain('gateways.includes(method.id)');
     expect(read("src/app/api/health/route.ts")).toContain("paymentGateways");
-    expect(read("src/app/api/orders/route.ts")).toContain("paymentGatewayNames().includes(method)");
+    expect(read("src/app/api/orders/route.ts")).toContain("enabledGatewayNames");
   });
 });
 

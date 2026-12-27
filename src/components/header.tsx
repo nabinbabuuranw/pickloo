@@ -12,6 +12,7 @@ import dynamic from "next/dynamic";
 import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition } from "@/lib/motion";
 import { CartDrawer } from "./cart-drawer";
+import { CartIcon } from "./cart-icon";
 
 // Lazy-load Clerk UI out of the storefront initial bundle.
 const HeaderAuth = dynamic(() => import("./header-auth"), { ssr: false });
@@ -37,7 +38,8 @@ function BottomNavIcon({ name, active }: { name: string; active: boolean }) {
   };
   if (name === "Home") return (<svg {...common}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M9.5 21v-6h5v6" /></svg>);
   if (name === "Account") return (<svg {...common}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3.2" /><path d="M5.5 19.5c1.6-2.4 4-3.6 6.5-3.6s4.9 1.2 6.5 3.6" /></svg>);
-  // Shop and Cart: shopping bag (Cart adds the count badge).
+  if (name === "Cart") return <CartIcon active={active} />;
+  // Shop: shopping bag.
   return (<svg {...common}><path d="M5 8h14l-1.2 12.2a1.8 1.8 0 0 1-1.8 1.6H8a1.8 1.8 0 0 1-1.8-1.6L5 8Z" /><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10" /></svg>);
 }
 
@@ -173,7 +175,7 @@ export function Header() {
               className="relative px-2 py-2 text-sm font-medium hover:text-primary-dark"
               aria-label={`Cart, ${hydrated ? itemCount : 0} item${hydrated && itemCount === 1 ? "" : "s"}`}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h8.9a1.5 1.5 0 0 0 1.5-1.2L21 8H6" /><circle cx="10" cy="21" r="1" fill="currentColor" /><circle cx="18" cy="21" r="1" fill="currentColor" /></svg>
+              <CartIcon />
               {hydrated && itemCount > 0 && (
                 <motion.span
                   key={itemCount}

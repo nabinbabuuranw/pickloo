@@ -34,15 +34,17 @@ export function EmptyState({
   message,
   actionHref,
   actionLabel,
+  icon,
 }: {
   title: string;
   message: string;
   actionHref?: string;
   actionLabel?: string;
+  icon?: React.ReactNode;
 }) {
   return (
     <div className="text-center py-16 sm:py-20 bg-white rounded-[2rem] border border-line px-6 shadow-card">
-      <LogoMark className="mx-auto mb-5 h-14 w-14" />
+      {icon ?? <LogoMark className="mx-auto mb-5 h-14 w-14" />}
       <p className="text-2xl font-bold text-charcoal font-display">{title}</p>
       <p className="mt-2 text-charcoal/65">{message}</p>
       {actionHref && actionLabel && (

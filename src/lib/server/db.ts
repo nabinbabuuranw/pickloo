@@ -419,8 +419,10 @@ CREATE TABLE IF NOT EXISTS store_settings (
   address TEXT NOT NULL DEFAULT '',
   cod_enabled BOOLEAN NOT NULL DEFAULT true,
   online_payments_note TEXT NOT NULL DEFAULT '',
+  payment_gateways JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE store_settings ADD COLUMN IF NOT EXISTS payment_gateways JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 -- Stock management (Prompt 6, 2026-12-27): ledger-first movements,
 -- per-product low-stock threshold, restock purchases, unknown-stock

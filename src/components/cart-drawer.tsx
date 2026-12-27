@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { formatNpr } from "@/lib/money";
 import { MOTION, motionTransition } from "@/lib/motion";
 import { useStore } from "./store-provider";
+import { CartIcon } from "./cart-icon";
 
 /**
  * Minimal cart drawer (PROMPT 4): there was no drawer before — cart was
@@ -53,7 +54,7 @@ export function CartDrawer() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
-              <h2 className="text-xl font-extrabold text-charcoal">Your Cart</h2>
+              <h2 className="flex items-center gap-2 text-xl font-extrabold text-charcoal"><CartIcon />Your Cart</h2>
               <button
                 ref={closeRef}
                 type="button"

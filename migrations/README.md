@@ -27,7 +27,7 @@ files are the auditable history of that schema.
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_baseline.sql
 ```
 
-`0001`–`0003` are safe on the current production database (all
+`0001`–`0004` are safe on the current production database (all
 statements are `IF NOT EXISTS`/additive) and on a fresh database.
 
 ## Rollback

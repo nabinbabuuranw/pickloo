@@ -20,6 +20,7 @@ import {
 import { RealDeliveryAreasPage } from "./admin-shipping-areas";
 import { periodLabel, type PeriodId } from "@/lib/periods";
 import { PeriodToggle } from "./period-toggle";
+import { PaymentGatewaysCard } from "./admin-gateways";
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 
@@ -646,6 +647,7 @@ export function RealPaymentsPage() {
     <AdminShell title="Payments" error={data === null ? error : ""}>
       {data === null ? <Card><Loading /></Card> : (
         <div className="space-y-6">
+          <PaymentGatewaysCard />
           <PeriodToggle value={period} onChange={setPeriod} label="Payments period" />
           <Card title={`Summary — orders placed ${periodLabel(period).toLowerCase()} (Nepal time)`}>
             <p className="text-sm text-charcoal/70">

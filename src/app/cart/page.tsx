@@ -12,6 +12,7 @@ import { useDemo } from "@/components/demo-provider";
 import { useBackend } from "@/components/use-backend";
 import { calculateOrderTotals } from "@/lib/demo-db";
 import { EmptyState, PageShell, PendingNotice } from "@/components/ui";
+import { CartIcon } from "@/components/cart-icon";
 import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
 
 export default function CartPage() {
@@ -35,6 +36,7 @@ export default function CartPage() {
         </div>
       ) : lines.length === 0 ? (
         <EmptyState
+          icon={<CartIcon className="mx-auto mb-5 h-14 w-14 text-charcoal/50" />}
           title="Your cart is empty"
           message="Add a jar of Pickloo chicken pickle to get started."
           actionHref="/shop"

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { guardDb, json, readJson, serverError } from "@/lib/server/http";
 import { getOrderByIdAndPhone } from "@/lib/server/orders";
-import { initiatePayment, paymentGatewayNames, sweepExpiredPayments } from "@/lib/server/payments";
+import { initiatePayment, sweepExpiredPayments } from "@/lib/server/payments";
+import { enabledGatewayNames } from "@/lib/server/gateway-settings";
 import { clientKey, rateLimit } from "@/lib/server/ratelimit";
 export const dynamic = "force-dynamic";
 const schema = z.object({
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   if (!limit.ok) return json({ error: "Too many attempts. Please wait." }, 429);
   const parsed = schema.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "Invalid retry request" }, 400);
-  if (!paymentGatewayNames().includes(parsed.data.gateway))
+  if (!(await enabledGatewayNames().catch(() => [] as string[])).includes(parsed.data.gateway))
     return json({ error: "That payment method is not available right now." }, 400);
   try {
     await sweepExpiredPayments().catch(() => 0);

@@ -6,7 +6,8 @@ import { SITE } from "@/lib/site";
 import { getSessionUser } from "@/lib/server/auth";
 import { guardDb, json, readJson, serverError } from "@/lib/server/http";
 import { clientKey, rateLimit } from "@/lib/server/ratelimit";
-import { initiatePayment, paymentGatewayNames } from "@/lib/server/payments";
+import { initiatePayment } from "@/lib/server/payments";
+import { enabledGatewayNames } from "@/lib/server/gateway-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
   if (!(await pingCatalogue()))
     return json({ error: `Ordering is temporarily unavailable — please order on WhatsApp ${SITE.phoneDisplay} or call us. No order was placed.` }, 503);
   const method = parsed.data.customer.paymentMethod;
-  if (method !== "cod" && !paymentGatewayNames().includes(method))
+  if (method !== "cod" && !(await enabledGatewayNames().catch(() => [] as string[])).includes(method))
     return json({ error: "That payment method is not available right now. Please choose Cash on Delivery." }, 400);
   try {
     const user = await getSessionUser();
