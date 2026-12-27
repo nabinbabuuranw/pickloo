@@ -1,0 +1,47 @@
+# PICKLOO database migrations
+
+Versioned, additive, reversible-by-design schema changes for the Neon
+Postgres database. The runtime bootstrap in `src/lib/server/db.ts` remains
+as a safety net (idempotent `IF NOT EXISTS` DDL on first query); these
+files are the auditable history of that schema.
+
+## Rules
+
+- One numbered file per change: `NNNN_short_name.sql`, applied in order.
+- Additive only by default (new tables/columns/indexes). Destructive
+  changes (drop/rename/type change) need explicit owner approval, a
+  verified backup, and a rollback note in the file header.
+- Never edit an applied migration; add a new one.
+- Mirror every change into the `SCHEMA` bootstrap in `db.ts` until the
+  bootstrap is retired (owner-approved), so fresh environments match.
+- No seed of business data in migrations (products/prices/stock/coupons
+  are owner-confirmed data entered via admin; catalogue seed in code
+  stays `ON CONFLICT DO NOTHING`).
+
+## Apply
+
+```bash
+# 1. Backup first — see docs/BACKUP_RESTORE.md (Neon branch or pg_dump).
+# 2. Apply with psql using the connection string from Vercel/Neon env.
+#    Never paste the real DATABASE_URL into chat, docs, or git.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_baseline.sql
+```
+
+`0001_baseline.sql` is safe on the current production database (all
+statements are `IF NOT EXISTS`/additive) and on a fresh database.
+
+## Rollback
+
+- Baseline/additive migrations: rollback = leave in place (extra
+  tables/columns are harmless) or, with owner approval, drop the added
+  objects in reverse order after a backup.
+- Data-affecting migrations must include their own rollback SQL in the
+  file header before they are applied.
+- Full restore: Neon point-in-time restore to a branch, verify, then
+  promote — see `docs/BACKUP_RESTORE.md`.
+
+## History
+
+| File | Date | Change |
+|------|------|--------|
+| 0001_baseline.sql | 2026-12-27 | Baseline snapshot incl. coupon_usage + product food-info columns (Phase 1) |

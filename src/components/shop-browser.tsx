@@ -1,0 +1,215 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { CATEGORIES, PRODUCTS, type Product } from "@/lib/products";
+import { formatNpr } from "@/lib/money";
+import { ProductCard } from "./product-card";
+import { EmptyState, inputClass } from "./ui";
+import { useStore } from "./store-provider";
+
+type SortId = "featured" | "price-asc" | "price-desc" | "weight-asc" | "weight-desc" | "name";
+
+const PAGE_SIZE = 6;
+
+export function ShopBrowser({
+  initialQuery = "",
+  wishlistOnly = false,
+  products = PRODUCTS,
+  categories = CATEGORIES,
+}: {
+  initialQuery?: string;
+  wishlistOnly?: boolean;
+  products?: Product[];
+  categories?: readonly { slug: string; name: string; description: string }[];
+}) {
+  const MAX_PRICE_PAISA = Math.max(...products.map((p) => p.pricePaisa), 0);
+  const MIN_PRICE_PAISA = Math.min(...products.map((p) => p.pricePaisa), 0);
+  const { wishlist, hydrated } = useStore();
+  const [query, setQuery] = useState(initialQuery);
+  const [category, setCategory] = useState<string>("all");
+  const [sort, setSort] = useState<SortId>("featured");
+  const [maxPrice, setMaxPrice] = useState(MAX_PRICE_PAISA);
+  const [minPrice, setMinPrice] = useState(MIN_PRICE_PAISA);
+  const [availability, setAvailability] = useState<"all" | "to-confirm" | "in-stock">("all");
+  const [layout, setLayout] = useState<"grid" | "list">("grid");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [showWishlistOnly, setShowWishlistOnly] = useState(wishlistOnly);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = products.filter((p) => {
+      if (category !== "all" && p.category !== category) return false;
+      if (p.pricePaisa > maxPrice || p.pricePaisa < minPrice) return false;
+      // In-stock only when DB stock is set and positive; unknown stock
+      // is never claimed as in stock.
+      if (availability === "in-stock" && !(p.stock != null && p.stock > 0)) return false;
+      if (showWishlistOnly && !wishlist.includes(p.id)) return false;
+      if (q && !`${p.name} ${p.weightGrams}g chicken pickle`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    list = [...list];
+    switch (sort) {
+      case "price-asc": list.sort((a, b) => a.pricePaisa - b.pricePaisa); break;
+      case "price-desc": list.sort((a, b) => b.pricePaisa - a.pricePaisa); break;
+      case "weight-asc": list.sort((a, b) => a.weightGrams - b.weightGrams); break;
+      case "weight-desc": list.sort((a, b) => b.weightGrams - a.weightGrams); break;
+      case "name": list.sort((a, b) => a.name.localeCompare(b.name)); break;
+      default: break;
+    }
+    return list;
+  }, [products, query, category, sort, maxPrice, minPrice, availability, showWishlistOnly, wishlist]);
+
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [query, category, sort, maxPrice, minPrice, availability, showWishlistOnly]);
+
+  const filtersActive =
+    query !== "" || category !== "all" || sort !== "featured" ||
+    maxPrice !== MAX_PRICE_PAISA || minPrice !== MIN_PRICE_PAISA ||
+    availability !== "all" || showWishlistOnly;
+
+  function clearFilters() {
+    setQuery(""); setCategory("all"); setSort("featured");
+    setMaxPrice(MAX_PRICE_PAISA); setMinPrice(MIN_PRICE_PAISA);
+    setAvailability("all"); setShowWishlistOnly(false);
+  }
+
+  const visible = results.slice(0, visibleCount);
+
+  return (
+    <div>
+      <div className="bg-white rounded-[2rem] border border-line shadow-card p-5 grid gap-4 md:grid-cols-2 xl:grid-cols-6">
+        <div className="xl:col-span-2">
+          <label htmlFor="shop-search" className="block text-sm font-semibold mb-1.5">Search</label>
+          <input
+            id="shop-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search products…"
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label htmlFor="shop-category" className="block text-sm font-semibold mb-1.5">Category</label>
+          <select id="shop-category" value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass}>
+            <option value="all">All categories</option>
+            {categories.map((c) => (
+              <option key={c.slug} value={c.slug}>{c.name}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="shop-availability" className="block text-sm font-semibold mb-1.5">Availability</label>
+          <select id="shop-availability" value={availability} onChange={(e) => setAvailability(e.target.value as typeof availability)} className={inputClass}>
+            <option value="all">All availability</option>
+            <option value="to-confirm">Availability to confirm</option>
+            <option value="in-stock">In stock (confirmed)</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="shop-sort" className="block text-sm font-semibold mb-1.5">Sort by</label>
+          <select id="shop-sort" value={sort} onChange={(e) => setSort(e.target.value as SortId)} className={inputClass}>
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="weight-asc">Weight: small to large</option>
+            <option value="weight-desc">Weight: large to small</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="shop-max-price" className="block text-sm font-semibold mb-1.5">
+            Max price: {formatNpr(maxPrice)}
+          </label>
+          <input
+            id="shop-max-price"
+            type="range"
+            min={MIN_PRICE_PAISA}
+            max={MAX_PRICE_PAISA}
+            step={500}
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(Number(e.target.value))}
+            className="w-full accent-primary-dark py-2.5"
+          />
+          <label htmlFor="shop-min-price" className="block text-sm font-semibold mb-1.5">
+            Min price: {formatNpr(minPrice)}
+          </label>
+          <input
+            id="shop-min-price"
+            type="range"
+            min={MIN_PRICE_PAISA}
+            max={MAX_PRICE_PAISA}
+            step={500}
+            value={minPrice}
+            onChange={(e) => setMinPrice(Math.min(Number(e.target.value), maxPrice))}
+            className="w-full accent-primary-dark py-2.5"
+          />
+        </div>
+        <label className="flex items-center gap-2 text-sm font-medium md:col-span-2 xl:col-span-6">
+          <input
+            type="checkbox"
+            checked={showWishlistOnly}
+            onChange={(e) => setShowWishlistOnly(e.target.checked)}
+            className="w-4 h-4 accent-primary-dark"
+          />
+          Show wishlist only
+        </label>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <p className="text-sm text-charcoal/60" role="status">
+          Showing {visible.length} of {results.length} product{results.length === 1 ? "" : "s"}
+          {showWishlistOnly && hydrated && wishlist.length === 0 ? " — your wishlist is empty" : ""}
+          {availability === "in-stock" ? " — stock is not confirmed for any product yet" : ""}
+        </p>
+        {filtersActive && (
+          <button type="button" onClick={clearFilters} className="text-sm font-semibold text-primary-dark underline focus-visible:outline-2 focus-visible:outline-primary-dark">
+            Clear all filters
+          </button>
+        )}
+        <div className="ml-auto flex rounded-full border border-charcoal/20 overflow-hidden" role="group" aria-label="Layout">
+          {(["grid", "list"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={layout === mode}
+              onClick={() => setLayout(mode)}
+              className={`px-4 py-2 text-sm font-semibold capitalize focus-visible:outline-2 focus-visible:outline-primary-dark ${layout === mode ? "bg-charcoal text-white" : "bg-white hover:text-primary-dark"}`}
+            >
+              {mode}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {results.length === 0 ? (
+        <div className="mt-4">
+          <EmptyState
+            title="No products match"
+            message="Try a different search, category or price range."
+            actionHref="/shop"
+            actionLabel="Browse all products"
+          />
+        </div>
+      ) : (
+        <>
+          <div className={layout === "grid" ? "mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "mt-4 grid gap-5"}>
+            {visible.map((product) => (
+              <ProductCard key={product.id} product={product} layout={layout} sharedImageTransition />
+            ))}
+          </div>
+          {visibleCount < results.length && (
+            <div className="mt-8 text-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                className="h-12 px-8 rounded-full border border-primary-dark text-primary-dark font-semibold hover:bg-primary-dark hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
+              >
+                Load More Products
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

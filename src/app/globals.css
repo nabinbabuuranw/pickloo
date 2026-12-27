@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+/*
+ * PICKLOO design system — Phase 1 (2026-12-27).
+ * Owner palette: Primary Red #ED3D22, Secondary Green #299A4A,
+ * White #FFFFFF, Charcoal #252525, warm neutral backgrounds.
+ * Supersedes the ivory/gold theme.
+ *
+ * Accessibility: brand red/green on white are 3.97:1 / 3.61:1 — large
+ * text and graphics only. Small text and filled buttons use the dark
+ * shades (primary-dark 5.68:1, secondary-dark 5.39:1 on white).
+ * Light tints (primary-light/secondary-light) are for text on charcoal
+ * only (6.66:1 / 8.55:1 on #252525). See docs/DESIGN_SYSTEM.md.
+ */
+@theme {
+  /* Brand */
+  --color-primary: #ed3d22;
+  --color-primary-dark: #c22e16;
+  --color-primary-darker: #a82612;
+  --color-primary-light: #ff8a70;
+  --color-primary-soft: #fdece8;
+  --color-secondary: #299a4a;
+  --color-secondary-dark: #1e7a38;
+  --color-secondary-darker: #17632d;
+  --color-secondary-light: #7ed491;
+  --color-secondary-soft: #eaf6ee;
+  /* Neutrals */
+  --color-charcoal: #252525;
+  --color-charcoal-deep: #171717;
+  --color-warm: #fff8f2;
+  --color-warm-deep: #faf0e6;
+  --color-line: #eadfd2;
+  /* Owner-supplied label/packaging colours (2026-12-27) */
+  --color-brand-yellow: #f5b301;
+  --color-maroon: #7a1026;
+  --color-gold: #c9a227;
+  --color-label-black: #0a0a0a;
+  /* Semantic */
+  --color-sale: #c22e16;
+  --color-success: #1e7a38;
+  --color-success-soft: #eaf6ee;
+  --color-warning: #78350f;
+  --color-warning-soft: #fffbeb;
+  --color-warning-border: #fcd34d;
+  --color-error: #991b1b;
+  --color-error-soft: #fef2f2;
+  --color-error-light: #fecaca;
+
+  /* Typography */
+  --font-sans: ui-sans-system, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+
+  /* Radius + elevation (cards/dialogs stay soft, never glassy) */
+  --radius-card: 1rem;
+  --radius-panel: 1.5rem;
+  --shadow-card: 0 1px 2px rgb(37 37 37 / 0.06), 0 4px 16px rgb(37 37 37 / 0.06);
+  --shadow-dialog: 0 12px 40px rgb(23 23 23 / 0.22);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-warm);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  color: var(--color-charcoal);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background-color: var(--color-primary-soft);
+}
+
+/* Visible keyboard focus everywhere (components may refine offset). */
+:focus-visible {
+  outline: 2px solid var(--color-primary-dark);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  header, footer, nav[aria-label="Account"], nav[aria-label="Admin"] { display: none !important; }
+  body { background: #fff; }
+}
+
+/* Phase 2 storefront: editorial hierarchy (AAMA-quality reference,
+   original PICKLOO identity). Serif display for major headings,
+   generous rhythm, solid colour only — no gradients/glass/neon. */
+h1, h2 { font-family: var(--font-display); letter-spacing: -0.01em; }
+h3 { letter-spacing: -0.005em; }
+::placeholder { color: rgb(37 37 37 / 0.45); }
+input, select, textarea { font: inherit; }
+@media (max-width: 1023px) { body { padding-bottom: 4.25rem; } }
+@media print { body { padding-bottom: 0; } }
+
+/* Phase 3 admin dashboard: scoped table/form/list refinement so every
+   admin route (products…audit logs) shares one red/green system.
+   Demo labels and functionality are untouched. */
+.admin-shell table { border-collapse: collapse; }
+.admin-shell thead th {
+  background: var(--color-warm-deep); color: rgb(37 37 37 / 0.62);
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; text-align: left;
+  padding: 0.65rem 0.75rem; border-bottom: 2px solid var(--color-line);
+  white-space: nowrap;
+}
+.admin-shell thead th:first-child { border-top-left-radius: 0.75rem; }
+.admin-shell thead th:last-child { border-top-right-radius: 0.75rem; }
+.admin-shell tbody td {
+  padding: 0.8rem 0.75rem; vertical-align: middle;
+  border-bottom: 1px solid var(--color-line);
+}
+.admin-shell tbody tr { transition: background-color 120ms ease; }
+.admin-shell tbody tr:hover { background: var(--color-warm); }
+.admin-shell input:not([type="checkbox"]):not([type="radio"]),
+.admin-shell select { min-height: 2.75rem; }
+.admin-shell textarea { min-height: 2.75rem; }
+.admin-shell li[class*="border"],
+.admin-shell article[class*="border"] { transition: border-color 120ms ease, background-color 120ms ease; }
+.admin-shell li[class*="border"]:hover,
+.admin-shell article[class*="border"]:hover { border-color: rgb(41 154 74 / 0.45); }
+.admin-nav-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.25) transparent; }
+.admin-nav-scroll::-webkit-scrollbar { width: 6px; }
+.admin-nav-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.25); border-radius: 999px; }
+@media print {
+  .admin-shell aside, .admin-shell .admin-topbar-actions { display: none !important; }
+  .admin-shell table { font-size: 11px; }
+}
+
+/* Brand identity layer — "The Taste of Nepal, Reimagined" with
+   owner-supplied logo/photos (docs/BRAND_IDENTITY.md). Terraced-arc
+   motif, asymmetric editorial composition. */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+.reveal.is-revealed { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
+@keyframes pickloo-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee-track { animation: pickloo-marquee 28s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
+.vertical-label { writing-mode: vertical-rl; letter-spacing: .35em; }
+.arch { border-radius: 999px 999px 1.75rem 1.75rem; }
+.no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* PROMPT 4 page / shared-element transitions. React <ViewTransition>
+   (product card image -> product page gallery image, name unique per
+   slug) drives client navigations; @view-transition covers
+   cross-document navigations in supporting browsers and is ignored
+   elsewhere. Transform/opacity only, 240ms ease-out. */
+@view-transition { navigation: auto; }
+::view-transition-group(*) {
+  animation-duration: 240ms;
+  animation-timing-function: ease-out;
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 240ms;
+  animation-timing-function: ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}

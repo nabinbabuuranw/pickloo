@@ -1,0 +1,159 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { formatNpr } from "@/lib/money";
+import { PRODUCTS } from "@/lib/products";
+import { getProductById } from "@/lib/products";
+import { useState } from "react";
+import { useStore } from "@/components/store-provider";
+import { useDemo } from "@/components/demo-provider";
+import { useBackend } from "@/components/use-backend";
+import { calculateOrderTotals } from "@/lib/demo-db";
+import { EmptyState, PageShell, PendingNotice } from "@/components/ui";
+
+export default function CartPage() {
+  const { lines, subtotalPaisa, updateQuantity, removeFromCart, clearCart, hydrated,
+    couponCode, setCouponCode } = useStore();
+  const { db } = useDemo();
+  const backend = useBackend();
+  const [couponInput, setCouponInput] = useState(couponCode);
+  // Real backend: coupons are DB/admin-managed and validated server-side
+  // at checkout — never priced from the demo seed here (DEMO10 leak).
+  const coupon = backend.dbConfigured
+    ? undefined
+    : db.coupons.find((c) => c.code === couponCode.trim().toUpperCase() && couponCode.trim() !== "");
+  const totals = calculateOrderTotals(lines.map((l) => ({ ...l, categoryId: PRODUCTS.find((p) => p.id === l.productId)?.category })), coupon, null, { customerId: db.profile.id, usages: db.couponUsages });
+
+  return (
+    <PageShell title="Your Cart" intro="Cart is saved on this device.">
+      {!hydrated ? (
+        <div className="bg-white rounded-[2rem] border border-line shadow-card p-8 text-charcoal/60" role="status">
+          Loading your cart…
+        </div>
+      ) : lines.length === 0 ? (
+        <EmptyState
+          title="Your cart is empty"
+          message="Add a jar of Pickloo chicken pickle to get started."
+          actionHref="/shop"
+          actionLabel="Browse Products"
+        />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 space-y-4">
+            {lines.map((line) => {
+              const product = getProductById(line.productId);
+              return (
+                <article
+                  key={line.productId}
+                  className="bg-white rounded-[2rem] border border-line shadow-card p-5 flex gap-5 items-center"
+                >
+                  <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-2xl bg-white">
+                    {product && <Image src={product.image} alt={product.imageAlt} fill sizes="112px" className="object-contain" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h2 className="font-bold text-charcoal">
+                      {product ? (
+                        <Link href={`/products/${product.slug}`} className="hover:text-primary-dark">
+                          {line.name}
+                        </Link>
+                      ) : (
+                        line.name
+                      )}
+                    </h2>
+                    <p className="text-sm text-charcoal/60">{line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each</p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <div className="flex items-center border border-charcoal/20 rounded-full" aria-label={`Quantity for ${line.name}`}>
+                        <button
+                          type="button"
+                          className="w-9 h-10 rounded-l-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
+                          aria-label={`Decrease quantity of ${line.name}`}
+                          onClick={() => updateQuantity(line.productId, line.quantity - 1)}
+                        >
+                          −
+                        </button>
+                        <span className="w-8 text-center text-sm font-semibold" aria-live="polite">{line.quantity}</span>
+                        <button
+                          type="button"
+                          className="w-9 h-10 rounded-r-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
+                          aria-label={`Increase quantity of ${line.name}`}
+                          onClick={() => updateQuantity(line.productId, line.quantity + 1)}
+                        >
+                          +
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(line.productId)}
+                        className="text-sm font-medium text-primary-dark hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                  <p className="font-extrabold text-charcoal shrink-0">{formatNpr(line.lineTotalPaisa)}</p>
+                </article>
+              );
+            })}
+            <button type="button" onClick={clearCart} className="text-sm font-medium text-charcoal/60 hover:text-primary-dark hover:underline">
+              Clear cart
+            </button>
+          </div>
+
+          <aside className="bg-white rounded-[2rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
+            <h2 className="text-lg font-extrabold text-charcoal">Order Summary</h2>
+            <dl className="mt-4 space-y-2.5 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-charcoal/65">Subtotal</dt>
+                <dd className="font-semibold">{formatNpr(subtotalPaisa)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-charcoal/65">Delivery charge</dt>
+                <dd className="font-medium">Confirmed by phone</dd>
+              </div>
+              {totals.discountPaisa > 0 && (
+                <div className="flex justify-between text-primary-dark">
+                  <dt>Coupon {coupon?.code}</dt>
+                  <dd className="font-semibold">−{formatNpr(totals.discountPaisa)}</dd>
+                </div>
+              )}
+              <div className="border-t border-line pt-3 flex justify-between text-base">
+                <dt className="font-bold">Total (before delivery)</dt>
+                <dd className="font-extrabold text-primary-dark">{formatNpr(totals.totalPaisa)}</dd>
+              </div>
+            </dl>
+            <div className="mt-4">
+              <label htmlFor="cart-coupon" className="block text-sm font-semibold mb-1.5">Coupon code</label>
+              <div className="flex gap-2">
+                <input id="cart-coupon" value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="Coupon code"
+                  className="w-full rounded-xl border border-charcoal/20 px-3 py-2 text-sm uppercase focus:outline-2 focus:outline-primary-dark" />
+                <button type="button" onClick={() => setCouponCode(couponInput.trim().toUpperCase())}
+                  className="rounded-full border border-charcoal/25 font-semibold px-4 text-sm hover:border-primary-dark hover:text-primary-dark">Apply</button>
+              </div>
+              {couponCode && (backend.dbConfigured
+                ? <p role="status" className="text-xs text-primary-dark mt-1.5">Coupon {couponCode} carried to checkout — validated when you place the order.</p>
+                : totals.couponError
+                ? <p role="alert" className="text-xs text-primary-dark mt-1.5">{totals.couponError}</p>
+                : <p role="status" className="text-xs text-primary-dark mt-1.5">Coupon {coupon?.code} applied, carried to checkout.</p>)}
+            </div>
+            <Link
+              href="/checkout"
+              className="mt-5 block text-center rounded-full bg-primary-dark text-white font-semibold py-3 hover:bg-primary-darker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
+            >
+              Proceed to Checkout
+            </Link>
+            <Link href="/shop" className="mt-3 block text-center text-sm font-medium text-charcoal/70 hover:text-primary-dark">
+              Continue shopping
+            </Link>
+            <div className="mt-5">
+              <PendingNotice>
+                Delivery charges are confirmed by phone before your order is completed.
+              </PendingNotice>
+            </div>
+          </aside>
+        </div>
+      )}
+    </PageShell>
+  );
+}

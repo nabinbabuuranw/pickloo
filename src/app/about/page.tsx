@@ -1,0 +1,56 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { SITE } from "@/lib/site";
+import { PageShell } from "@/components/ui";
+
+export const metadata: Metadata = {
+  title: "About",
+  description: "Pickloo is a growing Nepali food brand making small-batch handcrafted chicken pickle in Inaruwa-1, Sunsari, Nepal.",
+};
+
+export default function AboutPage() {
+  return (
+    <PageShell title="About Pickloo">
+      <div className="grid gap-8 lg:grid-cols-2 items-start">
+        <div className="bg-white rounded-[2rem] border border-line shadow-card p-8 space-y-4 text-charcoal/75 leading-relaxed">
+          <p className="text-lg font-semibold text-charcoal">
+            Chicken pickle, done right.
+          </p>
+          <p>
+            Pickloo is a growing Nepali food brand from {SITE.location}. Our signature
+            product is a small-batch, handcrafted chicken pickle — spicy and masala-daar,
+            made to lift everyday meals like dal-bhat, noodles and snacks.
+          </p>
+          <p>
+            {SITE.tagline} That&apos;s the idea behind every jar: bold flavour, made with
+            love in Nepal.
+          </p>
+          <p>
+            Our chicken pickle comes in 250g, 500g and 1000g jars — pick the size that
+            fits your table.
+          </p>
+          <div className="pt-2 flex flex-wrap gap-3">
+            <Link href="/shop" className="rounded-full bg-primary-dark text-white font-semibold px-6 py-2.5 text-sm hover:bg-primary-darker">
+              Shop Pickloo
+            </Link>
+            <Link href="/contact" className="rounded-full border border-charcoal/25 font-semibold px-6 py-2.5 text-sm hover:border-charcoal-deep hover:text-charcoal-deep">
+              Contact Us
+            </Link>
+          </div>
+        </div>
+        <div className="space-y-5">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-line shadow-card">
+            <Image src="/images/pickloo/four-jars-dark.jpg" alt="Pickloo chicken pickle jars with maroon cloth covers on a wooden table" fill sizes="(max-width: 1024px) 90vw, 600px" className="object-cover" />
+          </div>
+          <figure>
+            <div className="relative aspect-[16/9] overflow-hidden rounded-[2rem] border border-line shadow-card">
+              <Image src="/images/pickloo/founders-friends.jpg" alt="Three friends smiling together" fill sizes="(max-width: 1024px) 90vw, 600px" className="object-cover" />
+            </div>
+            <figcaption className="mt-2 text-sm text-charcoal/65">The faces behind Pickloo — made with love in Inaruwa.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </PageShell>
+  );
+}

@@ -1,0 +1,58 @@
+/**
+ * PROMPT 4 animation constants — transform/opacity only, 120–300ms
+ * ease-out entrances, prefers-reduced-motion respected everywhere
+ * (useReducedMotion in client leaves + CSS media query in globals.css).
+ * Pure helpers so tests can pin the spec without a DOM.
+ */
+export const MOTION = {
+  /** Hero fade+rise distance (px) and per-item stagger (s). */
+  heroRisePx: 12,
+  heroStaggerS: 0.08,
+  heroDurationS: 0.3,
+  /** Product card hover lift (px), tap scale, image hover scale. */
+  cardHoverLiftPx: 2,
+  cardTapScale: 0.98,
+  cardImageHoverScale: 1.03,
+  /** Cart badge pop keyframes: 1 -> 1.2 -> 1. */
+  badgePopKeyframes: [1, 1.2, 1] as const,
+  badgePopDurationS: 0.24,
+  /** Cart drawer slide-in from the right. */
+  drawerDurationS: 0.24,
+  /** Size switcher / quick view / add-to-cart label crossfade. */
+  crossfadeDurationS: 0.15,
+  /** Product image load fade starts here (near-opaque: no flash, no CLS). */
+  imageFadeFromOpacity: 0.98,
+  imageFadeDurationS: 0.2,
+  /** Mobile bottom-nav active label scale. */
+  bottomNavActiveScale: 1.1,
+  bottomNavDurationS: 0.15,
+} as const;
+
+/** Ease-out curve shared by entrances (motion cubic-bezier form). */
+export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
+/**
+ * Transition for an entrance/crossfade. Reduced motion collapses the
+ * duration to 0 so state changes are instant (callers also drop the
+ * transform offset when reduced).
+ */
+export function motionTransition(
+  durationS: number,
+  reducedMotion: boolean | null,
+  delayS = 0,
+): { duration: number; delay: number; ease: typeof EASE_OUT } {
+  if (reducedMotion) return { duration: 0, delay: 0, ease: EASE_OUT };
+  return { duration: durationS, delay: delayS, ease: EASE_OUT };
+}
+
+/**
+ * Shared-element view-transition name for a product image. Unique per
+ * slug and a valid CSS custom-ident (slug chars outside [a-z0-9-] are
+ * replaced). Callers must render it at most once per page — duplicate
+ * names make the browser skip the transition — so ProductCard only
+ * opts in where each product appears once (shop grid, related row).
+ */
+export function productViewTransitionName(slug: string): string {
+  const safe = slug.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
+  return `product-image-${safe || "item"}`;
+}
