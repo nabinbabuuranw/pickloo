@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { PageShell } from "@/components/ui";
 import { ShopBrowser } from "@/components/shop-browser";
@@ -6,10 +6,13 @@ import { isSortId } from "@/lib/shop-sort";
 import { getCatalogue } from "@/lib/server/catalogue";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Shop",
-  description: "Shop Pickloo chicken pickle — 250g, 500g and 1000g jars.",
-};
+export const metadata = pageMetadata({
+  title: "Buy Chicken Pickle Online",
+  description:
+    "Three jar sizes of Pickloo chicken pickle: 250g Rs 475, 500g Rs 950, 1kg Rs 1,800. Made in Inaruwa-1, Sunsari.",
+  path: "/shop",
+  image: "/images/pickloo/size-lineup.jpg",
+});
 
 export default async function ShopPage({
   searchParams,
@@ -21,7 +24,7 @@ export default async function ShopPage({
   return (
     <PageShell
       title="Shop Pickloo"
-      intro="Signature chicken pickle in three jar sizes."
+      intro="Chicken achar online in Nepal — mangsher achar in three jar sizes, cash on delivery."
     >
       {degraded && (
         <div role="alert" className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">

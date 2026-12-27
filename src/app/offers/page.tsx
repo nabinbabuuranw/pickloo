@@ -1,10 +1,13 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { CollectionPage } from "@/components/collection-page";
 
-export const metadata: Metadata = {
-  title: "Offers",
-  description: "Current Pickloo price savings on chicken pickle jars.",
-};
+export const metadata = pageMetadata({
+  title: "Offers on Pickloo Jars",
+  description:
+    "Current offers on Pickloo chicken pickle jars.",
+  path: "/offers",
+  image: "/images/pickloo/jar-250g.jpg",
+});
 
 export default function OffersPage() {
   return (

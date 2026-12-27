@@ -5,7 +5,7 @@ const read = (p: string) => readFileSync(p, "utf8");
 describe("audit P1 fixes", () => {
   it("in-stock badge healthy, unknown null", () => {
     expect(storefrontStockLabel(50)).toBe("In stock");
-    expect(storefrontStockLabel(null)).toBeNull();
+    expect(storefrontStockLabel(null)).toBe("Availability to confirm");
   });
   it("tabs read real product data", () => {
     const s = read("src/components/product-tabs.tsx");

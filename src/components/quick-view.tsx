@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { isPackshot, type Product } from "@/lib/products";
+import { isPackshot, type Product, productAlt } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { useStore } from "./store-provider";
 import { motion, useReducedMotion } from "motion/react";
@@ -22,6 +22,7 @@ export function QuickView({
   const { addToCart, toggleWishlist, isWishlisted } = useStore();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [stockMessage, setStockMessage] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
   const outOfStock = product.stock != null && product.stock <= 0;
   const stockLabel = storefrontStockLabel(product.stock, product.lowStockThreshold);
@@ -71,7 +72,7 @@ export function QuickView({
         <div className="mt-3 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className={`relative min-w-0 ${isPackshot(product.image) ? "bg-white" : "bg-warm"} rounded-2xl overflow-hidden aspect-[4/3]`}>
             {stockLabel && (<span className={`absolute top-3 right-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : stockLabel === "In stock" ? "bg-secondary-soft text-secondary-dark border border-secondary-dark/30" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</span>)}
-            <FadeImage src={product.image} alt={product.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className={isPackshot(product.image) ? "object-contain" : "object-cover"} />
+            <FadeImage src={product.image} alt={productAlt(product)} fill sizes="(max-width: 640px) 90vw, 320px" className={isPackshot(product.image) ? "object-contain" : "object-cover"} />
           </div>
 
           <div className="min-w-0">
@@ -112,9 +113,12 @@ export function QuickView({
                 type="button"
                 disabled={outOfStock}
                 onClick={() => {
-                  addToCart(product.id, quantity);
-                  setAdded(true);
-                  window.setTimeout(() => setAdded(false), 1800);
+                  const result = addToCart(product.id, quantity);
+                  setStockMessage(result.message ?? "");
+                  if (result.ok) {
+                    setAdded(true);
+                    window.setTimeout(() => setAdded(false), 1800);
+                  }
                 }}
                 className="flex-1 h-11 rounded-full bg-charcoal disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark min-w-0"
               >
@@ -131,6 +135,7 @@ export function QuickView({
               </button>
             </div>
 
+            {stockMessage && <p role="alert" className="mt-2 text-sm font-semibold text-primary-dark">{stockMessage}</p>}
             <Link
               href={`/products/${product.slug}`}
               onClick={onClose}

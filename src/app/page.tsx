@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { getCatalogue } from "@/lib/server/catalogue";
@@ -53,6 +54,14 @@ const primaryButton =
 const outlineButton =
   "rounded-full border border-secondary-dark text-secondary-dark font-semibold hover:bg-secondary-dark hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-dark";
 
+export const metadata = pageMetadata({
+  title: "Chicken Pickle from Inaruwa, Nepal",
+  description:
+    "Pickloo makes small-batch chicken pickle, spicy, masala-daar achar in 250g, 500g and 1kg jars. Cash on delivery across Nepal.",
+  path: "/",
+  image: "/images/pickloo/hero-three-jars.jpg",
+});
+
 export default async function HomePage() {
   const { products: PRODUCTS, categories: CATEGORIES } = await getCatalogue();
   // Owner-published admin content; null/[] keeps current verified copy.
@@ -80,6 +89,11 @@ export default async function HomePage() {
                 Signature chicken pickle — spicy, masala-daar, made for dal-bhat,
                 noodles and snacks. {SITE.tagline}
               </>}
+            </p>
+            <p className="mt-4 max-w-2xl text-white/85">
+              Pickloo is a small-batch chicken pickle from Inaruwa, Sunsari. In Nepali it is{" "}
+              <span lang="ne">चिकन अचार</span>, or <em>mangsher achar</em>. Three jar sizes,
+              cash on delivery across Nepal.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/shop" className={`${primaryButton} px-7 py-3`}>Shop the Jars →</Link>

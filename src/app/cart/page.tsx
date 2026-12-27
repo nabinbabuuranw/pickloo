@@ -66,13 +66,12 @@ export default function CartPage() {
                       )}
                     </h2>
                     <p className="text-sm text-charcoal/60">{line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each</p>
-                    {(() => { const l = storefrontStockLabel(stockById[line.productId], lowStockThresholdById[line.productId]); return l && l !== "In stock"; })() && (
+                    {(() => { const l = storefrontStockLabel(stockById[line.productId], lowStockThresholdById[line.productId]); return (l && l !== "In stock") || line.quantity > maxQuantityForStock(stockById[line.productId]); })() && (
                       <p className="mt-1 text-xs font-bold text-primary-dark">
                         {storefrontStockLabel(stockById[line.productId],
                           lowStockThresholdById[line.productId])}
-                        {stockById[line.productId] != null &&
-                          line.quantity > (stockById[line.productId] as number)
-                          ? " — reduce quantity to check out" : ""}
+                        {line.quantity > maxQuantityForStock(stockById[line.productId])
+                          ? ` — over limit (max ${maxQuantityForStock(stockById[line.productId])}), reduce quantity to check out. Nothing was changed for you.` : ""}
                       </p>
                     )}
                     <div className="mt-3 flex flex-wrap items-center gap-3">

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { PageShell, PendingNotice } from "@/components/ui";
 import { formatNpr } from "@/lib/money";
@@ -9,11 +9,12 @@ import type { DeliveryArea } from "@/lib/delivery";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Delivery Areas & Fees",
   description:
-    "Pickloo delivery areas, fees, free-delivery thresholds and delivery times by district.",
-};
+    "Delivery areas, fees and timing for Pickloo orders.",
+  path: "/delivery",
+});
 
 /**
  * Public per-location delivery table (Prompt 15), straight from

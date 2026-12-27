@@ -19,6 +19,20 @@ import {
  * back change never alerts. Rule: crossing into low/out, or a sale to
  * exactly 0; unknown stock never alerts (see @/lib/stock).
  */
+export interface StockLimitLine {
+  productId: string; name: string; requested: number;
+  available: number | null; cap: number; message: string;
+}
+/** 409-worthy stock limit with per-line detail for checkout marking. */
+export class StockLimitError extends Error {
+  lines: StockLimitLine[];
+  constructor(lines: StockLimitLine[]) {
+    super(lines.map((l) => l.message).join(" "));
+    this.name = "StockLimitError";
+    this.lines = lines;
+  }
+}
+
 export interface LowStockAlert {
   slug: string;
   name: string;
@@ -140,7 +154,12 @@ export async function recordSaleDeduction(
   if (!product.is_active)
     throw new Error(`Product unavailable: ${product.name}`);
   const plan = planSaleDeduction(product.stock, input.quantity, product.name);
-  if (!plan.ok) throw new Error(plan.error);
+  if (!plan.ok)
+    throw new StockLimitError([{
+      productId: product.slug, name: product.name,
+      requested: input.quantity, available: product.stock,
+      cap: product.stock ?? 10, message: plan.error,
+    }]);
   if (!plan.deducted) return { deducted: false, unknown: true, alert: null };
   const result = await writeMovement(client, product, {
     delta: -input.quantity, after: plan.after, kind: "sale",

@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { PolicyPage } from "@/components/policy-page";
 
-export const metadata: Metadata = {
-  title: "Shipping Policy",
-  description: "Delivery information for Pickloo orders: Cash on Delivery, per-area delivery fees, delivery charge confirmed by phone where no area fee applies.",
-};
+export const metadata = pageMetadata({
+  title: "Shipping & Delivery",
+  description:
+    "How Pickloo jars reach you: delivery areas, fees and timing across Nepal.",
+  path: "/shipping",
+});
 
 export default function Page() {
   return (

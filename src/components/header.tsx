@@ -11,7 +11,6 @@ import { Wordmark } from "./brand";
 import dynamic from "next/dynamic";
 import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition } from "@/lib/motion";
-import { CartDrawer } from "./cart-drawer";
 import { CartIcon } from "./cart-icon";
 
 // Lazy-load Clerk UI out of the storefront initial bundle.
@@ -262,7 +261,6 @@ export function Header() {
           );
         })}
       </nav>
-      <CartDrawer />
     </header>
   );
 }

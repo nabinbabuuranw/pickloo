@@ -58,6 +58,7 @@ export function RealInventoryPage() {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [deltas, setDeltas] = useState<Record<string, string>>({});
+  const [setTos, setSetTos] = useState<Record<string, string>>({});
   const [bulkReason, setBulkReason] = useState("");
   const [bulkKind, setBulkKind] = useState("manual");
   const [history, setHistory] = useState<Record<string, any>>({});
@@ -91,7 +92,9 @@ export function RealInventoryPage() {
   const lastUpdated = useLivePoll(load, 7000);
 
   const products: any[] = useMemo(() => {
-    const rows = data?.products ?? [];
+    const order: Record<string, number> = { unknown: 0, out: 1, low: 2, in: 3 };
+    const rows = [...(data?.products ?? [])].sort(
+      (a: any, b: any) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
     return rows.filter((p: any) =>
       (filter === "all" || p.status === filter) &&
       (`${p.name} ${p.weight_grams}g ${p.slug} ${p.sku ?? ""}`
@@ -122,6 +125,20 @@ export function RealInventoryPage() {
       });
       setDeltas({ ...deltas, [p.slug]: "" });
     }, `Stock adjusted for ${p.name} ${p.weight_grams}g and logged.`);
+  }
+
+  function setAbsolute(p: any) {
+    const value = Number(setTos[p.slug]);
+    if (!Number.isInteger(value) || value < 0)
+      return setMsg(`Enter a whole number of 0 or more to set ${p.name} ${p.weight_grams}g stock.`);
+    if (!bulkReason.trim())
+      return setMsg("Enter a reason first — every stock change needs one.");
+    act(async () => {
+      await sendJson("POST", "/api/inventory", {
+        slug: p.slug, setTo: value, reason: bulkReason.trim(),
+      });
+      setSetTos({ ...setTos, [p.slug]: "" });
+    }, `Stock set to ${value} for ${p.name} ${p.weight_grams}g and logged.`);
   }
 
   function adjustBulk() {
@@ -204,6 +221,25 @@ export function RealInventoryPage() {
             hint="Stock unknown — orders still accepted" />
         </div>
         {msg && <p role="status" className="text-sm font-semibold text-charcoal/80">{msg}</p>}
+        {s.unknown > 0 && (
+          <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-bold">{s.unknown} variant(s) have no stock count yet.</p>
+            <p className="mt-1">Until counted, each order is capped at 10 jars per line and the storefront says “Availability to confirm”. Count the jars and use “Set to” below.</p>
+          </div>
+        )}
+        {(data.products ?? []).some((p: any) => p.status !== "in") && (
+          <Card title="Needs attention">
+            <ul className="space-y-2 text-sm">
+              {(data.products ?? []).filter((p: any) => p.status !== "in").map((p: any) => (
+                <li key={p.slug} className="flex flex-wrap items-center gap-2">
+                  <strong>{p.name} {p.weight_grams}g</strong>
+                  <Badge tone={STATUS_BADGE[p.status]?.tone ?? "neutral"}>{STATUS_BADGE[p.status]?.label ?? p.status}</Badge>
+                  <span className="text-charcoal/60">{p.stock === null ? "not counted — set the real count below" : `${p.stock} left — top up via Restock below`}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
 
         <Card title="Stock by variant — report (30 days)">
           <div className="mb-4 grid gap-3 sm:grid-cols-3">
@@ -284,6 +320,12 @@ export function RealInventoryPage() {
                             value={deltas[p.slug] ?? ""}
                             onChange={(e) => setDeltas({ ...deltas, [p.slug]: e.target.value })} />
                         </label>
+                        <label className="text-xs font-semibold">Set to (absolute)
+                          <input type="number" min="0" aria-label={`Set stock to for ${p.name} ${p.weight_grams}g`}
+                            className={`${inputClass} mt-1 w-24`} placeholder="e.g. 40"
+                            value={setTos[p.slug] ?? ""}
+                            onChange={(e) => setSetTos({ ...setTos, [p.slug]: e.target.value })} />
+                        </label>
                         <label className="text-xs font-semibold">Threshold
                           <input type="number" min="0"
                             aria-label={`Low-stock threshold for ${p.name} ${p.weight_grams}g`}
@@ -300,6 +342,8 @@ export function RealInventoryPage() {
                         <div className="flex gap-2">
                           <button className={btnPrimary} disabled={busy}
                             onClick={() => adjustOne(p)}>Adjust</button>
+                          <button className={btnGhost} disabled={busy}
+                            onClick={() => setAbsolute(p)}>Set to</button>
                           <button className={btnGhost}
                             aria-expanded={openSlug === p.slug}
                             onClick={() => toggleHistory(p.slug)}>

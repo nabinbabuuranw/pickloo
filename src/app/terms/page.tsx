@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { PolicyPage } from "@/components/policy-page";
 
-export const metadata: Metadata = {
-  title: "Terms & Conditions",
-  description: "The basic terms for ordering from Pickloo.",
-};
+export const metadata = pageMetadata({
+  title: "Terms of Service",
+  description:
+    "The terms that apply when you order from Pickloo.",
+  path: "/terms",
+});
 
 export default function Page() {
   return (

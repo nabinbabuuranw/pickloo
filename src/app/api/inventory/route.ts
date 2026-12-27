@@ -5,7 +5,7 @@ import { auditLog } from "@/lib/server/audit";
 import { toCsv } from "@/lib/roles";
 import { guardDb, json, readJson, serverError } from "@/lib/server/http";
 import {
-  applyStockChange, getInventoryOverview, getStockHistory,
+  applyStockChange, getInventoryOverview, getStockHistory, setStockLevel,
   notifyLowStockAlerts,
 } from "@/lib/server/stock";
 export const dynamic = "force-dynamic";
@@ -50,7 +50,8 @@ export async function GET(req: Request) {
 
 const adjustSchema = z.object({
   slug: z.string().min(2).max(100),
-  delta: z.number().int().min(-100000).max(100000),
+  delta: z.number().int().min(-100000).max(100000).optional(),
+  setTo: z.number().int().min(0).max(100000).optional(),
   reason: z.string().trim().min(2).max(300),
   kind: z.enum(["manual", "damage", "correction"]).optional(),
   note: z.string().trim().max(500).optional(),
@@ -65,15 +66,23 @@ export async function POST(req: Request) {
   const parsed = adjustSchema.safeParse(await readJson(req));
   if (!parsed.success) return json({ error: "Invalid stock adjustment" }, 400);
   const kind = parsed.data.kind ?? "manual";
-  if (kind === "damage" && parsed.data.delta >= 0)
+  if ((parsed.data.delta === undefined) === (parsed.data.setTo === undefined))
+    return json({ error: "Send either an adjustment (delta) or an absolute level (setTo), not both." }, 400);
+  if (kind === "damage" && (parsed.data.delta ?? 0) >= 0)
     return json({ error: "Damage adjustment must remove stock (negative quantity)." }, 400);
   try {
     const { product, alert } = await withTransaction(async (client) => {
-      const change = await applyStockChange(client, {
-        slug: parsed.data.slug, delta: parsed.data.delta, kind,
-        reason: parsed.data.reason, note: parsed.data.note,
-        actor: gate.actor.user.email,
-      });
+      const change = parsed.data.setTo !== undefined
+        ? await setStockLevel(client, {
+            slug: parsed.data.slug, stock: parsed.data.setTo,
+            kind: "correction", reason: parsed.data.reason,
+            note: parsed.data.note, actor: gate.actor.user.email,
+          }) ?? { alert: null }
+        : await applyStockChange(client, {
+            slug: parsed.data.slug, delta: parsed.data.delta as number, kind,
+            reason: parsed.data.reason, note: parsed.data.note,
+            actor: gate.actor.user.email,
+          });
       if (parsed.data.sku !== undefined)
         await client.query(
           "UPDATE products SET sku = $2 WHERE slug = $1",
@@ -84,7 +93,9 @@ export async function POST(req: Request) {
     });
     await notifyLowStockAlerts([alert]).catch(() => undefined);
     await auditLog(gate.actor.user.email, "stock.adjust",
-      `${parsed.data.slug} ${parsed.data.delta > 0 ? "+" : ""}${parsed.data.delta} (${kind}): ${parsed.data.reason}`);
+      parsed.data.setTo !== undefined
+        ? `${parsed.data.slug} set to ${parsed.data.setTo}: ${parsed.data.reason}`
+        : `${parsed.data.slug} ${(parsed.data.delta ?? 0) > 0 ? "+" : ""}${parsed.data.delta} (${kind}): ${parsed.data.reason}`);
     return json({ product });
   } catch (err) {
     const m = err instanceof Error ? err.message : "";

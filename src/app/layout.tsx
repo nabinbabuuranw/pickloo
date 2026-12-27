@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { Header } from "@/components/header";
+import { CartDrawer } from "@/components/cart-drawer";
 import { Footer } from "@/components/footer";
 import { StoreProvider } from "@/components/store-provider";
 import { DemoProvider } from "@/components/demo-provider";
@@ -16,7 +17,6 @@ export const metadata: Metadata = {
     template: "%s | PICKLOO",
   },
   description: SITE.description,
-  alternates: { canonical: "/" },
   icons: {
     icon: "/favicon.ico",
     apple: "/apple-touch-icon.png",
@@ -42,13 +42,41 @@ export const metadata: Metadata = {
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
+  "@id": `${SITE.url}/#organization`,
   name: "PICKLOO",
+  legalName: "PICKLOO",
+  url: SITE.url,
+  logo: `${SITE.url}/images/pickloo/logo-pickloo.jpg`,
+  image: `${SITE.url}${SITE.ogImage}`,
   slogan: SITE.tagline,
+  description: SITE.description,
+  email: SITE.email,
   telephone: SITE.phoneDisplay,
   address: {
     "@type": "PostalAddress",
-    addressLocality: "Inaruwa-1, Sunsari",
+    streetAddress: "Inaruwa-1",
+    addressLocality: "Inaruwa",
+    addressRegion: "Sunsari, Koshi",
     addressCountry: "NP",
+  },
+  sameAs: [SITE.instagram, SITE.tiktok],
+};
+
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${SITE.url}/#website`,
+  url: SITE.url,
+  name: "PICKLOO",
+  publisher: { "@id": `${SITE.url}/#organization` },
+  inLanguage: "en-NP",
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: `${SITE.url}/search?q={search_term_string}`,
+    },
+    "query-input": "required name=search_term_string",
   },
 };
 
@@ -60,6 +88,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        />
         {clerkConfigured ? (
           <ClerkProvider appearance={clerkAppearance} signInUrl="/login" signUpUrl="/register">
             <DemoProvider>
@@ -67,6 +99,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 <Header />
                 <div className="flex-1">{children}</div>
                 <Footer />
+                <CartDrawer />
               </StoreProvider>
             </DemoProvider>
           </ClerkProvider>
@@ -76,6 +109,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Header />
               <div className="flex-1">{children}</div>
               <Footer />
+                <CartDrawer />
             </StoreProvider>
           </DemoProvider>
         )}

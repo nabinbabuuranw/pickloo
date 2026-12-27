@@ -10,10 +10,11 @@ import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
 import { useLiveStock } from "./live-refresh";
 
 export function ProductDetailActions({ product }: { product: Product }) {
-  const { addToCart, toggleWishlist, isWishlisted } = useStore();
+  const { addToCart, toggleWishlist, isWishlisted, cartDrawerOpen } = useStore();
   const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [stockMessage, setStockMessage] = useState("");
   const [shareMessage, setShareMessage] = useState("");
   const wishlisted = isWishlisted(product.id);
   const live = useLiveStock(product.slug, { stock: product.stock ?? null, lowStockThreshold: product.lowStockThreshold });
@@ -22,9 +23,12 @@ export function ProductDetailActions({ product }: { product: Product }) {
   const maxQuantity = maxQuantityForStock(live.stock);
 
   function handleAdd() {
-    addToCart(product.id, quantity);
-    setAdded(true);
-    window.setTimeout(() => setAdded(false), 1800);
+    const result = addToCart(product.id, quantity);
+    setStockMessage(result.message ?? "");
+    if (result.ok) {
+      setAdded(true);
+      window.setTimeout(() => setAdded(false), 1800);
+    }
   }
 
   async function share() {
@@ -78,7 +82,8 @@ export function ProductDetailActions({ product }: { product: Product }) {
           type="button"
           disabled={outOfStock}
           onClick={() => {
-            addToCart(product.id, quantity, { openDrawer: false });
+            const r = addToCart(product.id, quantity, { openDrawer: false });
+            if (!r.ok) { setStockMessage(r.message ?? ""); return; }
             router.push("/checkout");
           }}
           className="h-12 px-7 rounded-full bg-charcoal-deep disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-charcoal-deep"
@@ -87,8 +92,9 @@ export function ProductDetailActions({ product }: { product: Product }) {
         </button>
       </div>
       {stockLabel && !outOfStock && stockLabel !== "In stock" && (
-        <p className="mt-3 text-sm font-bold text-warning">{stockLabel} — order soon.</p>
+        <p className="mt-3 text-sm font-bold text-warning">{stockLabel}{stockLabel.startsWith("Only") ? " — order soon." : " — limit 10 per order."}</p>
       )}
+      {stockMessage && <p role="alert" className="mt-2 text-sm font-semibold text-primary-dark">{stockMessage}</p>}
       <div className="mt-4 flex flex-wrap gap-3">
         <button
           type="button"
@@ -110,7 +116,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
         )}
       </div>
       {/* Sticky mobile add-to-cart bar */}
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 lg:hidden bg-white shadow-dialog border-t border-line px-4 py-3 flex items-center gap-3">
+      <div className={`fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 lg:hidden ${cartDrawerOpen ? "hidden" : ""} bg-white shadow-dialog border-t border-line px-4 py-3 flex items-center gap-3`}>
         <div className="min-w-0">
           <p className="truncate text-sm font-bold">{product.name} {product.weightGrams}g</p>
           <p className="text-sm font-extrabold text-primary-dark">{formatNpr(product.pricePaisa)}</p>

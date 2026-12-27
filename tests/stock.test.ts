@@ -127,15 +127,15 @@ describe("status, labels, thresholds", () => {
     expect(storefrontStockLabel(4)).toBe("Only 4 left");
     expect(storefrontStockLabel(10)).toBe("Only 10 left");
     expect(storefrontStockLabel(11)).toBe("In stock");
-    expect(storefrontStockLabel(null)).toBeNull();
-    expect(storefrontStockLabel(undefined)).toBeNull();
+    expect(storefrontStockLabel(null)).toBe("Availability to confirm");
+    expect(storefrontStockLabel(undefined)).toBe("Availability to confirm");
     expect(storefrontStockLabel(4, 3)).toBe("In stock");
   });
 
-  it("quantity caps at real stock, 99 when unknown", () => {
+  it("quantity caps at real stock, 10 when unknown", () => {
     expect(maxQuantityForStock(4)).toBe(4);
     expect(maxQuantityForStock(0)).toBe(0);
-    expect(maxQuantityForStock(null)).toBe(99);
+    expect(maxQuantityForStock(null)).toBe(10);
     expect(capQuantityForStock(10, 4)).toBe(4);
     expect(addItem([], "a", 10, 4)).toEqual([{ productId: "a", quantity: 4 }]);
     expect(addItem([], "a", 1, 0)).toEqual([]);

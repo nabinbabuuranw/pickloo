@@ -6,7 +6,8 @@ import { SITE } from "@/lib/site";
 import { getSessionUser } from "@/lib/server/auth";
 import { guardDb, json, readJson, serverError } from "@/lib/server/http";
 import { clientKey, rateLimit } from "@/lib/server/ratelimit";
-import { initiatePayment } from "@/lib/server/payments";
+import { initiatePayment, sweepExpiredPayments } from "@/lib/server/payments";
+import { StockLimitError } from "@/lib/server/stock";
 import { enabledGatewayNames } from "@/lib/server/gateway-settings";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,11 @@ const bodySchema = z.object({
 
 /** Create a REAL order (COD or configured gateway). Prices server-side. */
 export async function POST(req: Request) {
+  // Lazy expiry sweep (also run by payments/methods + retry). A real
+  // cron (e.g. Vercel Cron every 10 min hitting a sweep endpoint)
+  // should replace this once configured — until then every order
+  // attempt first releases expired unpaid holds and restores stock.
+  await sweepExpiredPayments().catch(() => 0);
   const guard = guardDb();
   if (guard) return guard;
   const limit = rateLimit(clientKey(req, "orders"), 10, 10 * 60 * 1000);
@@ -70,6 +76,8 @@ export async function POST(req: Request) {
         : "Payment could not be started. Please retry." }, 201);
     }
   } catch (err) {
+    if (err instanceof StockLimitError)
+      return json({ error: err.message, lines: err.lines }, 409);
     const message = err instanceof Error ? err.message : "";
     if (/coupon|Unknown product|no items|out of stock|left in stock|unavailable|do not deliver|Minimum order|delivery area|Cash on Delivery is not available/i.test(message))
       return json({ error: message }, 400);

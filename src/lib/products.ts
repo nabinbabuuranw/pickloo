@@ -78,7 +78,7 @@ export const PRODUCTS: Product[] = [
     originalPricePaisa: nprToPaisa(600),
     category: "chicken-pickle",
     description:
-      "Pickloo signature chicken pickle in a 250g jar. Spicy, masala-daar flavour made to lift dal-bhat, noodles and snacks.",
+      "The first-taste jar: Cute Little Pickloo 250g chicken achar for trying Pickloo or carrying a small jar of spicy, masala-daar chicken pickle for dal-bhat, noodles and snacks.",
     image: "/images/pickloo/product-250g.jpg",
     imageAlt: "Pickloo chicken pickle 250gm jar packshot with maroon cloth cover and wooden spoon",
     gallery: [
@@ -97,7 +97,7 @@ export const PRODUCTS: Product[] = [
     originalPricePaisa: nprToPaisa(1200),
     category: "chicken-pickle",
     description:
-      "Pickloo signature chicken pickle in a 500g jar. Spicy, masala-daar flavour made to lift dal-bhat, noodles and snacks.",
+      "The everyday jar: Lovely Medium Pickloo 500g chicken achar, the regular household size of spicy, masala-daar chicken pickle for dal-bhat, noodles and snacks.",
     image: "/images/pickloo/product-500g.jpg",
     imageAlt: "Pickloo chicken pickle 500gm jar packshot with maroon cloth cover and wooden spoon",
     gallery: [
@@ -116,7 +116,7 @@ export const PRODUCTS: Product[] = [
     originalPricePaisa: nprToPaisa(2400),
     category: "chicken-pickle",
     description:
-      "Pickloo signature chicken pickle in a 1000g jar. Spicy, masala-daar flavour made to lift dal-bhat, noodles and snacks.",
+      "The household jar: Hot Large Pickloo 1kg chicken achar for families and shared kitchens that want spicy, masala-daar chicken pickle ready for dal-bhat, noodles and snacks.",
     image: "/images/pickloo/product-1000g.jpg",
     imageAlt: "Pickloo chicken pickle 1000gm jar packshot with maroon cloth cover and wooden spoon",
     gallery: [
@@ -143,4 +143,9 @@ export function getProductById(id: string): Product | undefined {
 
 export function relatedProducts(product: Product, limit = 3): Product[] {
   return PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category).slice(0, limit);
+}
+
+export function productAlt(product: Product): string {
+  const base = `${product.name} ${product.weightGrams}g chicken pickle jar`;
+  return product.imageAlt?.trim() || `${base}, made by Pickloo in Inaruwa, Sunsari, Nepal`;
 }

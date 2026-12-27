@@ -6,6 +6,7 @@ import { getCatalogue } from "@/lib/server/catalogue";
 export const metadata: Metadata = {
   title: "Search",
   description: "Search Pickloo products.",
+  robots: { index: false, follow: true },
 };
 
 export default async function SearchPage({

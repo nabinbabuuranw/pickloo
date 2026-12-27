@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { SITE } from "@/lib/site";
@@ -7,10 +7,13 @@ import {
   contentParagraphs, getPublishedContent,
 } from "@/lib/server/storefront-content";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: "Pickloo is a growing Nepali food brand making small-batch handcrafted chicken pickle in Inaruwa-1, Sunsari, Nepal.",
-};
+export const metadata = pageMetadata({
+  title: "Our Story, Pickloo, Inaruwa",
+  description:
+    "Pickloo is a small Nepali food brand from Inaruwa-1, Sunsari, making handcrafted chicken pickle in small batches.",
+  path: "/about",
+  image: "/images/pickloo/founders-friends.jpg",
+});
 
 export default async function AboutPage() {
   const published = await getPublishedContent("about");

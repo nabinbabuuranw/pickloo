@@ -38,6 +38,21 @@ export const FAQS: { question: string; answer: string }[] = [
       "Ingredient, allergen, expiry and storage information is not provided on the product page. Call or WhatsApp us before ordering if you need it.",
   },
   {
+    question: "Is Pickloo the same as chicken achar?",
+    answer:
+      "Yes — chicken pickle and chicken achar are the same thing. Pickloo is our small-batch chicken achar (चिकन अचार), also called mangsher achar, made in Inaruwa, Sunsari.",
+  },
+  {
+    question: "Do you deliver outside Sunsari?",
+    answer:
+      "Delivery areas and fees are listed on the Delivery Areas & Fees page. Where your area is not listed yet, call or WhatsApp us and we will confirm on the phone before dispatch — we do not promise delivery we cannot make.",
+  },
+  {
+    question: "How long does an opened jar keep?",
+    answer:
+      "Shelf life and storage are confirmed on the packet and on call. If that information is not on the product page yet, call or WhatsApp us before ordering and we will tell you exactly.",
+  },
+  {
     question: "How do I contact Pickloo?",
     answer: `Call ${SITE.phoneDisplay}, email ${SITE.email}, or find us on Instagram and TikTok as @pickloo.np.`,
   },

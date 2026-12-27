@@ -1,18 +1,21 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import { getCatalogue } from "@/lib/server/catalogue";
 import { PageShell } from "@/components/ui";
 
-export const metadata: Metadata = {
-  title: "Categories",
-  description: "Pickloo product categories.",
-};
+export const metadata = pageMetadata({
+  title: "Pickloo Categories",
+  description:
+    "Chicken pickle, the Pickloo Family range, and what goes with it.",
+  path: "/categories",
+  image: "/images/pickloo/four-jars-dark.jpg",
+});
 
 export default async function CategoriesPage() {
   const { products: PRODUCTS, categories: CATEGORIES } = await getCatalogue();
   return (
-    <PageShell title="Categories" intro="Browse Pickloo by category.">
+    <PageShell title="Categories" intro="Browse Pickloo achar by category — chicken pickle from Inaruwa, Sunsari.">
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {CATEGORIES.map((category) => {
           const count = PRODUCTS.filter((p) => p.category === category.slug).length;

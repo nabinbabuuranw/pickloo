@@ -35,7 +35,7 @@ interface StoreContextValue {
   wishlist: string[];
   hydrated: boolean;
   /** Opens the cart drawer unless opts.openDrawer is false (Buy Now). */
-  addToCart: (productId: string, quantity?: number, opts?: { openDrawer?: boolean }) => void;
+  addToCart: (productId: string, quantity?: number, opts?: { openDrawer?: boolean }) => { ok: boolean; added: number; message?: string };
   cartDrawerOpen: boolean;
   closeCartDrawer: () => void;
   updateQuantity: (productId: string, quantity: number) => void;
@@ -110,12 +110,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const addToCart = useCallback(
     (productId: string, quantity = 1, opts?: { openDrawer?: boolean }) => {
-      const max = maxQuantityForStock(stockById[productId]);
-      if (max <= 0) return; // counted out of stock: cannot add
-      setCartItems((items) => addItem(items, productId, quantity, max));
+      const stock = stockById[productId];
+      const max = maxQuantityForStock(stock);
+      const current = cartItems.find((i) => i.productId === productId)?.quantity ?? 0;
+      if (max <= 0)
+        return { ok: false, added: 0, message: "Out of stock — this jar cannot be added right now." };
+      const added = Math.max(0, Math.min(quantity, max - current));
+      if (added <= 0)
+        return { ok: false, added: 0, message: stock == null
+          ? `Limit ${max} per order while availability is being confirmed — your cart already has ${current}.`
+          : `Only ${max} in stock — your cart already has ${current}.` };
+      setCartItems((items) => addItem(items, productId, added, max));
       if (opts?.openDrawer !== false) setCartDrawerOpen(true);
+      return added < quantity
+        ? { ok: true, added, message: stock == null
+            ? `Added ${added} — limit ${max} per order while availability is being confirmed.`
+            : `Added ${added} — only ${max} in stock.` }
+        : { ok: true, added };
     },
-    [stockById],
+    [stockById, cartItems],
   );
   const closeCartDrawer = useCallback(() => setCartDrawerOpen(false), []);
 

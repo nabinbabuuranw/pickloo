@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { maxQuantityForStock } from "@/lib/stock";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatNpr } from "@/lib/money";
 import { PRODUCTS } from "@/lib/products";
@@ -28,7 +29,7 @@ import {
 } from "@/lib/nepal-districts";
 
 export default function CheckoutPage() {
-  const { lines, subtotalPaisa, hydrated, couponCode, setCouponCode, clearCart } = useStore();
+  const { lines, subtotalPaisa, hydrated, couponCode, setCouponCode, clearCart, stockById } = useStore();
   const { db, update } = useDemo();
   const backend = useBackend();
   const real = backend.dbConfigured;
@@ -121,6 +122,11 @@ export default function CheckoutPage() {
       setOrderError(deliveryPreview.error);
       return;
     }
+    const overLines = lines.filter((l) => l.quantity > maxQuantityForStock(stockById[l.productId]));
+    if (real && overLines.length) {
+      setOrderError(`Please reduce quantity: ${overLines.map((l) => `${l.name} (max ${maxQuantityForStock(stockById[l.productId])})`).join(", ")}. Quantities were not changed for you.`);
+      return;
+    }
     if (backend.dbDegraded) {
       setOrderError(`Ordering is temporarily unavailable — please order on WhatsApp ${SITE.phoneDisplay}. No order was placed.`);
       return;
@@ -142,7 +148,10 @@ export default function CheckoutPage() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          setOrderError(data.error ?? "Could not place the order. Please try again or call us.");
+          const lineNote = Array.isArray(data.lines) && data.lines.length
+            ? ` Reduce: ${data.lines.map((l: { name: string; cap: number }) => `${l.name} to ${l.cap}`).join(", ")}.`
+            : "";
+          setOrderError((data.error ?? "Could not place the order. Please try again or call us.") + lineNote);
           return;
         }
         if (data.payment) {
@@ -506,12 +515,18 @@ export default function CheckoutPage() {
           <aside className="bg-white rounded-[2rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
             <h2 className="text-lg font-extrabold text-charcoal">Order Summary</h2>
             <ul className="mt-4 divide-y divide-charcoal/10 text-sm">
-              {lines.map((line) => (
-                <li key={line.productId} className="py-3 flex justify-between gap-3">
-                  <span>{line.name} {line.weightGrams}g × {line.quantity}</span>
+              {lines.map((line) => {
+                const max = maxQuantityForStock(stockById[line.productId]);
+                const over = line.quantity > max;
+                return (
+                <li key={line.productId} className={`py-3 flex justify-between gap-3 ${over ? "rounded-xl bg-warning-soft px-2" : ""}`}>
+                  <span>{line.name} {line.weightGrams}g × {line.quantity}
+                    {over && <span className="block text-xs font-bold text-primary-dark">Over limit — max {max}. Reduce quantity in cart; nothing was changed for you.</span>}
+                  </span>
                   <span className="font-semibold shrink-0">{formatNpr(line.lineTotalPaisa)}</span>
                 </li>
-              ))}
+                );
+              })}
             </ul>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-charcoal/65">Subtotal</dt><dd className="font-semibold">{formatNpr(subtotalPaisa)}</dd></div>

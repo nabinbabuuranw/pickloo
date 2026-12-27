@@ -1,14 +1,17 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 import { PageShell } from "@/components/ui";
 import { ContactForm } from "@/components/contact-form";
 import { GuestSupport } from "@/components/guest-support";
 import { getPublishedContent } from "@/lib/server/storefront-content";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description: `Contact PICKLOO — ${SITE.location}, ${SITE.phoneDisplay}, ${SITE.email}.`,
-};
+export const metadata = pageMetadata({
+  title: "Contact Pickloo",
+  description:
+    "Call +977 9716311232, WhatsApp us, or email iconiquepickloo@gmail.com. Based in Inaruwa-1, Sunsari, Nepal.",
+  path: "/contact",
+  image: "/images/pickloo/crown.jpg",
+});
 
 export default async function ContactPage() {
   const published = await getPublishedContent("contact");

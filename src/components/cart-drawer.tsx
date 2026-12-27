@@ -1,41 +1,64 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { formatNpr } from "@/lib/money";
 import { MOTION, motionTransition } from "@/lib/motion";
+import { LAYERS } from "@/lib/layers";
+import { getProductById } from "@/lib/products";
+import { maxQuantityForStock } from "@/lib/stock";
 import { useStore } from "./store-provider";
 import { CartIcon } from "./cart-icon";
 
-/**
- * Minimal cart drawer (PROMPT 4): there was no drawer before — cart was
- * the /cart page + mobile bottom nav. This reuses the same cart data
- * and existing labels ("Your Cart", "Subtotal", "Cart",
- * "Proceed to Checkout"), slides in from the right in 240ms on
- * add-to-cart, and links to /cart + /checkout. Buy Now suppresses it
- * (it navigates straight to checkout). Reduced motion: no slide.
- */
+/** Mobile cart drawer: header / scrollable list / summary footer. */
 export function CartDrawer() {
-  const { cartDrawerOpen, closeCartDrawer, lines, subtotalPaisa } = useStore();
+  const {
+    cartDrawerOpen, closeCartDrawer, lines, subtotalPaisa, itemCount,
+    updateQuantity, removeFromCart, stockById,
+  } = useStore();
   const reduced = useReducedMotion();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!cartDrawerOpen) return;
+    returnFocusRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") closeCartDrawer();
+      if (e.key === "Tab" && panelRef.current) {
+        const focusables = panelRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
+      }
     }
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      returnFocusRef.current?.focus?.();
+    };
   }, [cartDrawerOpen, closeCartDrawer]);
 
   return (
     <AnimatePresence>
       {cartDrawerOpen && (
         <motion.div
-          className="fixed inset-0 z-[60] bg-charcoal-deep/60"
+          className="fixed inset-0 bg-charcoal-deep/60"
+          style={{ zIndex: LAYERS.cartDrawer }}
           initial={{ opacity: reduced ? 1 : 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: reduced ? 1 : 0 }}
@@ -43,63 +66,120 @@ export function CartDrawer() {
           onClick={closeCartDrawer}
         >
           <motion.aside
+            ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-label="Your Cart"
-            className="absolute inset-y-0 right-0 flex w-full max-w-sm flex-col bg-white p-5 shadow-dialog"
+            className="absolute inset-y-0 right-0 flex h-[100dvh] w-full max-w-sm flex-col bg-white shadow-dialog"
             initial={{ x: reduced ? 0 : "100%" }}
             animate={{ x: 0 }}
             exit={{ x: reduced ? 0 : "100%" }}
             transition={motionTransition(MOTION.drawerDurationS, reduced)}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4">
-              <h2 className="flex items-center gap-2 text-xl font-extrabold text-charcoal"><CartIcon />Your Cart</h2>
+            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line p-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))]">
+              <h2 className="flex items-center gap-2 text-xl font-extrabold text-charcoal">
+                <CartIcon />Your Cart{itemCount > 0 ? ` (${itemCount})` : ""}
+              </h2>
               <button
                 ref={closeRef}
                 type="button"
                 onClick={closeCartDrawer}
                 aria-label="Close cart"
-                className="h-9 w-9 rounded-full border border-charcoal/15 hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-charcoal/15 hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
               >
                 <span aria-hidden="true">✕</span>
               </button>
             </div>
-            <ul className="mt-4 flex-1 space-y-3 overflow-y-auto">
-              {lines.map((line) => (
-                <li key={line.productId} className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="min-w-0">
-                    <span className="font-semibold text-charcoal">{line.name}</span>
-                    <span className="block text-xs text-charcoal/60">
-                      {line.weightGrams}g · {line.quantity} × {formatNpr(line.unitPricePaisa)}
-                    </span>
-                  </span>
-                  <span className="shrink-0 font-extrabold text-charcoal">
-                    {formatNpr(line.lineTotalPaisa)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 flex justify-between border-t border-line pt-3 text-sm">
-              <span className="text-charcoal/65">Subtotal</span>
-              <span className="font-semibold">{formatNpr(subtotalPaisa)}</span>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Link
-                href="/cart"
-                onClick={closeCartDrawer}
-                className="flex h-11 items-center justify-center rounded-full border border-primary-dark text-sm font-semibold text-primary-dark hover:bg-primary-dark hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
-              >
-                Cart
-              </Link>
-              <Link
-                href="/checkout"
-                onClick={closeCartDrawer}
-                className="flex h-11 items-center justify-center rounded-full bg-primary-dark text-sm font-semibold text-white hover:bg-primary-darker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
-              >
-                Proceed to Checkout
-              </Link>
-            </div>
+
+            {lines.length === 0 ? (
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+                <CartIcon className="h-14 w-14 text-charcoal/40" />
+                <p className="font-bold text-charcoal">Your cart is empty</p>
+                <p className="text-sm text-charcoal/60">Add a jar of Pickloo chicken pickle to get started.</p>
+                <Link href="/shop" onClick={closeCartDrawer}
+                  className="mt-2 flex h-11 items-center rounded-full bg-primary-dark px-6 text-sm font-semibold text-white hover:bg-primary-darker">
+                  Browse Products
+                </Link>
+              </div>
+            ) : (
+              <>
+                <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5">
+                  {lines.map((line) => {
+                    const product = getProductById(line.productId);
+                    const stock = stockById[line.productId];
+                    const max = maxQuantityForStock(stock);
+                    const over = line.quantity > max;
+                    return (
+                      <li key={line.productId} className="flex gap-3 py-4">
+                        <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
+                          {product && (
+                            <Image src={product.image} alt="" fill sizes="80px" className="object-contain" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-bold text-charcoal">{line.name}</p>
+                          <p className="text-xs text-charcoal/60">
+                            {line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each
+                          </p>
+                          {stock != null && stock > 0 && stock <= 10 && (
+                            <p className="mt-0.5 text-xs font-bold text-warning">Only {stock} left</p>
+                          )}
+                          {over && (
+                            <p role="alert" className="mt-0.5 text-xs font-bold text-primary-dark">
+                              Over limit — max {max}. Reduce quantity; nothing was changed for you.
+                            </p>
+                          )}
+                          <div className="mt-2 flex items-center gap-2">
+                            <div className="flex items-center rounded-full border border-charcoal/20" aria-label={`Quantity for ${line.name}`}>
+                              <button type="button" aria-label={`Decrease quantity of ${line.name}`}
+                                className="grid h-11 w-11 place-items-center rounded-l-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
+                                onClick={() => updateQuantity(line.productId, line.quantity - 1)}>−</button>
+                              <span className="w-8 text-center text-sm font-semibold" aria-live="polite">{line.quantity}</span>
+                              <button type="button" aria-label={`Increase quantity of ${line.name}`}
+                                disabled={line.quantity >= max}
+                                className="grid h-11 w-11 place-items-center rounded-r-full hover:bg-warm disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-primary-dark"
+                                onClick={() => updateQuantity(line.productId, line.quantity + 1)}>+</button>
+                            </div>
+                            <button type="button" onClick={() => removeFromCart(line.productId)}
+                              className="flex h-11 items-center px-2 text-sm font-medium text-primary-dark hover:underline">
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                        <span className="shrink-0 text-sm font-extrabold text-charcoal">
+                          {formatNpr(line.lineTotalPaisa)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="shrink-0 border-t border-line p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  <dl className="space-y-1.5 text-sm">
+                    <div className="flex justify-between">
+                      <dt className="text-charcoal/65">Items</dt>
+                      <dd className="font-semibold">{formatNpr(subtotalPaisa)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-charcoal/65">Delivery</dt>
+                      <dd className="font-medium">Calculated at checkout</dd>
+                    </div>
+                    <div className="flex justify-between border-t border-line pt-2 text-base">
+                      <dt className="font-bold">Total</dt>
+                      <dd className="font-extrabold text-primary-dark">{formatNpr(subtotalPaisa)}</dd>
+                    </div>
+                  </dl>
+                  <Link href="/checkout" onClick={closeCartDrawer}
+                    className="mt-4 flex h-12 items-center justify-center rounded-full bg-primary-dark text-sm font-semibold text-white hover:bg-primary-darker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark">
+                    Proceed to Checkout
+                  </Link>
+                  <Link href="/cart" onClick={closeCartDrawer}
+                    className="mt-2 flex h-11 items-center justify-center text-sm font-semibold text-primary-dark hover:underline">
+                    View full cart
+                  </Link>
+                </div>
+              </>
+            )}
           </motion.aside>
         </motion.div>
       )}

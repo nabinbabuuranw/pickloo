@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition, productViewTransitionName } from "@/lib/motion";
 import { FadeImage } from "./motion/fade-image";
 import { AddToCartLabel } from "./motion/add-to-cart-label";
-import { isPackshot, type Product } from "@/lib/products";
+import { isPackshot, type Product, productAlt } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { QuickView } from "./quick-view";
 import { useStore } from "./store-provider";
@@ -30,6 +30,7 @@ export function ProductCard({
   const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [stockMessage, setStockMessage] = useState("");
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const live = useLiveStock(product.slug, { stock: product.stock ?? null, lowStockThreshold: product.lowStockThreshold });
   const outOfStock = live.stock != null && live.stock <= 0;
@@ -38,9 +39,12 @@ export function ProductCard({
   const wishlisted = isWishlisted(product.id);
 
   function handleAdd() {
-    addToCart(product.id, quantity);
-    setAdded(true);
-    window.setTimeout(() => setAdded(false), 1800);
+    const result = addToCart(product.id, quantity);
+    setStockMessage(result.message ?? "");
+    if (result.ok) {
+      setAdded(true);
+      window.setTimeout(() => setAdded(false), 1800);
+    }
   }
 
   return (
@@ -70,7 +74,7 @@ export function ProductCard({
               <span className="absolute inset-0 block">
                 <FadeImage
                   src={product.image}
-                  alt={product.imageAlt}
+                  alt={productAlt(product)}
                   fill
                   sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 33vw"
                   className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} group-hover:scale-[1.03]`}
@@ -80,7 +84,7 @@ export function ProductCard({
           ) : (
             <FadeImage
               src={product.image}
-              alt={product.imageAlt}
+              alt={productAlt(product)}
               fill
               sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 33vw"
               className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} group-hover:scale-[1.03]`}
@@ -109,6 +113,7 @@ export function ProductCard({
         <span className="text-lg font-extrabold text-charcoal">{formatNpr(product.pricePaisa)}</span>
         {stockLabel && <span className="ml-2 text-xs font-bold text-primary-dark">{stockLabel}</span>}
       </p>
+      {stockMessage && <p role="alert" className="mt-2 text-xs font-semibold text-primary-dark">{stockMessage}</p>}
 
       <div className="mt-4 flex items-center gap-2">
         <div className="flex items-center border border-charcoal/20 rounded-full" aria-label="Quantity">
@@ -153,7 +158,8 @@ export function ProductCard({
           type="button"
           disabled={outOfStock}
           onClick={() => {
-            addToCart(product.id, quantity, { openDrawer: false });
+            const r = addToCart(product.id, quantity, { openDrawer: false });
+            if (!r.ok) { setStockMessage(r.message ?? ""); return; }
             router.push("/checkout");
           }}
           className="h-10 rounded-full border border-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-primary-dark text-sm font-semibold hover:bg-primary-dark hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"

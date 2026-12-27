@@ -153,6 +153,13 @@ export function RealProductsPage() {
       <div className="space-y-6">
         <LiveBadge lastUpdated={lastUpdated} />
         {error && data !== null && <p role="alert" className="text-primary-dark">{error}</p>}
+        {Array.isArray(data) && data.some((p: any) => p.stock === null) && (
+          <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-bold">Some products have no stock count.</p>
+            <p className="mt-1">Orders are capped at 10 jars per line until counted.{" "}
+              <a href="/admin/inventory" className="font-semibold underline">Open Inventory to set stock</a>.</p>
+          </div>
+        )}
         <Card title="Catalogue (database)">
           {!data ? <p className="text-charcoal/65">Loading…</p> : (
             <ul className="divide-y divide-line">

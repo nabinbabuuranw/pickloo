@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PRODUCTS, foodInfoRows, getProductBySlug } from "@/lib/products";
+import { PRODUCTS, foodInfoRows, getProductBySlug, productAlt } from "@/lib/products";
+import { pageMetadata } from "@/lib/seo";
 import { getCatalogue } from "@/lib/server/catalogue";
 import { formatNpr } from "@/lib/money";
 import { SITE } from "@/lib/site";
@@ -24,25 +25,18 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const { products } = await getCatalogue();
+  const product = products.find((p) => p.slug === slug) ?? getProductBySlug(slug);
   if (!product) return { title: "Product not found" };
-  return {
-    title: `${product.name} ${product.weightGrams}g`,
-    description: product.description,
-    alternates: { canonical: `/products/${product.slug}` },
-    openGraph: {
-      title: `${product.name} ${product.weightGrams}g | PICKLOO`,
-      description: product.description,
-      url: `${SITE.url}/products/${product.slug}`,
-      images: [{ url: product.image, alt: product.imageAlt }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${product.name} ${product.weightGrams}g | PICKLOO`,
-      description: product.description,
-      images: [product.image],
-    },
-  };
+  return pageMetadata({
+    title: `${product.name} ${product.weightGrams}g Chicken Pickle`,
+    description: `${product.weightGrams}g jar of Pickloo chicken achar (चिकन अचार), ${formatNpr(product.pricePaisa)}. Spicy, masala-daar, made in Inaruwa, Sunsari. Cash on delivery.`,
+    path: `/products/${product.slug}`,
+    images: [
+      { url: product.image, alt: productAlt(product) },
+      { url: "/images/pickloo/dal-bhat-pairing.jpg", alt: `${product.name} served with dal-bhat` },
+    ],
+  });
 }
 
 export default async function ProductPage({
@@ -67,11 +61,22 @@ export default async function ProductPage({
     "@type": "Product",
     name: `${product.name} ${product.weightGrams}g`,
     description: product.description,
+    sku: product.sku?.trim() || product.slug,
+    mpn: product.slug,
     brand: { "@type": "Brand", name: "PICKLOO" },
     category: "Chicken Pickle",
-    image: `${SITE.url}${product.image}`,
+    image: [product.image, ...(product.gallery ?? []).map((g) => g.src)]
+      .filter(Boolean)
+      .map((src) => (src.startsWith("http") ? src : `${SITE.url}${src}`)),
+    weight: {
+      "@type": "QuantitativeValue",
+      value: product.weightGrams,
+      unitCode: "GRM",
+    },
     offers: {
       "@type": "Offer",
+      itemCondition: "https://schema.org/NewCondition",
+      seller: { "@id": `${SITE.url}/#organization` },
       priceCurrency: "NPR",
       price: (product.pricePaisa / 100).toFixed(2),
       ...(product.stock != null
@@ -111,6 +116,7 @@ export default async function ProductPage({
       <nav aria-label="Breadcrumb" className="text-sm text-charcoal/60">
         <Link href="/" className="hover:text-primary-dark">Home</Link> {" / "}
         <Link href="/shop" className="hover:text-primary-dark">Shop</Link> {" / "}
+        <Link href="/categories" className="hover:text-primary-dark">Categories</Link> {" / "}
         <span aria-current="page" className="text-charcoal font-medium">{product.name}</span>
       </nav>
 
@@ -120,7 +126,7 @@ export default async function ProductPage({
         <div>
           <p className="text-sm font-semibold text-charcoal-deep">Chicken Pickle · Made in Nepal</p>
           <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold text-charcoal">
-            {product.name}
+            {product.name} {product.weightGrams}g Chicken Pickle
           </h1>
           <p className="mt-1 text-charcoal/60">Net weight: {product.weightGrams}g</p>
           <p className="mt-4">
@@ -199,6 +205,13 @@ export default async function ProductPage({
           </div>
         </div>
       </div>
+
+      <section lang="ne" className="mt-8 rounded-2xl border border-line bg-white p-5">
+        <h2 className="text-lg font-bold">पिक्लुको चिकन अचार</h2>
+        <p className="mt-2 text-sm text-charcoal/75">
+          मसालेदार चिकन अचार, इनारुवा–१, सुनसरीमा हातले बनाइएको। २५० ग्राम, ५०० ग्राम र १ किलोको जारमा उपलब्ध।
+        </p>
+      </section>
 
       <ProductTabs product={product} />
 

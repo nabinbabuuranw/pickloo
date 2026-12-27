@@ -14,6 +14,8 @@
  */
 
 export const DEFAULT_LOW_STOCK_THRESHOLD = 10;
+/** Hard per-line cap while stock is uncounted (NULL): never sell more. */
+export const UNKNOWN_STOCK_CAP = 10;
 
 export const STOCK_MOVEMENT_KINDS = [
   "opening", "sale", "cancel", "return", "manual", "restock",
@@ -55,15 +57,16 @@ export function storefrontStockLabel(
   if (s === "out") return "Out of stock";
   if (s === "low") return `Only ${stock} left`;
   if (s === "in") return "In stock";
-  return null;
+  return "Availability to confirm";
 }
 
-/** Max selectable quantity: real stock when counted, else the 99 cap. */
+/** Max selectable quantity: real stock when counted, else hard cap 10. */
 export function maxQuantityForStock(
   stock: number | null | undefined,
   cap = 99,
 ): number {
-  if (stock === null || stock === undefined) return cap;
+  if (stock === null || stock === undefined)
+    return Math.min(cap, UNKNOWN_STOCK_CAP);
   return Math.max(0, Math.min(cap, stock));
 }
 
@@ -149,8 +152,11 @@ export function planSaleDeduction(
 ):
   | { ok: true; deducted: boolean; unknown: boolean; before: number | null; after: number | null }
   | { ok: false; error: string } {
-  if (stock === null)
+  if (stock === null) {
+    if (quantity > UNKNOWN_STOCK_CAP)
+      return { ok: false, error: `Only ${UNKNOWN_STOCK_CAP} × ${productName} per order while availability is being confirmed. Please reduce the quantity or call us for a larger order.` };
     return { ok: true, deducted: false, unknown: true, before: null, after: null };
+  }
   if (stock < quantity)
     return {
       ok: false,

@@ -15,7 +15,7 @@ import { buildOrdersWhere, type OrdersQuery } from "@/lib/orders-query";
 import { listDeliveryAreas } from "./delivery-areas";
 import { SITE } from "@/lib/site";
 import {
-  notifyLowStockAlerts, recordSaleDeduction, restoreOrderStock,
+  notifyLowStockAlerts, recordSaleDeduction, restoreOrderStock, StockLimitError,
   type LowStockAlert,
 } from "./stock";
 
@@ -109,6 +109,20 @@ export async function createOrder(
     }
   }
   const { products } = await getCatalogue();
+  // Hard stock cap pre-check (all lines at once for checkout marking);
+  // the locked deduction inside the transaction remains authoritative.
+  const { planSaleDeduction } = await import("@/lib/stock");
+  const limitLines = requested.flatMap((item) => {
+    const product = products.find((p) => p.slug === item.productId || p.id === item.productId);
+    if (!product) return [];
+    const plan = planSaleDeduction(product.stock ?? null, item.quantity, product.name);
+    return plan.ok ? [] : [{
+      productId: item.productId, name: product.name,
+      requested: item.quantity, available: product.stock ?? null,
+      cap: product.stock ?? 10, message: plan.error,
+    }];
+  });
+  if (limitLines.length) throw new StockLimitError(limitLines);
   const coupons = await getDbCoupons().catch(() => undefined);
   // Per-location delivery (Prompt 15): area rows are the only pricing
   // source; the client sends an area id, never a fee. While no area is
