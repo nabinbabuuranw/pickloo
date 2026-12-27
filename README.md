@@ -1,6 +1,6 @@
 # PICKLOO — E-commerce Platform
 
-Live: https://picklo.com.np (Next.js, Clerk, Neon Postgres, COD).
+Live: https://pickloo.com.np (Next.js, Clerk, Neon Postgres, COD).
 Real orders/admin/stock/delivery zones; online gateways disabled until
 merchant credentials are supplied. Order handling: docs/ORDER_RUNBOOK.md.
 
