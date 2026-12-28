@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { FadeImage } from "@/components/motion/fade-image";
 import { SITE } from "@/lib/site";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -66,13 +67,14 @@ export function SupportChat() {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} aria-label="Open support chat"
-        className={`fixed right-4 z-[45] rounded-full bg-primary-dark text-sm font-semibold text-white shadow-lg ${
+      <button type="button" onClick={() => setOpen(true)} aria-label="Ask us — open support chat" title="Ask us"
+        className={`fixed right-4 z-[45] h-16 w-16 overflow-hidden rounded-full bg-white shadow-lg ring-2 ring-brand-yellow transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark ${
           onProductPage
-            ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] px-4 py-2.5 lg:bottom-6 lg:px-5 lg:py-3"
-            : "bottom-20 px-5 py-3 sm:bottom-6"
+            ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] lg:bottom-6"
+            : "bottom-20 sm:bottom-6"
         }`}>
-        Ask us
+        <FadeImage priority src="/images/pickloo/support-avatar.webp" alt="" width={64} height={64}
+          className="h-full w-full object-cover" />
       </button>
     );
   }
@@ -81,9 +83,15 @@ export function SupportChat() {
     <div role="dialog" aria-label="Support chat"
       className="fixed inset-x-0 bottom-0 z-[65] flex h-[80vh] flex-col rounded-t-3xl border border-line bg-white shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:h-[540px] sm:w-[380px] sm:rounded-3xl">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <div>
-          <p className="font-extrabold">Pickloo support</p>
-          <p className="text-xs text-charcoal/60">Usually replies in seconds</p>
+        <div className="flex items-center gap-3">
+          <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-line">
+            <FadeImage priority src="/images/pickloo/support-avatar.webp" alt="" width={40} height={40}
+              className="h-full w-full object-cover" />
+          </span>
+          <div>
+            <p className="font-extrabold">Pickloo support</p>
+            <p className="text-xs text-charcoal/60">Usually replies in seconds</p>
+          </div>
         </div>
         <button type="button" onClick={() => setOpen(false)} aria-label="Close support chat"
           className="min-h-11 min-w-11 rounded-full border border-charcoal/20 text-lg">×</button>

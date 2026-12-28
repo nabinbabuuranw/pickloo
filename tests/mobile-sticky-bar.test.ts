@@ -25,7 +25,10 @@ describe("mobile product sticky bar owns add to cart", () => {
   it("moves Ask us clear of the bar on product pages only", () => {
     expect(chat).toContain('pathname.startsWith("/products/")');
     expect(chat).toContain("bottom-[calc(9.5rem+env(safe-area-inset-bottom))]");
-    expect(chat).toContain('"bottom-20 px-5 py-3 sm:bottom-6"');
+    expect(chat).toContain('"bottom-20 sm:bottom-6"');
+    expect(chat).toContain("support-avatar.webp");
+    expect(chat).toContain('aria-label="Ask us — open support chat"');
+    expect(chat).not.toContain(">\n        Ask us\n      </button>");
   });
 
   it("pads the page so the bar never covers the last row", () => {
