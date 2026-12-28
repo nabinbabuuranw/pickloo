@@ -15,6 +15,8 @@ import { Eyebrow, LogoMark, TerraceMotif } from "@/components/brand";
 import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from "@/components/scroll-reveal";
 import { ScrollParallax } from "@/components/scroll-parallax";
 import { RitualRow } from "@/components/ritual-row";
+import { Marquee } from "@/components/marquee";
+import { AutoRow } from "@/components/auto-row";
 import { HeroIntro } from "@/components/motion/hero-intro";
 
 function SectionHeading({
@@ -123,10 +125,18 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-        <div aria-hidden="true" className="relative overflow-hidden border-t border-white/10 bg-primary-dark py-2.5">
-          <div className="marquee-track flex w-max gap-8 whitespace-nowrap text-sm font-extrabold uppercase tracking-[0.2em]">
-            {[0,1].map((n) => (<span key={n} className="flex gap-8">{Array.from({length:6}).map((_,i)=>(<span key={i}>Chatkara · Masala-daar · Made in Nepal · PICKLOO ·</span>))}</span>))}
-          </div>
+        <div className="border-t border-white/10 bg-primary-dark py-2.5 text-white">
+          <Marquee
+            speed={38}
+            gapRem={2}
+            className="text-sm font-extrabold uppercase tracking-[0.2em]"
+            items={[
+              "Made in Nepal",
+              "Small batch",
+              "Cash on delivery",
+              "Inaruwa-1, Sunsari",
+            ]}
+          />
         </div>
       </section>
 
@@ -290,11 +300,9 @@ export default async function HomePage() {
           note="The full Pickloo Family range — three jar sizes, one signature flavour."
           href="/best-sellers"
         />
-        <ScrollStagger className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {PRODUCTS.map((product) => (
-            <ScrollStaggerItem key={product.id}><ProductCard product={product} /></ScrollStaggerItem>
-          ))}
-        </ScrollStagger>
+        <AutoRow label="The Pickloo Family" className="mt-6">
+          {PRODUCTS.map((product) => <ProductCard key={product.id} product={product} />)}
+        </AutoRow>
       </section>
 
       {/* Promotional banner — active demo banner, verified-facts fallback */}

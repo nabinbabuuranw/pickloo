@@ -145,9 +145,36 @@ input, select, textarea { font: inherit; }
 /* Brand identity layer — "The Taste of Nepal, Reimagined" with
    owner-supplied logo/photos (docs/BRAND_IDENTITY.md). Terraced-arc
    motif, asymmetric editorial composition. */
-@keyframes pickloo-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.marquee-track { animation: pickloo-marquee 28s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
+/* Marquee: one linear translate, no per-frame JavaScript. The track holds
+   N identical copies; travelling exactly one copy width is what makes the
+   loop seamless. --marquee-copies is set inline by the component. */
+@keyframes pickloo-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-100% / var(--marquee-copies, 2))); }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: pickloo-marquee var(--marquee-duration, 30s) linear infinite;
+  animation-play-state: paused;
+}
+
+.marquee-track[data-playing="true"] {
+  animation-play-state: running;
+  will-change: transform;
+}
+
+/* Each copy carries its own trailing gap, so the seam between copy N and
+   copy 1 is exactly the same width as the gap between two items. Without
+   this the loop jumps by one gap every cycle. */
+.marquee-copy {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--marquee-gap, 2rem);
+  padding-right: var(--marquee-gap, 2rem);
+}
 .vertical-label { writing-mode: vertical-rl; letter-spacing: .35em; }
 .arch { border-radius: 999px 999px 1.75rem 1.75rem; }
 .no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }

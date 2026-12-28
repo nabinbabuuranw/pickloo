@@ -9,6 +9,7 @@ import { DemoProvider } from "@/components/demo-provider";
 import { SITE } from "@/lib/site";
 import { PageTransition } from "@/components/page-transition";
 import { ScrollProgress } from "@/components/scroll-progress";
+import { Marquee } from "@/components/marquee";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkAppearance, clerkConfigured } from "@/lib/clerk";
 
@@ -102,6 +103,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <StoreProvider>
                 <Header />
                 <div className="flex-1"><PageTransition>{children}</PageTransition></div>
+                <Marquee
+                  speed={34}
+                  direction="right"
+                  gapRem={1.5}
+                  className="border-t border-line bg-warm py-3 text-xs font-bold uppercase tracking-[0.24em] text-charcoal/70"
+                  items={["250g", "500g", "1000g", "One flavour, three rituals", "Pickloo Family"]}
+                />
                 <Footer />
                 <CartDrawer />
               </StoreProvider>
@@ -112,7 +120,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <StoreProvider>
               <Header />
               <div className="flex-1"><PageTransition>{children}</PageTransition></div>
-              <Footer />
+                <Marquee
+                  speed={34}
+                  direction="right"
+                  gapRem={1.5}
+                  className="border-t border-line bg-warm py-3 text-xs font-bold uppercase tracking-[0.24em] text-charcoal/70"
+                  items={["250g", "500g", "1000g", "One flavour, three rituals", "Pickloo Family"]}
+                />
+                <Footer />
                 <CartDrawer />
             </StoreProvider>
           </DemoProvider>
