@@ -95,6 +95,18 @@ describe("chat route caps + disabled fallback", () => {
     expect(read("src/components/support-chat.tsx")).not.toContain("SUPPORT_AI");
     expect(read(".env.example")).toContain("SUPPORT_AI_API_KEY=\n");
   });
+  it("default model is current budget stable, thinking cannot eat the reply", () => {
+    const ai = read("src/lib/server/ai.ts");
+    // gemini-2.0-flash shut down 2026-06-01 and 503'd every live chat.
+    expect(ai).toContain('?? "gemini-3.5-flash-lite"');
+    expect(ai).not.toContain('"gemini-2.0-flash"');
+    expect(read(".env.example")).toContain("SUPPORT_AI_MODEL=gemini-3.5-flash-lite\n");
+    // Thinking tokens count toward maxOutputTokens on Gemini 3: minimal
+    // thinking + headroom, temperature/redaction/caps unchanged.
+    expect(ai).toContain('thinkingConfig: { thinkingLevel: "minimal" }');
+    expect(ai).toContain("maxOutputTokens: maxTokens + 512");
+    expect(ai).toContain("temperature: 0.3");
+  });
 });
 
 describe("widget placement", () => {
