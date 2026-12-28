@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Product } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { useStore } from "./store-provider";
@@ -11,7 +11,7 @@ import { useAddToCartAction } from "./use-add-to-cart-action";
 import { storefrontStockLabel } from "@/lib/stock";
 import { formatPreorderDate } from "@/lib/preorder";
 import { useLiveStock } from "./live-refresh";
-import { useFlyToCart } from "./motion/fly-to-cart";
+import { flyToCart } from "./motion/fly-to-cart";
 
 export function ProductDetailActions({ product }: { product: Product }) {
   const { addToCart, toggleWishlist, isWishlisted, cartDrawerOpen } = useStore();
@@ -20,7 +20,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
   const [stockMessage, setStockMessage] = useState("");
   const [shareMessage, setShareMessage] = useState("");
   const wishlisted = isWishlisted(product.id);
-  const { fly, layer: flyLayer } = useFlyToCart();
+  const stickyRef = useRef<HTMLDivElement>(null);
   const live = useLiveStock(product.slug, {
     stock: product.stock ?? null,
     lowStockThreshold: product.lowStockThreshold,
@@ -33,7 +33,13 @@ export function ProductDetailActions({ product }: { product: Product }) {
 
   function onActivate() {
     const result = activate();
-    if (result === "added") fly(document.querySelector<HTMLElement>("[data-product-image]"));
+    if (result === "added") flyToCart(document.querySelector<HTMLElement>("[data-product-image]"));
+    if (result === "checkout") router.push("/checkout");
+  }
+
+  function onStickyActivate() {
+    const result = activate();
+    if (result === "added") flyToCart(stickyRef.current);
     if (result === "checkout") router.push("/checkout");
   }
 
@@ -55,7 +61,6 @@ export function ProductDetailActions({ product }: { product: Product }) {
 
   return (
     <div>
-      {flyLayer}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center border border-charcoal/20 rounded-full bg-white" aria-label="Quantity">
           <button
@@ -145,14 +150,14 @@ export function ProductDetailActions({ product }: { product: Product }) {
         )}
       </div>
       {/* Sticky mobile add-to-cart bar */}
-      <div className={`fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 lg:hidden ${cartDrawerOpen ? "hidden" : ""} bg-white shadow-dialog border-t border-line px-4 py-3 flex items-center gap-3`}>
+      <div ref={stickyRef} className={`fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 lg:hidden ${cartDrawerOpen ? "hidden" : ""} bg-white shadow-dialog border-t border-line px-4 py-3 flex items-center gap-3`}>
         <div className="min-w-0">
           <p className="truncate text-sm font-bold">{product.name} {product.weightGrams}g</p>
           <p className="text-sm font-extrabold text-primary-dark">{formatNpr(product.pricePaisa)}</p>
         </div>
         <AddToCartButton
           state={state}
-          onActivate={onActivate}
+          onActivate={onStickyActivate}
           cappedLabel={`Only ${maxQuantity} left`}
           compact
           className="ml-auto shrink-0 px-5"

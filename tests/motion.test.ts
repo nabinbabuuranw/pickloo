@@ -122,15 +122,25 @@ describe("motion spec invariants (worth-adding pass)", () => {
     expect(MOTION.revealDurationS).toBe(0.36);
     expect(EASE_OUT).toHaveLength(4);
   });
-  it("fly-to-cart is transform/opacity only, reduced/offscreen-safe, tap-through", () => {
+  it("plane fly-to-cart: WAAPI transform only, cap 2, reduced/offscreen-safe, tap-through", () => {
     const src = readFileSync("src/components/motion/fly-to-cart.tsx", "utf8");
-    expect(src).toContain("useReducedMotion");
-    expect(src).toContain("pointer-events-none");
-    expect(src).toContain("data-cart-target");
-    expect(src).not.toMatch(/animate=\{\{[^}]*\b(left|top|width|height):/);
+    expect(src).toContain("prefers-reduced-motion: reduce");
+    expect(src).toContain("MAX_CONCURRENT = 2");
+    expect(src).toContain("pointer-events:none");
+    expect(src).toContain("translate3d");
+    expect(src).toContain("PLANE_PATH");
+    expect(src).not.toContain("useFlyToCart");
+    const plane = readFileSync("src/components/motion/plane.tsx", "utf8");
+    expect(plane).toContain("PLANE_PATH");
     const header = readFileSync("src/components/header.tsx", "utf8");
-    expect(header).toContain("data-cart-target");
+    expect(header).toContain('data-cart-target="header"');
+    expect(header).toContain('"data-cart-target": "mobile"');
+    expect(header.match(/data-cart-badge/g)?.length).toBe(2);
+    expect(header).toContain('aria-live="polite"');
     const gallery = readFileSync("src/components/product-gallery.tsx", "utf8");
     expect(gallery).toContain("data-product-image");
+    for (const f of ["product-detail-actions.tsx", "product-card.tsx", "quick-view.tsx"]) {
+      expect(readFileSync(`src/components/${f}`, "utf8")).toContain("flyToCart(");
+    }
   });
 });

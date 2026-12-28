@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ViewTransition, useState } from "react";
+import { ViewTransition, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition, productViewTransitionName } from "@/lib/motion";
 import { ProtectedImage } from "./protected-image";
@@ -15,6 +15,7 @@ import { storefrontStockLabel } from "@/lib/stock";
 import { purchaseState } from "@/lib/preorder";
 import { useLiveStock } from "./live-refresh";
 import { useCanHover } from "./use-can-hover";
+import { flyToCart } from "./motion/fly-to-cart";
 
 export function ProductCard({
   product,
@@ -35,6 +36,7 @@ export function ProductCard({
   const [added, setAdded] = useState(false);
   const [stockMessage, setStockMessage] = useState("");
   const [quickViewOpen, setQuickViewOpen] = useState(false);
+  const imageRef = useRef<HTMLDivElement>(null);
   const live = useLiveStock(product.slug, {
     stock: product.stock ?? null,
     lowStockThreshold: product.lowStockThreshold,
@@ -63,6 +65,7 @@ export function ProductCard({
     });
     setStockMessage(result.message ?? "");
     if (result.ok) {
+      flyToCart(imageRef.current);
       setAdded(true);
       window.setTimeout(() => setAdded(false), 1800);
     }
@@ -75,7 +78,7 @@ export function ProductCard({
       transition={motionTransition(0.2, reduced)}
       className={`group bg-white rounded-[1.75rem] border border-line shadow-card hover:border-primary-dark/40 hover:shadow-dialog transition-[border-color,box-shadow] duration-300 p-4 flex ${layout === "list" ? "flex-row gap-4" : "flex-col"}`}
     >
-      <div className={`relative ${isPackshot(product.image) ? "bg-white" : "bg-warm-deep"} rounded-2xl overflow-hidden ${layout === "list" ? "w-40 sm:w-56 shrink-0 self-start aspect-[4/3]" : "aspect-[4/3]"}`}>
+      <div ref={imageRef} className={`relative ${isPackshot(product.image) ? "bg-white" : "bg-warm-deep"} rounded-2xl overflow-hidden ${layout === "list" ? "w-40 sm:w-56 shrink-0 self-start aspect-[4/3]" : "aspect-[4/3]"}`}>
         <span className="absolute top-3 right-3 z-10 grid h-11 w-11 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-center text-[10px] font-extrabold leading-tight text-white ring-2 ring-secondary">{product.weightGrams}<span className="-mt-1">g</span></span>
         {stockLabel && (
           <span className={`absolute bottom-3 left-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : isPreorder ? "bg-secondary-dark text-white" : stockLabel === "In stock" ? "bg-secondary-soft text-secondary-dark border border-secondary-dark/30" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</span>

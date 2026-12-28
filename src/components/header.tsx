@@ -138,6 +138,11 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-line shadow-[0_1px_0_rgb(37_37_37/0.04)]">
+      {/* Live region present from first render: the real add-to-cart
+          confirmation for screen readers, plane or no plane. */}
+      <p aria-live="polite" className="sr-only">
+        {hydrated && itemCount > 0 ? `${itemCount} item${itemCount === 1 ? "" : "s"} in your cart` : ""}
+      </p>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex items-center gap-3 sm:gap-6 py-3">
           <Link href="/" className="shrink-0 leading-none" aria-label="PICKLOO home">
@@ -171,7 +176,7 @@ export function Header() {
             </Link>
             <Link
               href="/cart"
-              data-cart-target
+              data-cart-target="header"
               className="relative px-2 py-2 text-sm font-medium hover:text-primary-dark"
               aria-label={`Cart, ${hydrated ? itemCount : 0} item${hydrated && itemCount === 1 ? "" : "s"}`}
             >
@@ -179,6 +184,7 @@ export function Header() {
               {hydrated && itemCount > 0 && (
                 <motion.span
                   key={itemCount}
+                  data-cart-badge
                   initial={{ scale: 1 }}
                   animate={{ scale: reduced ? 1 : [...MOTION.badgePopKeyframes] }}
                   transition={motionTransition(MOTION.badgePopDurationS, reduced)}
@@ -245,14 +251,14 @@ export function Header() {
           const active = item.href==="/" ? pathname==="/" : pathname.startsWith(item.href);
           const count = hydrated ? itemCount : 0;
           return (
-            <Link key={item.href} href={item.href} {...(item.href === "/cart" ? { "data-cart-target": true } : {})}
+            <Link key={item.href} href={item.href} {...(item.href === "/cart" ? { "data-cart-target": "mobile" } : {})}
               aria-current={active ? "page" : undefined}
               aria-label={item.href === "/cart" ? `Cart, ${count} item${count === 1 ? "" : "s"}` : item.label}
               className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none ${active ? "font-extrabold text-primary-dark" : "font-semibold text-charcoal/60"}`}>
               <motion.span className="relative block h-6 w-6 shrink-0" animate={{ scale: active && !reduced ? MOTION.bottomNavActiveScale : 1 }} transition={motionTransition(MOTION.bottomNavDurationS, reduced)}>
                 <BottomNavIcon name={item.label} active={active} />
                 {item.href === "/cart" && count > 0 && (
-                  <span aria-hidden="true" className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-dark px-1 text-[10px] font-extrabold leading-none text-white">
+                  <span aria-hidden="true" data-cart-badge className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-dark px-1 text-[10px] font-extrabold leading-none text-white">
                     {Math.min(count, 99)}
                   </span>
                 )}

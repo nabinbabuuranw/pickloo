@@ -12,6 +12,7 @@ import { ProtectedImage } from "./protected-image";
 import { AddToCartButton } from "./add-to-cart-button";
 import { useAddToCartAction } from "./use-add-to-cart-action";
 import { storefrontStockLabel } from "@/lib/stock";
+import { flyToCart } from "./motion/fly-to-cart";
 
 export function QuickView({
   product,
@@ -25,6 +26,7 @@ export function QuickView({
   const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const imageRef = useRef<HTMLDivElement>(null);
   const { state, outOfStock, isPreorder, purchase, maxQuantity, message, activate } =
     useAddToCartAction(product, quantity, product.stock, {
       allowPreorder: product.allowPreorder,
@@ -77,7 +79,7 @@ export function QuickView({
         </div>
 
         <div className="mt-3 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div className={`relative min-w-0 ${isPackshot(product.image) ? "bg-white" : "bg-warm"} rounded-2xl overflow-hidden aspect-[4/3]`}>
+          <div ref={imageRef} className={`relative min-w-0 ${isPackshot(product.image) ? "bg-white" : "bg-warm"} rounded-2xl overflow-hidden aspect-[4/3]`}>
             {stockLabel && (<span className={`absolute top-3 right-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : stockLabel === "In stock" ? "bg-secondary-soft text-secondary-dark border border-secondary-dark/30" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</span>)}
             <ProtectedImage src={product.image} alt={productAlt(product)} fill sizes="(max-width: 640px) 90vw, 320px" className={isPackshot(product.image) ? "object-contain" : "object-cover"} />
           </div>
@@ -124,7 +126,9 @@ export function QuickView({
               <AddToCartButton
                 state={state}
                 onActivate={() => {
-                  if (activate() === "checkout") { onClose(); router.push("/checkout"); }
+                  const result = activate();
+                  if (result === "added") flyToCart(imageRef.current);
+                  if (result === "checkout") { onClose(); router.push("/checkout"); }
                 }}
                 cappedLabel={`Only ${maxQuantity} left`}
                 compact
