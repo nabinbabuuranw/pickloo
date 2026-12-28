@@ -77,4 +77,14 @@ export const DUR = { fast: 0.16, base: 0.28, slow: 0.44 } as const;
 export const DIST = { xs: 4, sm: 8, md: 14, lg: 24 } as const;
 export const STAGGER = { step: 0.055, max: 0.28 } as const;
 export const EASE = { out: EASE_OUT, inOut: [0.65, 0, 0.35, 1] as const } as const;
-export const VIEWPORT = { once: false, amount: 0.25, margin: "0px 0px -8% 0px" } as const;
+/**
+ * Scroll-reveal trigger.
+ * once: true — a section that has been seen never returns to hidden,
+ * so scrolling either direction can never blank readable content.
+ * amount: 0.05 — tall sections (shop grid 1530px on phone) cannot reach
+ * 25% in view at page top; 5% is enough to know it is arriving.
+ * margin bottom +15% — fires slightly BEFORE on screen so entrance is
+ * finished by readable time; negative margin left sections invisible
+ * inside viewport.
+ */
+export const VIEWPORT = { once: true, amount: 0.05, margin: "0px 0px 15% 0px" } as const;
