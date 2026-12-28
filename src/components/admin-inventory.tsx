@@ -14,6 +14,7 @@ import Link from "next/link";
 import { Badge, btnGhost, btnPrimary, Card, DashboardShell, Stat } from "./dashboard";
 import { Field, inputClass } from "./ui";
 import { formatNpr } from "@/lib/money";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -201,7 +202,7 @@ export function RealInventoryPage() {
               role), then reload.
             </p>
           </Card>
-        ) : <Card><p className="text-charcoal/65">Loading…</p></Card>}
+        ) : <Card><PanelSkeleton /></Card>}
       </DashboardShell>
     );
 

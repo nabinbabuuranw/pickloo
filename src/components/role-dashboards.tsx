@@ -7,6 +7,7 @@ import { Field, inputClass } from "./ui";
 import { formatNpr } from "@/lib/money";
 import { ORDER_STATUS_LABELS, nextOrderStatuses, type OrderStatus } from "@/lib/order-status";
 import { ROLE_LABELS, STAFF_ROLES, type Module } from "@/lib/roles";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 /* Real department dashboards (DB mode). Server enforces RBAC on every API;
    these pages only render what the API returns. No demo data. */
@@ -97,7 +98,7 @@ export function NotificationsPanel() {
   return (
     <Card title={`Notifications (${list.filter((n: any) => !n.is_read).length} unread)`}>
       {error ? <p className="text-charcoal/65">{error}</p>
-        : !data ? <p className="text-charcoal/65">Loading…</p>
+        : !data ? <PanelSkeleton />
         : list.length === 0 ? <p className="text-charcoal/65">No notifications yet. In-app only — email/SMS notifications need a provider and are not sent yet.</p>
         : (<>
           <button className={`${btnGhost} mb-4`} onClick={async () => {
@@ -143,7 +144,7 @@ export function StaffDashboard() {
   }
   return (
     <DeptShell title="Staff" module="staff" error={data ? "" : error}>
-      {!data ? <Card><p className="text-charcoal/65">Loading…</p></Card> : (<>
+      {!data ? <Card><PanelSkeleton /></Card> : (<>
         {error && <Card><p className="text-primary-dark font-semibold">{error}</p></Card>}
         <div className="grid gap-4 sm:grid-cols-3">
           <Stat label="Assigned to me" value={String(data.counts.assigned)} />
@@ -199,7 +200,7 @@ export function SupportDashboard() {
   const tickets = data?.tickets ?? [];
   return (
     <DeptShell title="Customer Support" module="support" error={data ? "" : error}>
-      {!data ? <Card><p className="text-charcoal/65">Loading…</p></Card> : (<>
+      {!data ? <Card><PanelSkeleton /></Card> : (<>
         {error && <Card><p className="text-primary-dark font-semibold">{error}</p></Card>}
         <div className="grid gap-4 sm:grid-cols-3">
           <Stat label="Open tickets" value={String(tickets.filter((t: any) => !["resolved","closed"].includes(t.status)).length)} />
@@ -267,7 +268,7 @@ export function InventoryDashboard() {
   }
   return (
     <DeptShell title="Inventory" module="inventory" error={data ? "" : error}>
-      {!data ? <Card><p className="text-charcoal/65">Loading…</p></Card> : (<>
+      {!data ? <Card><PanelSkeleton /></Card> : (<>
         {error && <Card><p className="text-primary-dark font-semibold">{error}</p></Card>}
         <div className="flex flex-wrap gap-3">
           <a className={btnGhost} href="/api/inventory?format=csv">Export inventory CSV</a>
@@ -329,7 +330,7 @@ export function DeliveryDashboard() {
   const rows = data?.deliveries ?? [];
   return (
     <DeptShell title="Delivery" module="delivery" error={data ? "" : error}>
-      {!data ? <Card><p className="text-charcoal/65">Loading…</p></Card> : (<>
+      {!data ? <Card><PanelSkeleton /></Card> : (<>
         {error && <Card><p className="text-primary-dark font-semibold">{error}</p></Card>}
         <div className="grid gap-4 sm:grid-cols-3">
           <Stat label="Active deliveries" value={String(rows.filter((r: any) => r.order.status !== "delivered").length)} />
@@ -395,7 +396,7 @@ export function FinanceDashboard() {
   const s = data?.summary;
   return (
     <DeptShell title="Finance" module="finance" error={data ? "" : error}>
-      {!data ? <Card><p className="text-charcoal/65">Loading…</p></Card> : (<>
+      {!data ? <Card><PanelSkeleton /></Card> : (<>
         {error && <Card><p className="text-primary-dark font-semibold">{error}</p></Card>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <Stat label="COD collected" value={formatNpr(s.collectedPaisa)} />
@@ -528,7 +529,7 @@ export function RealStaffAdminPage() {
         </p>
       </Card>
       <Card title="Staff & roles">
-        {!data ? <p className="text-charcoal/65">Loading…</p>
+        {!data ? <PanelSkeleton />
           : data.staff.length === 0
             ? <p className="text-charcoal/65">No staff assigned yet. Owner emails in ADMIN_EMAILS are Super Admin automatically.</p>
             : <ul className="space-y-3">{data.staff.map((s: any) => (

@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/lib/seo";
-import Image from "next/image";
+import { FadeImage } from "@/components/motion/fade-image";
 import Link from "next/link";
 import { getCatalogue } from "@/lib/server/catalogue";
 import {
@@ -104,7 +104,7 @@ export default async function HomePage() {
           </div>
           <div className="relative lg:col-span-5 lg:-mt-4">
             <div className="relative mx-auto aspect-[4/3] max-w-lg overflow-hidden rounded-[2rem] bg-label-black lg:rotate-2">
-              <HeroParallax><Image
+              <HeroParallax><FadeImage
                 src="/images/pickloo/hero-three-jars.jpg"
                 alt="Three Pickloo chicken pickle jars with maroon cloth covers, twine and wooden spoons"
                 fill
@@ -206,7 +206,7 @@ export default async function HomePage() {
               className="bg-white rounded-[2rem] border border-line shadow-card hover:border-primary-dark/50 transition-colors p-6 sm:p-8 flex flex-col gap-5 sm:flex-row sm:items-center"
             >
               <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-2xl bg-warm sm:aspect-auto sm:h-36 sm:w-48">
-                <Image src="/images/pickloo/size-lineup.jpg" alt="Pickloo chicken pickle jars in a size lineup" fill sizes="192px" className="object-cover" />
+                <FadeImage src="/images/pickloo/size-lineup.jpg" alt="Pickloo chicken pickle jars in a size lineup" fill sizes="192px" className="object-cover" />
               </div>
               <div className="min-w-0">
                 <h3 className="text-xl font-extrabold text-charcoal">{category.name}</h3>
@@ -247,7 +247,7 @@ export default async function HomePage() {
           {PRODUCTS.map((p, i) => (
             <Link key={p.id} href={`/products/${p.slug}`} className={`group relative text-center ${i === 1 ? "sm:-translate-y-6" : ""}`}>
               <span className="relative mx-auto block aspect-[4/3] w-full max-w-xs overflow-hidden rounded-2xl bg-white transition-transform duration-300 group-hover:-translate-y-1.5">
-                <Image src={p.image} alt={p.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className="object-contain" />
+                <FadeImage src={p.image} alt={p.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className="object-contain" />
                 <span className="absolute right-3 top-3 grid h-12 w-12 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-[11px] font-extrabold leading-tight text-white ring-2 ring-secondary">{p.weightGrams}<span className="-mt-1">g</span></span>
               </span>
               <span className="mt-4 block text-xs font-bold uppercase tracking-[0.2em] text-secondary-dark">{["First taste", "The family jar", "Full chatkara"][i]}</span>
@@ -266,7 +266,7 @@ export default async function HomePage() {
             <h2 id="pairing-heading" className="mt-3 text-4xl font-bold leading-tight sm:text-5xl">Made for the meals<br /><span className="italic text-primary-light">you already love.</span></h2>
             <p className="mt-4 max-w-sm text-white/80">Pickloo exists to add flavour, fun and chatkara to everyday food. {SITE.tagline}</p>
             <div className="relative mt-6 aspect-[4/3] max-w-md overflow-hidden rounded-3xl">
-              <Image src="/images/pickloo/dal-bhat-pairing.jpg" alt="Pickloo chicken pickle jar beside a dal-bhat thali on a wooden table" fill sizes="(max-width: 1024px) 90vw, 448px" className="object-cover" />
+              <FadeImage src="/images/pickloo/dal-bhat-pairing.jpg" alt="Pickloo chicken pickle jar beside a dal-bhat thali on a wooden table" fill sizes="(max-width: 1024px) 90vw, 448px" className="object-cover" />
             </div>
           </div>
           <ul className="grid gap-px overflow-hidden rounded-3xl bg-white/20 lg:col-span-7 sm:grid-cols-3">
@@ -317,7 +317,7 @@ export default async function HomePage() {
           <div className="self-center lg:col-span-5">
             <figure className="mb-6">
               <div className="relative aspect-[16/9] overflow-hidden rounded-3xl">
-                <Image src="/images/pickloo/founders-friends.jpg" alt="Three friends smiling together" fill sizes="(max-width: 1024px) 90vw, 480px" className="object-cover" />
+                <FadeImage src="/images/pickloo/founders-friends.jpg" alt="Three friends smiling together" fill sizes="(max-width: 1024px) 90vw, 480px" className="object-cover" />
               </div>
               <figcaption className="mt-2 text-sm text-white/70">The faces behind Pickloo — made with love in Inaruwa.</figcaption>
             </figure>

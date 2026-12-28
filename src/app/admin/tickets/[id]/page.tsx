@@ -3,6 +3,7 @@ import { use } from "react";
 import { RealTicketDetailPage } from "@/components/admin-core";
 import { useBackend } from "@/components/use-backend";
 import { Card, DashboardShell } from "@/components/dashboard";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 export default function AdminTicketDetailPage(
   { params }: { params: Promise<{ id: string }> },
@@ -13,7 +14,7 @@ export default function AdminTicketDetailPage(
     return (
       <DashboardShell kind="admin" title="Support Ticket">
         <Card><p className="text-charcoal/65">
-          {backend.loading ? "Loading…" : "Database not connected — real tickets unavailable."}
+          {backend.loading ? <PanelSkeleton /> : "Database not connected — real tickets unavailable."}
         </p></Card>
       </DashboardShell>
     );

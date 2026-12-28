@@ -2,11 +2,12 @@
 import { RealTicketsPage } from "@/components/admin-core";
 import { useBackend } from "@/components/use-backend";
 import { Card, DashboardShell } from "@/components/dashboard";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 export default function AdminTicketsPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Support Tickets"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Support Tickets"><Card><PanelSkeleton /></Card></DashboardShell>;
   if (!backend.dbConfigured)
     return (
       <DashboardShell kind="admin" title="Support Tickets">

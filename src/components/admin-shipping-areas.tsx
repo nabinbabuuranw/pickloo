@@ -14,6 +14,7 @@ import { formatNpr } from "@/lib/money";
 import {
   ALL_NEPAL_DISTRICTS, NEPAL_PROVINCE_DISTRICTS, NEPAL_PROVINCES_LIST,
 } from "@/lib/nepal-districts";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 import {
   areaCoverageWarnings, type DeliveryArea,
 } from "@/lib/delivery";
@@ -267,7 +268,7 @@ export function RealDeliveryAreasPage() {
               placeholder="District, area or zone" />
           </label>
         </div>
-        {areas === null ? <p className="text-charcoal/65">Loading…</p>
+        {areas === null ? <PanelSkeleton />
           : areas.length === 0 ? (
             <p className="text-charcoal/65">
               No delivery areas yet. Add the first one below, duplicate a

@@ -7,6 +7,7 @@ import { Badge, btnGhost, btnPrimary, Card, DashboardShell, PermissionGate, Stat
 import { TicketThread } from "@/components/support-ui";
 import { statusTone } from "@/components/order-ui";
 import { inputClass } from "@/components/ui";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 import {
   TICKET_STATUSES, TICKET_STATUS_LABELS, canTransitionTicket, uid, withAudit,
   type Priority, type TicketStatus,
@@ -154,6 +155,6 @@ function DemoAdminSupportPage() {
 export default function AdminSupportPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Admin"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Admin"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealInboxPage /> : <DemoAdminSupportPage />;
 }

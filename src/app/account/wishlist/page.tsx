@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import { FadeImage } from "@/components/motion/fade-image";
 import Link from "next/link";
 import { useStore } from "@/components/store-provider";
 import { btnGhost, btnPrimary, Card, DashboardShell, Skeleton } from "@/components/dashboard";
@@ -20,7 +20,7 @@ export default function WishlistPage() {
           {items.map((p) => p && (
             <Card key={p.id}>
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-white">
-                <Image src={p.image} alt={p.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className="object-contain" /></div>
+                <FadeImage src={p.image} alt={p.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className="object-contain" /></div>
               <h2 className="font-extrabold mt-4"><Link href={`/products/${p.slug}`} className="hover:text-primary-dark">{p.name}</Link></h2>
               <p className="text-sm text-charcoal/60">{p.weightGrams}g · {formatNpr(p.pricePaisa)}</p>
               <div className="flex gap-2 mt-4">

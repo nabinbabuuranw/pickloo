@@ -8,6 +8,8 @@ import { can, ROLES, ROLE_LABELS, type Permission, type Role } from "@/lib/demo-
 import { ADMIN_NAV, ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
 import { clerkConfigured } from "@/lib/clerk";
 import { useUser } from "@clerk/nextjs";
+import { SkeletonStats, SkeletonTable } from "./skeleton";
+import { useDelayedFlag } from "./delayed-skeleton";
 
 export { ADMIN_NAV };
 
@@ -298,23 +300,15 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 export const btnPrimary = "inline-flex min-h-11 items-center justify-center rounded-full bg-primary-dark px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-darker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark disabled:cursor-not-allowed disabled:opacity-50";
 export const btnGhost = "inline-flex min-h-11 items-center justify-center rounded-full border border-charcoal/25 bg-white px-4 py-2 text-sm font-semibold transition-colors hover:border-primary-dark hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-primary-dark disabled:cursor-not-allowed disabled:opacity-50";
 export function Skeleton() {
+  const show = useDelayedFlag(true, 150);
+  if (!show) return null;
   return (
-    <div className="space-y-4" role="status" aria-label="Loading demo data">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="animate-pulse rounded-3xl border border-line bg-white p-5 shadow-card">
-            <div className="h-3 w-1/2 rounded bg-charcoal/10" />
-            <div className="mt-3 h-7 w-2/3 rounded bg-charcoal/10" />
-            <div className="mt-2 h-3 w-3/4 rounded bg-charcoal/10" />
-          </div>
-        ))}
+    <div className="space-y-4" role="status" aria-label="Loading">
+      <SkeletonStats />
+      <div className="rounded-3xl border border-line bg-white p-6 shadow-card">
+        <SkeletonTable rows={4} />
       </div>
-      <div className="animate-pulse space-y-3 rounded-3xl border border-line bg-white p-6 shadow-card">
-        <div className="h-5 w-1/3 rounded bg-charcoal/10" />
-        <div className="h-4 w-full rounded bg-charcoal/10" />
-        <div className="h-4 w-5/6 rounded bg-charcoal/10" />
-        <div className="h-4 w-2/3 rounded bg-charcoal/10" />
-      </div>
+      <span className="sr-only">Loading…</span>
     </div>
   );
 }

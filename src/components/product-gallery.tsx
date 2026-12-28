@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -84,7 +83,7 @@ export function ProductGallery({ product }: { product: Product }) {
           <button key={img.src} type="button" onClick={() => setSelected(i)} aria-pressed={selected === i}
             aria-label={`Show photo ${i + 1}: ${img.alt}`}
             className={`relative h-16 w-20 overflow-hidden rounded-2xl ${isPackshot(img.src) ? "bg-white" : ""} border ${selected === i ? "border-primary-dark ring-1 ring-primary-dark" : "border-line hover:border-primary-dark"}`}>
-            <Image src={img.src} alt="" fill sizes="80px" className={isPackshot(img.src) ? "object-contain" : "object-cover"} />
+            <FadeImage src={img.src} alt="" fill sizes="80px" className={isPackshot(img.src) ? "object-contain" : "object-cover"} />
           </button>
         ))}
       </div>
@@ -118,7 +117,7 @@ export function ProductGallery({ product }: { product: Product }) {
               ×
             </button>
             <span className={`relative block aspect-[4/3] max-h-[70vh] overflow-hidden rounded-2xl ${isPackshot(current.src) ? "bg-white" : ""}`}>
-              <Image src={current.src} alt={current.alt} fill sizes="(max-width: 640px) 90vw, 512px" className={isPackshot(current.src) ? "object-contain" : "object-cover"} />
+              <FadeImage src={current.src} alt={current.alt} fill sizes="(max-width: 640px) 90vw, 512px" className={isPackshot(current.src) ? "object-contain" : "object-cover"} />
             </span>
             <p className="text-center text-sm font-semibold mt-3">
               {product.name} · {product.weightGrams}g

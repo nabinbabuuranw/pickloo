@@ -6,6 +6,7 @@ import { useDemo } from "@/components/demo-provider";
 import { Badge, btnGhost, Card, DashboardShell, PermissionGate } from "@/components/dashboard";
 import { inputClass } from "@/components/ui";
 import { adjustStock, withAudit } from "@/lib/demo-db";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function DemoInventoryPage() {
   const { db, role, update } = useDemo();
@@ -72,6 +73,6 @@ function DemoInventoryPage() {
 export default function InventoryPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Admin"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Admin"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealInventoryPage /> : <DemoInventoryPage />;
 }

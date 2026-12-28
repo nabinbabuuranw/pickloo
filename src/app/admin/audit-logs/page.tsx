@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, Card, DashboardShell, PermissionGate } from "@/components/dashboard";
 import { inputClass } from "@/components/ui";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function DemoAuditLogsPage() {
   const { db } = useDemo();
@@ -39,6 +40,6 @@ function DemoAuditLogsPage() {
 export default function AuditLogsPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Admin"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Admin"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealAuditPage /> : <DemoAuditLogsPage />;
 }

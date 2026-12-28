@@ -5,6 +5,7 @@ import { useDemo } from "@/components/demo-provider";
 import { btnPrimary, Card, DashboardShell, PermissionGate, Stat } from "@/components/dashboard";
 import { formatNpr } from "@/lib/money";
 import { ORDER_STATUS_LABELS, ordersToCsv, reportAggregates, withAudit, type OrderStatus } from "@/lib/demo-db";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function DemoReportsPage() {
   const { db, role, update } = useDemo();
@@ -58,6 +59,6 @@ function DemoReportsPage() {
 export default function ReportsPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Admin"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Admin"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealStatsPage /> : <DemoReportsPage />;
 }

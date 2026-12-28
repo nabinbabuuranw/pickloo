@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/lib/seo";
-import Image from "next/image";
+import { FadeImage } from "@/components/motion/fade-image";
 import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { PageShell } from "@/components/ui";
@@ -58,11 +58,11 @@ export default async function AboutPage() {
         </div></ScrollReveal>
         <ScrollReveal distance={24} index={1}><div className="space-y-5">
           <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-line shadow-card">
-            <Image src="/images/pickloo/four-jars-dark.jpg" alt="Pickloo chicken pickle jars with maroon cloth covers on a wooden table" fill sizes="(max-width: 1024px) 90vw, 600px" className="object-cover" />
+            <FadeImage src="/images/pickloo/four-jars-dark.jpg" alt="Pickloo chicken pickle jars with maroon cloth covers on a wooden table" fill sizes="(max-width: 1024px) 90vw, 600px" className="object-cover" />
           </div>
           <figure>
             <div className="relative aspect-[16/9] overflow-hidden rounded-[2rem] border border-line shadow-card">
-              <Image src="/images/pickloo/founders-friends.jpg" alt="Three friends smiling together" fill sizes="(max-width: 1024px) 90vw, 600px" className="object-cover" />
+              <FadeImage src="/images/pickloo/founders-friends.jpg" alt="Three friends smiling together" fill sizes="(max-width: 1024px) 90vw, 600px" className="object-cover" />
             </div>
             <figcaption className="mt-2 text-sm text-charcoal/65">The faces behind Pickloo — made with love in Inaruwa.</figcaption>
           </figure>

@@ -11,6 +11,7 @@ import { formatOrderAge } from "@/lib/orders-query";
 import type { PeriodId } from "@/lib/periods";
 import { PeriodToggle } from "@/components/period-toggle";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, can, nextOrderStatuses, transitionOrder, withAudit, type OrderStatus } from "@/lib/demo-db";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function DemoAdminOrdersPage() {
   const { db, role, update } = useDemo();
@@ -238,7 +239,7 @@ function RealAdminOrdersPage() {
             </div>
           </div>
           {error && <p role="alert" className="text-primary-dark mb-3">{error}</p>}
-          {orders === null ? <p className="text-charcoal/65 py-6 text-center">Loading…</p>
+          {orders === null ? <PanelSkeleton />
             : visible.length === 0 ? <p className="text-charcoal/65 py-6 text-center">No orders match. Try a wider period.</p> : (
             <div className="space-y-3">{visible.map((o) => (
               <button key={o.id} type="button"
@@ -326,6 +327,6 @@ function RealAdminOrdersPage() {
 export default function AdminOrdersPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Orders"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Orders"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealAdminOrdersPage /> : <DemoAdminOrdersPage />;
 }

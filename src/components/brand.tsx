@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { FadeImage } from "./motion/fade-image";
 
 /**
  * PICKLOO real brand identity — owner-supplied assets (2026-12-27),
@@ -11,11 +11,12 @@ import Image from "next/image";
 export function LogoMark({ className = "h-9 w-9" }: { className?: string }) {
   return (
     <span className={`relative inline-block shrink-0 overflow-hidden rounded-full bg-label-black ${className}`}>
-      <Image
+      <FadeImage
         src="/images/pickloo/crown.jpg"
         alt=""
         aria-hidden="true"
         fill
+        priority
         sizes="64px"
         className="object-cover"
       />
@@ -36,10 +37,11 @@ export function Wordmark({
         aria-hidden="true"
         className="relative block h-[1.7em] w-[4.4em] max-w-[52vw] overflow-hidden rounded-xl bg-label-black"
       >
-        <Image
+        <FadeImage
           src="/images/pickloo/logo-pickloo.jpg"
           alt=""
           fill
+          priority
           sizes="220px"
           className="object-cover object-center"
         />

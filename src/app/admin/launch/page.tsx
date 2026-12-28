@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, Card, DashboardShell } from "@/components/dashboard";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 /**
  * Launch readiness (also at /admin/launch-readiness): every
@@ -39,7 +40,7 @@ export default function LaunchPage() {
       {error ? (
         <Card><p className="font-bold">{error}</p></Card>
       ) : items === null ? (
-        <Card><p className="text-charcoal/65">Loading…</p></Card>
+        <Card><PanelSkeleton /></Card>
       ) : (
         <div className="space-y-4">
           <Card title={`Launch checklist — ${doneCount}/${items.length} done`}>

@@ -7,6 +7,7 @@ import { OrderRow } from "./order-ui";
 import { formatNpr } from "@/lib/money";
 import type { RealOrder } from "@/lib/orders-shared";
 import { AdminDashboardCard } from "./admin-dashboard-link";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function useMyOrders() {
   const [orders, setOrders] = useState<RealOrder[] | null>(null);
@@ -67,7 +68,7 @@ export function RealPaymentsPage() {
     <DashboardShell kind="account" title="Payments" real>
       <Card title="Cash on Delivery payments">
         {error ? <p role="alert" className="text-primary-dark">{error}</p>
-          : !orders ? <p className="text-charcoal/65">Loading…</p>
+          : !orders ? <PanelSkeleton />
           : orders.length === 0 ? <p className="text-charcoal/65">No orders yet — COD payments appear here per order.</p>
           : (
             <ul className="divide-y divide-line text-sm">

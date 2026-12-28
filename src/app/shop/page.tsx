@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { pageMetadata } from "@/lib/seo";
+import { SkeletonProductGrid } from "@/components/skeleton";
 import Link from "next/link";
 import { PageShell } from "@/components/ui";
 import { ShopBrowser } from "@/components/shop-browser";
@@ -14,18 +16,26 @@ export const metadata = pageMetadata({
   image: "/images/pickloo/size-lineup.jpg",
 });
 
-export default async function ShopPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ wishlist?: string; q?: string; sort?: string; category?: string }>;
-}) {
-  const params = await searchParams;
-  const { products, categories, degraded, correlationId } = await getCatalogue();
+type ShopSearchParams = Promise<{ wishlist?: string; q?: string; sort?: string; category?: string }>;
+
+export default function ShopPage({ searchParams }: { searchParams: ShopSearchParams }) {
   return (
     <PageShell
       title="Shop Pickloo"
       intro="Chicken achar online in Nepal — mangsher achar in three jar sizes, cash on delivery."
     >
+      <Suspense fallback={<SkeletonProductGrid count={6} />}>
+        <ShopContent searchParams={searchParams} />
+      </Suspense>
+    </PageShell>
+  );
+}
+
+async function ShopContent({ searchParams }: { searchParams: ShopSearchParams }) {
+  const params = await searchParams;
+  const { products, categories, degraded, correlationId } = await getCatalogue();
+  return (
+    <>
       {degraded && (
         <div role="alert" className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <p className="font-semibold">We&apos;re having trouble loading products right now.</p>
@@ -49,6 +59,6 @@ export default async function ShopPage({
         initialCategory={categories.some((c) => c.slug === params.category) ? params.category! : "all"}
         key={`${params.q ?? ""}|${params.sort ?? ""}|${params.category ?? ""}`}
         products={products} categories={categories} />
-    </PageShell>
+    </>
   );
 }

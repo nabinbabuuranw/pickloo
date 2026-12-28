@@ -7,6 +7,7 @@ import { btnGhost, btnPrimary, Card, DashboardShell } from "@/components/dashboa
 import { TicketThread, validateAttachment } from "@/components/support-ui";
 import { Field, inputClass } from "@/components/ui";
 import { uid, type Priority } from "@/lib/demo-db";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 const CATEGORIES = ["Order question", "Delivery", "Return / refund request", "Product question", "Complaint", "Other"];
 function DemoSupportPage() {
@@ -170,7 +171,7 @@ function RealSupportPage() {
         </Card>
         <div className="space-y-4">
           <h2 className="text-lg font-extrabold">Your tickets ({tickets?.length ?? 0})</h2>
-          {tickets === null ? <Card><p className="text-charcoal/65">Loading…</p></Card>
+          {tickets === null ? <Card><PanelSkeleton /></Card>
             : tickets.length === 0 ? <Card><p className="text-charcoal/65">No tickets yet.</p></Card>
             : tickets.map((t) => (
               <Card key={t.id} title={`${t.id} — ${t.subject}`}>
@@ -205,6 +206,6 @@ function RealSupportPage() {
 export default function CustomerSupportPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="account" title="Support"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="account" title="Support"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealSupportPage /> : <DemoSupportPage />;
 }

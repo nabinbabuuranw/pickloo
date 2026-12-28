@@ -5,6 +5,7 @@ import { btnPrimary, Card, DashboardShell } from "@/components/dashboard";
 import { Field, inputClass } from "@/components/ui";
 import { useBackend } from "@/components/use-backend";
 import { emailSchema, nepalMobileSchema } from "@/lib/validation";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function DemoProfilePage() {
   const { db, update } = useDemo();
@@ -59,7 +60,7 @@ function RealProfilePage() {
     <DashboardShell kind="account" title="Profile" real>
       <Card title="Your profile">
         {error ? <p role="alert" className="text-primary-dark">{error}</p>
-          : !profile ? <p className="text-charcoal/65">Loading…</p> : (
+          : !profile ? <PanelSkeleton /> : (
           <dl className="grid gap-5 sm:grid-cols-2 max-w-2xl">
             <div><dt className="text-sm font-semibold mb-1.5">Full name</dt>
               <dd className="text-charcoal/80">{profile.name || "—"}</dd></div>
@@ -79,6 +80,6 @@ function RealProfilePage() {
 export default function ProfilePage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="account" title="Profile"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="account" title="Profile"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealProfilePage /> : <DemoProfilePage />;
 }

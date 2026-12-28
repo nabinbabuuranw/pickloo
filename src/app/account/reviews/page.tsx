@@ -7,6 +7,7 @@ import { Field, inputClass } from "@/components/ui";
 import { PRODUCTS, getProductById } from "@/lib/products";
 import { uid } from "@/lib/demo-db";
 import { useBackend } from "@/components/use-backend";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function DemoReviewsPage() {
   const { db, update } = useDemo();
@@ -102,6 +103,6 @@ function RealReviewsPage() {
 export default function ReviewsPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="account" title="My Reviews"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="account" title="My Reviews"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealReviewsPage /> : <DemoReviewsPage />;
 }

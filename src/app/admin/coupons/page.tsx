@@ -9,6 +9,7 @@ import { formatNpr, nprToPaisa } from "@/lib/money";
 import { uid, withAudit, type CouponScope } from "@/lib/demo-db";
 import { CATEGORIES, PRODUCTS } from "@/lib/products";
 import { useCatalogueProducts } from "@/components/admin-real";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function DemoCouponsPage() {
   const { db, role, update } = useDemo();
@@ -127,6 +128,6 @@ function DemoCouponsPage() {
 export default function CouponsPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Admin"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Admin"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealCouponsPage /> : <DemoCouponsPage />;
 }

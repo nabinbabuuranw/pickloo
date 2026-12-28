@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { FadeImage } from "@/components/motion/fade-image";
 import Link from "next/link";
 import { formatNpr } from "@/lib/money";
 import { PRODUCTS } from "@/lib/products";
@@ -54,7 +54,7 @@ export default function CartPage() {
                   className="bg-white rounded-[2rem] border border-line shadow-card p-5 flex gap-5 items-center"
                 >
                   <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-2xl bg-white">
-                    {product && <Image src={product.image} alt={product.imageAlt} fill sizes="112px" className="object-contain" />}
+                    {product && <FadeImage src={product.image} alt={product.imageAlt} fill sizes="112px" className="object-contain" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <h2 className="font-bold text-charcoal">

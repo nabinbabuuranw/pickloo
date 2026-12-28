@@ -7,6 +7,7 @@ import { Badge, Card, DashboardShell, Skeleton, Stat } from "@/components/dashbo
 import { OrderRow } from "@/components/order-ui";
 import { formatNpr } from "@/lib/money";
 import { reportAggregates } from "@/lib/demo-db";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function DemoAdminOverviewPage() {
   const { db, hydrated } = useDemo();
@@ -85,6 +86,6 @@ function DemoAdminOverviewPage() {
 export default function AdminOverviewPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Admin"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Admin"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealStatsPage /> : <DemoAdminOverviewPage />;
 }

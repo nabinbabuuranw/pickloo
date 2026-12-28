@@ -6,6 +6,7 @@ import { useDemo } from "@/components/demo-provider";
 import { Badge, Card, DashboardShell, PermissionGate, Stat } from "@/components/dashboard";
 import { inputClass } from "@/components/ui";
 import { formatNpr } from "@/lib/money";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function DemoCustomersPage() {
   const { db } = useDemo();
@@ -52,6 +53,6 @@ function DemoCustomersPage() {
 export default function CustomersPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Admin"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Admin"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealCustomersPage /> : <DemoCustomersPage />;
 }

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { btnGhost, btnPrimary } from "./dashboard";
+import { FadeImage } from "./motion/fade-image";
 import { inputClass } from "./ui";
 import {
   makePrimary, moveImage, validateImageUpload, type ProductImage,
@@ -104,8 +105,9 @@ export function ProductImagesEditor({
               setDragIndex(null);
             }}
             className="flex flex-wrap items-center gap-3 rounded-xl border border-charcoal/15 p-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={img.url} alt={img.alt} className="h-16 w-16 rounded-lg object-cover" />
+            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg">
+              <FadeImage src={img.url} alt={img.alt} fill sizes="64px" className="object-cover" />
+            </div>
             {i === 0
               ? <span className="rounded-full bg-[#299A4A] px-2 py-0.5 text-xs font-bold text-white">Primary</span>
               : <button type="button" className={btnGhost}

@@ -9,6 +9,7 @@ import { toCsv } from "@/lib/roles";
 import type { PeriodId } from "@/lib/periods";
 import { PeriodToggle } from "./period-toggle";
 import { LiveBadge, useLivePoll } from "./live-refresh";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 /**
  * Real admin panels (DB-configured mode). All data via /api/admin/*
@@ -84,7 +85,7 @@ export function RealStatsPage() {
   return (
     <AdminShell title="Admin Overview" error={error}>
       {!data ? (
-        <Card><p className="text-charcoal/65">Loading…</p></Card>
+        <Card><PanelSkeleton /></Card>
       ) : (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -161,7 +162,7 @@ export function RealProductsPage() {
           </div>
         )}
         <Card title="Catalogue (database)">
-          {!data ? <p className="text-charcoal/65">Loading…</p> : (
+          {!data ? <PanelSkeleton /> : (
             <ul className="divide-y divide-line">
               {data.map((p: any) => (
                 <li key={p.slug} className="py-4 flex flex-wrap items-center gap-3">
@@ -313,7 +314,7 @@ export function RealSimpleListPage({
   return (
     <AdminShell title={title} error={data === null ? error : ""}>
       <Card title={title}>
-        {data === null ? <p className="text-charcoal/65">Loading…</p> : render(data, load)}
+        {data === null ? <PanelSkeleton /> : render(data, load)}
       </Card>
     </AdminShell>
   );
@@ -462,7 +463,7 @@ export function RealDeliveryPage({ embedded = false }: { embedded?: boolean } = 
   const [msg, setMsg] = useState("");
   const inner = (
       <Card title="Delivery areas & fee">
-        {!data ? <p className="text-charcoal/65">Loading…</p> : (
+        {!data ? <PanelSkeleton /> : (
           <form className="space-y-4 max-w-2xl" noValidate
             onSubmit={async (e) => {
               e.preventDefault();
@@ -602,7 +603,7 @@ export function RealInboxPage() {
       <div className="space-y-6">
         <div className="grid gap-6 xl:grid-cols-2 items-start">
         <Card title="Support tickets">
-          {!tickets.data ? <p className="text-charcoal/65">Loading…</p>
+          {!tickets.data ? <PanelSkeleton />
             : tickets.data.length === 0 ? <p className="text-charcoal/65">No tickets yet.</p> : (
             <ul className="divide-y divide-line">
               {tickets.data.map((t: any) => (
@@ -661,7 +662,7 @@ export function RealInboxPage() {
         </Card>
         </div>
         <Card title="Contact messages">
-          {!contact.data ? <p className="text-charcoal/65">Loading…</p>
+          {!contact.data ? <PanelSkeleton />
             : contact.data.length === 0 ? <p className="text-charcoal/65">No contact messages yet.</p> : (
             <ul className="divide-y divide-line">
               {contact.data.map((m: any) => (
@@ -675,7 +676,7 @@ export function RealInboxPage() {
           )}
         </Card>
         <Card title="Newsletter subscribers">
-          {!newsletter.data ? <p className="text-charcoal/65">Loading…</p>
+          {!newsletter.data ? <PanelSkeleton />
             : newsletter.data.length === 0 ? <p className="text-charcoal/65">No subscribers yet.</p> : (
             <ul className="text-sm space-y-1">
               {newsletter.data.map((n: any) => (
@@ -778,7 +779,7 @@ export function RealAuditPage() {
               Export CSV ({rows?.length ?? 0})</button>
           </div>
         </div>
-        {rows === null ? <p className="text-charcoal/65">Loading…</p>
+        {rows === null ? <PanelSkeleton />
           : rows.length === 0 ? <p className="text-charcoal/65">No audit entries match these filters.</p> : (
           <ul className="divide-y divide-line text-sm">
             {rows.map((a: any) => (

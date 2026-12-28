@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { FadeImage } from "./motion/fade-image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -117,7 +117,7 @@ export function CartDrawer() {
                       <li key={line.productId} className="flex gap-3 py-4">
                         <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
                           {product && (
-                            <Image src={product.image} alt="" fill sizes="80px" className="object-contain" />
+                            <FadeImage src={product.image} alt="" fill sizes="80px" className="object-contain" />
                           )}
                         </div>
                         <div className="min-w-0 flex-1">

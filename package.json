@@ -27,7 +27,8 @@
     "dev": "next dev",
     "start": "next start",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "blur": "node scripts/build-blur.mjs"
   },
   "version": "0.1.0"
 }

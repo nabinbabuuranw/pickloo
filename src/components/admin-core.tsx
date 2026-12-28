@@ -16,6 +16,7 @@ import type { DbDeliveryZone } from "@/lib/delivery";
 import { periodLabel, type PeriodId } from "@/lib/periods";
 import { PeriodToggle } from "./period-toggle";
 import { LiveBadge, useLivePoll } from "./live-refresh";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -70,7 +71,7 @@ export function RealDashboardPage() {
   const maxWeek = Math.max(1, ...(data?.week ?? []).map((d: any) => d.valuePaisa));
   return (
     <Shell title="Dashboard" error={error}>
-      {!data ? <Card><p className="text-charcoal/65">Loading…</p></Card> : (
+      {!data ? <Card><PanelSkeleton /></Card> : (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3"><PeriodToggle value={period} onChange={setPeriod} label="Dashboard period" /><LiveBadge lastUpdated={lastUpdated} /></div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -260,7 +261,7 @@ export function RealZonesPage({ embedded = false }: { embedded?: boolean } = {})
           </p>
         </Card>
         <Card title="Zones">
-          {zones === null ? <p className="text-charcoal/65">Loading…</p>
+          {zones === null ? <PanelSkeleton />
             : zones.length === 0 ? (
               <p className="text-charcoal/65">No zones yet. Create the first one below.</p>
             ) : (
@@ -392,7 +393,7 @@ export function RealTicketsPage() {
   return (
     <Shell title="Support Tickets" error={tickets === null ? error : ""}>
       <Card title="Ticket inbox">
-        {tickets === null ? <p className="text-charcoal/65">Loading…</p> : (
+        {tickets === null ? <PanelSkeleton /> : (
           <>
             <div className="mb-4 grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-semibold">Status
@@ -470,7 +471,7 @@ export function RealTicketDetailPage({ id }: { id: string }) {
   }
   return (
     <Shell title={`Ticket ${id}`} error={ticket === null ? error : ""}>
-      {!ticket ? <Card><p className="text-charcoal/65">Loading…</p></Card> : (
+      {!ticket ? <Card><PanelSkeleton /></Card> : (
         <div className="space-y-6">
           <Card title={`${ticket.id} — ${ticket.subject}`}>
             <p className="text-sm text-charcoal/65">

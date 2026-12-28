@@ -9,6 +9,7 @@
  */
 import { useState, type FormEvent } from "react";
 import { Badge, btnGhost, btnPrimary, Card, DashboardShell } from "./dashboard";
+import { FadeImage } from "./motion/fade-image";
 import { Field, inputClass } from "./ui";
 import { formatNpr } from "@/lib/money";
 import {
@@ -21,6 +22,7 @@ import { RealDeliveryAreasPage } from "./admin-shipping-areas";
 import { periodLabel, type PeriodId } from "@/lib/periods";
 import { PeriodToggle } from "./period-toggle";
 import { PaymentGatewaysCard } from "./admin-gateways";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
 
@@ -41,7 +43,7 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <p className="text-charcoal/65">{children}</p>;
 }
 function Loading() {
-  return <p className="text-charcoal/65">Loading…</p>;
+  return <PanelSkeleton />;
 }
 function Msg({ msg }: { msg: string }) {
   return msg ? <p role="status" className="text-sm font-semibold text-primary-dark">{msg}</p> : null;
@@ -196,8 +198,9 @@ export function RealGalleryPage() {
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {data.map((g: any) => (
                 <li key={g.id} className="rounded-2xl border border-line p-3">
-                  <img src={g.url} alt={g.caption || "Gallery image"}
-                    className="aspect-[4/3] w-full rounded-xl bg-warm object-cover" />
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-warm">
+                    <FadeImage src={g.url} alt={g.caption || "Gallery image"} fill sizes="(max-width: 640px) 90vw, 400px" className="object-cover" />
+                  </div>
                   <p className="mt-2 text-sm font-semibold">{g.caption || "(no caption)"}{" "}
                     {!g.is_active && <Badge tone="red">Inactive</Badge>}</p>
                   <p className="truncate text-xs text-charcoal/55">{g.url} · sort {g.sort_order}</p>
@@ -279,8 +282,9 @@ export function RealBrandsPage() {
               {data.map((b: any) => (
                 <li key={b.slug} className="flex flex-wrap items-center gap-4 py-4">
                   {b.logo_url && (
-                    <img src={b.logo_url} alt={`${b.name} logo`}
-                      className="h-14 w-14 rounded-xl bg-label-black object-contain" />)}
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-label-black">
+                      <FadeImage src={b.logo_url} alt={`${b.name} logo`} fill sizes="56px" className="object-contain" />
+                    </div>)}
                   <div className="min-w-0 flex-1">
                     <p className="font-bold">{b.name}{" "}
                       {!b.is_active && <Badge tone="red">Inactive</Badge>}</p>

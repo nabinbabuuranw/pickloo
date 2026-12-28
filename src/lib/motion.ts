@@ -25,6 +25,8 @@ export const MOTION = {
   /** Product image load fade starts here (near-opaque: no flash, no CLS). */
   imageFadeFromOpacity: 0.98,
   imageFadeDurationS: 0.2,
+  /** Image skeleton shimmer sweep (s), via --shimmer-duration in globals.css. */
+  skeletonShimmerDurationS: 1.4,
   /** Mobile bottom-nav active label scale. */
   bottomNavActiveScale: 1.1,
   bottomNavDurationS: 0.15,

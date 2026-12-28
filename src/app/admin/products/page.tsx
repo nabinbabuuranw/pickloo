@@ -7,6 +7,7 @@ import { Badge, btnGhost, btnPrimary, Card, DashboardShell, PermissionGate } fro
 import { Field, inputClass } from "@/components/ui";
 import { formatNpr, nprToPaisa } from "@/lib/money";
 import { uid, withAudit, type DemoProduct } from "@/lib/demo-db";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 const blank = { name: "", weightGrams: "250", price: "", originalPrice: "", stock: "0", categoryId: "" };
 function DemoAdminProductsPage() {
@@ -99,6 +100,6 @@ function DemoAdminProductsPage() {
 export default function AdminProductsPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Admin"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Admin"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealProductsPage /> : <DemoAdminProductsPage />;
 }

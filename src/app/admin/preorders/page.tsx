@@ -5,6 +5,7 @@ import { useBackend } from "@/components/use-backend";
 import { Badge, btnPrimary, Card, DashboardShell } from "@/components/dashboard";
 import { formatPreorderDate } from "@/lib/preorder";
 import type { PreorderLine } from "@/lib/server/stock";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 /**
  * Admin pre-order queue. Stock is allocated exactly once per line
@@ -57,7 +58,7 @@ export default function AdminPreordersPage() {
   }
 
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Pre-orders" real><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Pre-orders" real><Card><PanelSkeleton /></Card></DashboardShell>;
   if (!backend.dbConfigured)
     return (
       <DashboardShell kind="admin" title="Pre-orders" real>
@@ -126,7 +127,7 @@ export default function AdminPreordersPage() {
         {msg && <p role="status" className="text-sm font-semibold text-charcoal">{msg}</p>}
         <Card title={`Awaiting stock (${pending.length})`}>
           {lines === null
-            ? <p className="text-charcoal/65">Loading…</p>
+            ? <PanelSkeleton />
             : pending.length === 0
               ? <p className="text-charcoal/65">No pre-orders waiting. Enable pre-orders on an out-of-stock product in Admin → Products and new pre-orders will queue here.</p>
               : <ul className="divide-y divide-line">{pending.map(renderLine)}</ul>}

@@ -8,6 +8,7 @@ import { statusTone } from "@/components/order-ui";
 import { inputClass } from "@/components/ui";
 import { getProductById } from "@/lib/products";
 import { withAudit, type DemoReview } from "@/lib/demo-db";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function DemoAdminReviewsPage() {
   const { db, role, update } = useDemo();
@@ -57,6 +58,6 @@ function DemoAdminReviewsPage() {
 export default function AdminReviewsPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Admin"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Admin"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealReviewsPage /> : <DemoAdminReviewsPage />;
 }

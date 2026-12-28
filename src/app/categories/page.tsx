@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/lib/seo";
-import Image from "next/image";
+import { FadeImage } from "@/components/motion/fade-image";
 import Link from "next/link";
 import { getCatalogue } from "@/lib/server/catalogue";
 import { PageShell } from "@/components/ui";
@@ -26,7 +26,7 @@ export default async function CategoriesPage() {
               className="bg-white rounded-[2rem] border border-line shadow-card p-6 hover:shadow-md transition-shadow focus-visible:outline-2 focus-visible:outline-primary-dark"
             >
               <span className="relative block aspect-[16/9] overflow-hidden rounded-2xl">
-                <Image src="/images/pickloo/size-lineup.jpg" alt="Pickloo chicken pickle jars in a size lineup" fill sizes="(max-width: 640px) 90vw, 400px" className="object-cover" />
+                <FadeImage src="/images/pickloo/size-lineup.jpg" alt="Pickloo chicken pickle jars in a size lineup" fill sizes="(max-width: 640px) 90vw, 400px" className="object-cover" />
               </span>
               <h2 className="mt-4 text-lg font-bold text-charcoal">{category.name}</h2>
               <p className="text-sm text-charcoal/65 mt-1">{category.description}</p>

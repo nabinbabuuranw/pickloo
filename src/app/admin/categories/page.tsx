@@ -6,6 +6,7 @@ import { useDemo } from "@/components/demo-provider";
 import { Badge, btnGhost, btnPrimary, Card, DashboardShell, PermissionGate } from "@/components/dashboard";
 import { Field, inputClass } from "@/components/ui";
 import { uid, withAudit } from "@/lib/demo-db";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function DemoAdminCategoriesPage() {
   const { db, role, update } = useDemo();
@@ -62,6 +63,6 @@ function DemoAdminCategoriesPage() {
 export default function AdminCategoriesPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="admin" title="Admin"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="admin" title="Admin"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealCategoriesPage /> : <DemoAdminCategoriesPage />;
 }

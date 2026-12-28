@@ -7,6 +7,7 @@ import { Badge, btnGhost, btnPrimary, Card, DashboardShell } from "@/components/
 import { Field, inputClass } from "@/components/ui";
 import { NEPAL_PROVINCES } from "@/lib/validation";
 import { uid, type DemoAddress } from "@/lib/demo-db";
+import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 const blank = { label: "", province: "Koshi", district: "", municipality: "", ward: "", city: "", locality: "", address: "" };
 function DemoAddressesPage() {
@@ -131,7 +132,7 @@ function RealAddressesPage() {
           </form>
         </Card>
         <Card title="Saved addresses">
-          {addresses === null ? <p className="text-charcoal/65">Loading…</p>
+          {addresses === null ? <PanelSkeleton />
             : addresses.length === 0 ? <p className="text-charcoal/65">No addresses saved yet.</p> : (
             <ul className="space-y-3">{addresses.map((a) => (
               <li key={a.id} className="border border-line rounded-2xl p-4">
@@ -154,6 +155,6 @@ function RealAddressesPage() {
 export default function AddressesPage() {
   const backend = useBackend();
   if (backend.loading)
-    return <DashboardShell kind="account" title="Addresses"><Card><p className="text-charcoal/65">Loading…</p></Card></DashboardShell>;
+    return <DashboardShell kind="account" title="Addresses"><Card><PanelSkeleton /></Card></DashboardShell>;
   return backend.dbConfigured ? <RealAddressesPage /> : <DemoAddressesPage />;
 }
