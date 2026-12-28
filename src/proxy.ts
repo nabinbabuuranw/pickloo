@@ -1,6 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
 import { clerkConfigured, isPlausibleClerkSecretKey } from "@/lib/clerk";
+import { isBlockedUserAgent } from "@/lib/blocked-agents";
 
 // Account + department dashboards require sign-in once Clerk keys are set.
 // /delivery is the PUBLIC delivery-areas page (Prompt 15); the staff
@@ -16,7 +17,7 @@ const isAdminRoute = createRouteMatcher(["/admin(.*)"]);
 
 function loginUrlFor(req: NextRequest): string {
   // Admin area gets the admin-branded sign-in; /admin/login itself is public.
-  return req.nextUrl.pathname.startsWith("/admin")
+  return req.nextUrl.pathname.startsWith("/admin") || req.nextUrl.pathname.startsWith("/api/admin")
     ? "/admin/login"
     : "/login";
 }
@@ -48,6 +49,23 @@ function isClerkVerificationError(error: unknown): boolean {
 }
 
 export default async function proxy(req: NextRequest, event: NextFetchEvent) {
+  // Copying protection: declared AI training crawlers / AI answer
+  // fetchers get 403 at the edge, before Clerk. Same shared list as
+  // robots.txt (src/lib/blocked-agents.ts) so the two never drift.
+  // /robots.txt and /llms.txt stay readable so those crawlers can see
+  // the rules that disallow them. Search engines (Googlebot, Bingbot,
+  // PetalBot), social previews and SEO tools are not on the list.
+  const pathname = req.nextUrl.pathname;
+  if (
+    pathname !== "/robots.txt" &&
+    pathname !== "/llms.txt" &&
+    isBlockedUserAgent(req.headers.get("user-agent"))
+  ) {
+    return new NextResponse("Forbidden", {
+      status: 403,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
   // Both keys must be plausibly formatted; a masked/truncated secret key
   // otherwise makes Clerk throw on every handshake-token request (live
   // 500s on 2026-12-27). Without valid keys the storefront stays up and
