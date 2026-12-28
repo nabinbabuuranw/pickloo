@@ -25,6 +25,8 @@ const OPENERS = [
  */
 export function SupportChat() {
   const pathname = usePathname();
+  // On a product page the sticky add-to-cart bar owns the bottom-right corner.
+  const onProductPage = pathname.startsWith("/products/");
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
@@ -65,7 +67,11 @@ export function SupportChat() {
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} aria-label="Open support chat"
-        className="fixed bottom-20 right-4 z-[45] rounded-full bg-primary-dark px-5 py-3 text-sm font-semibold text-white shadow-lg sm:bottom-6">
+        className={`fixed right-4 z-[45] rounded-full bg-primary-dark text-sm font-semibold text-white shadow-lg ${
+          onProductPage
+            ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] px-4 py-2.5 lg:bottom-6 lg:px-5 lg:py-3"
+            : "bottom-20 px-5 py-3 sm:bottom-6"
+        }`}>
         Ask us
       </button>
     );

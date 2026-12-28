@@ -21,6 +21,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
   const [shareMessage, setShareMessage] = useState("");
   const wishlisted = isWishlisted(product.id);
   const stickyRef = useRef<HTMLDivElement>(null);
+  const stickyButtonRef = useRef<HTMLDivElement>(null);
   const live = useLiveStock(product.slug, {
     stock: product.stock ?? null,
     lowStockThreshold: product.lowStockThreshold,
@@ -39,7 +40,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
 
   function onStickyActivate() {
     const result = activate();
-    if (result === "added") flyToCart(stickyRef.current);
+    if (result === "added") flyToCart(stickyButtonRef.current);
     if (result === "checkout") router.push("/checkout");
   }
 
@@ -86,7 +87,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
           state={state}
           onActivate={onActivate}
           cappedLabel={`Only ${maxQuantity} left`}
-          className="min-w-[13rem] flex-1 sm:flex-none"
+          className="hidden min-w-[13rem] lg:inline-flex lg:flex-none"
           height="h-12"
         />
         <button
@@ -155,14 +156,16 @@ export function ProductDetailActions({ product }: { product: Product }) {
           <p className="truncate text-sm font-bold">{product.name} {product.weightGrams}g</p>
           <p className="text-sm font-extrabold text-primary-dark">{formatNpr(product.pricePaisa)}</p>
         </div>
-        <AddToCartButton
-          state={state}
-          onActivate={onStickyActivate}
-          cappedLabel={`Only ${maxQuantity} left`}
-          compact
-          className="ml-auto shrink-0 px-5"
-          height="h-11"
-        />
+        <div ref={stickyButtonRef} className="ml-auto shrink-0">
+          <AddToCartButton
+            state={state}
+            onActivate={onStickyActivate}
+            cappedLabel={`Only ${maxQuantity} left`}
+            compact
+            className="px-5"
+            height="h-11"
+          />
+        </div>
       </div>
     </div>
   );
