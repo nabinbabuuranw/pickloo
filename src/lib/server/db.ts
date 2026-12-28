@@ -307,6 +307,17 @@ CREATE TABLE IF NOT EXISTS deliveries (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS deliveries_assigned_idx ON deliveries (assigned_to, status);
+-- Packing state per order (staff). claimed_by holds the box right now;
+-- checked_lines is a JSON array of order_items ids already packed.
+CREATE TABLE IF NOT EXISTS order_packing (
+  order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE,
+  claimed_by TEXT NOT NULL DEFAULT '',
+  claimed_at TIMESTAMPTZ,
+  packed_by TEXT NOT NULL DEFAULT '',
+  packed_at TIMESTAMPTZ,
+  checked_lines JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS payments (
   id BIGSERIAL PRIMARY KEY,
   order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Badge, btnGhost, btnPrimary, Card, Stat } from "./dashboard";
 import { Field, inputClass } from "./ui";
 import { formatNpr } from "@/lib/money";
-import { ORDER_STATUS_LABELS, nextOrderStatuses, type OrderStatus } from "@/lib/order-status";
+import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/order-status";
 import { ROLE_LABELS, STAFF_ROLES, type Module } from "@/lib/roles";
 import { PanelSkeleton } from "@/components/delayed-skeleton";
 
@@ -133,59 +133,6 @@ function OrderRow({ order, action }: { order: any; action?: React.ReactNode }) {
       </p>
       {action}
     </li>
-  );
-}
-
-export function StaffDashboard() {
-  const { data, error, load, setError } = useResource("/api/staff/orders");
-  async function act(body: unknown) {
-    try { await send("PATCH", "/api/staff/orders", body); load(); }
-    catch (err) { setError(err instanceof Error ? err.message : "Failed"); }
-  }
-  return (
-    <DeptShell title="Staff" module="staff" error={data ? "" : error}>
-      {!data ? <Card><PanelSkeleton /></Card> : (<>
-        {error && <Card><p className="text-primary-dark font-semibold">{error}</p></Card>}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Stat label="Assigned to me" value={String(data.counts.assigned)} />
-          <Stat accent="green" label="Unassigned open orders" value={String(data.counts.unassigned)} />
-          <Stat accent="charcoal" label="My recorded actions" value={String(data.activity.length)} />
-        </div>
-        <Card title="My assigned orders">
-          {data.mine.length === 0 ? <p className="text-charcoal/65">Nothing assigned yet — claim an order below.</p>
-            : <ul className="space-y-3">{data.mine.map((o: any) => (
-              <OrderRow key={o.id} order={o} action={
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {nextOrderStatuses(o.status).map((s) => (
-                    <button key={s} className={btnGhost}
-                      onClick={() => act({ orderId: o.id, action: "status", status: s })}>
-                      Mark {ORDER_STATUS_LABELS[s]}
-                    </button>
-                  ))}
-                </div>} />
-            ))}</ul>}
-        </Card>
-        <Card title="Unassigned orders">
-          {data.unassigned.length === 0 ? <p className="text-charcoal/65">No unassigned open orders.</p>
-            : <ul className="space-y-3">{data.unassigned.map((o: any) => (
-              <OrderRow key={o.id} order={o} action={
-                <button className={`${btnPrimary} mt-3`}
-                  onClick={() => act({ orderId: o.id, action: "claim" })}>Claim order</button>} />
-            ))}</ul>}
-        </Card>
-        <div className="grid gap-6 xl:grid-cols-2 items-start">
-          <NotificationsPanel />
-          <Card title="My work history">
-            {data.activity.length === 0 ? <p className="text-charcoal/65">No recorded actions yet.</p>
-              : <ul className="space-y-2 text-sm">{data.activity.map((a: any) => (
-                <li key={a.id} className="flex justify-between gap-3 border-b border-line pb-2">
-                  <span><strong>{a.action}</strong> {a.detail}</span>
-                  <span className="text-charcoal/55">{new Date(a.created_at).toLocaleString("en-GB")}</span>
-                </li>))}</ul>}
-          </Card>
-        </div>
-      </>)}
-    </DeptShell>
   );
 }
 
