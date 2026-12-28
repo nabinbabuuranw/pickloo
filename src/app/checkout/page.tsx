@@ -491,6 +491,11 @@ export default function CheckoutPage() {
                       </option>
                     ))}
                   </select>
+                  {district === "Kathmandu" && (
+                    <p className="mt-1.5 text-xs text-charcoal/60">
+                      Inside Ring Road covers the city within the ring road. Outside Ring Road covers everything else in the district.
+                    </p>
+                  )}
                   {district && districtAreas.length === 0 && (
                     <p role="alert" className="mt-1.5 text-xs font-medium text-primary-dark">
                       We do not deliver to {district} yet. Call or WhatsApp{" "}

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useBackend } from "@/components/use-backend";
-import type { RealOrder } from "@/lib/orders-shared";
+import { deliveryChargeLabel, type RealOrder } from "@/lib/orders-shared";
 import { usePathname } from "next/navigation";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, btnGhost, Card, DashboardShell, Skeleton } from "@/components/dashboard";
@@ -108,7 +108,7 @@ function RealOrderDetailPage() {
           </div>
           <div className="grid gap-6 xl:grid-cols-2 items-start">
             <Card title="Status timeline"><OrderTimeline order={order} />
-              <p className="mt-4 text-sm text-charcoal/60">Delivery charge is confirmed by phone.
+              <p className="mt-4 text-sm text-charcoal/60">Delivery: {deliveryChargeLabel(order)}.
               Track this order any time at <Link href="/track-order" className="font-semibold text-primary-dark">Track Order</Link> with ID {order.id}.</p>
             </Card>
             <Invoice order={order} real />

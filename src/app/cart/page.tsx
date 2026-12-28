@@ -144,7 +144,7 @@ export default function CartPage() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-charcoal/65">Delivery charge</dt>
-                <dd className="font-medium">Confirmed by phone</dd>
+                <dd className="font-medium">Calculated at checkout</dd>
               </div>
               {totals.discountPaisa > 0 && (
                 <div className="flex justify-between text-primary-dark">
@@ -183,7 +183,7 @@ export default function CartPage() {
             </Link>
             <div className="mt-5">
               <PendingNotice>
-                Delivery charges are confirmed by phone before your order is completed.
+                Delivery is calculated from your district and area at checkout.
               </PendingNotice>
             </div>
           </aside>

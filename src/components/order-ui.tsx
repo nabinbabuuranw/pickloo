@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatNpr } from "@/lib/money";
 import { ORDER_FLOW, ORDER_STATUS_LABELS } from "@/lib/order-status";
 import type { OrderStatus } from "@/lib/order-status";
+import { deliveryChargeLabel } from "@/lib/orders-shared";
 
 /** Structural order shape shared by demo orders and real DB orders. */
 export interface OrderLike {
@@ -21,6 +22,9 @@ export interface OrderLike {
   discountPaisa: number;
   couponCode: string;
   deliveryPaisa: number | null;
+  deliveryFeeStatus?: "phone" | "charged" | "free";
+  deliveryAreaName?: string;
+  deliveryZoneName?: string;
   totalPaisa: number;
   status: OrderStatus;
   paymentStatus: string;
@@ -101,7 +105,7 @@ export function Invoice({ order, real = false }: { order: OrderLike; real?: bool
     <Card title={`${real ? "Invoice" : "Demo invoice"} — ${order.id}`} className="print:border-0 print:shadow-none">
       {real ? (
         <p className="text-sm text-charcoal/70 bg-warm border border-line rounded-xl px-4 py-2 mb-4">
-          Cash on Delivery order. Delivery charge is confirmed by phone.
+          Cash on Delivery order. Delivery: {deliveryChargeLabel(order)}.
         </p>
       ) : (
         <p className="text-sm text-warning bg-warning-soft border border-warning-border rounded-xl px-4 py-2 mb-4">

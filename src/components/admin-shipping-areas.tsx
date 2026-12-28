@@ -233,13 +233,18 @@ export function RealDeliveryAreasPage() {
           Public list: <a className="font-semibold text-primary-dark underline" href="/delivery">/delivery</a>.
           Zones remain a grouping label only.
         </p>
-        {areas !== null && (warnings.inactiveOnly.length > 0 || warnings.unserved.length > 0) && (
+        {areas !== null && (warnings.inactiveOnly.length > 0 || warnings.unserved.length > 0 || warnings.zeroFee.length > 0) && (
           <div role="alert" className="mt-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             {warnings.inactiveOnly.length > 0 && (
               <p className="font-semibold">
                 Warning: {warnings.inactiveOnly.join(", ")} ha
                 {warnings.inactiveOnly.length === 1 ? "s" : "ve"} areas but
                 none active — orders there are refused while any area is active.
+              </p>
+            )}
+            {warnings.zeroFee.length > 0 && (
+              <p className="mt-1 font-semibold">
+                Active areas with a Rs. 0 fee (free delivery): {warnings.zeroFee.join(", ")}
               </p>
             )}
             {warnings.unserved.length > 0 && (

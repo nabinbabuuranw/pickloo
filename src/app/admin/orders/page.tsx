@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useBackend } from "@/components/use-backend";
-import type { RealOrder } from "@/lib/orders-shared";
+import { deliveryChargeLabel, type RealOrder } from "@/lib/orders-shared";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, btnGhost, btnPrimary, Card, DashboardShell, PermissionGate } from "@/components/dashboard";
 import { Invoice, OrderRow, OrderTimeline, statusTone } from "@/components/order-ui";
@@ -281,7 +281,7 @@ function RealAdminOrdersPage() {
                 <div><dt className="text-charcoal/55">Customer</dt><dd className="font-semibold">{selected.customerName} · {selected.phone}</dd></div>
                 <div><dt className="text-charcoal/55">Address</dt><dd className="font-semibold">{selected.address}, {selected.locality}, {selected.city}, {selected.district}, {selected.province}</dd></div>
                 <div><dt className="text-charcoal/55">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams}g ×${i.quantity}${i.stockUnknown ? " (stock unknown at order — not deducted)" : ""}`).join(", ")}</dd></div>
-                <div><dt className="text-charcoal/55">Delivery charge</dt><dd className="font-semibold">Confirmed by phone</dd></div>
+                <div><dt className="text-charcoal/55">Delivery charge</dt><dd className="font-semibold">{deliveryChargeLabel(selected)}</dd></div>
               </dl>
               <div className="flex flex-wrap gap-2 mt-5" role="group" aria-label="Change order status">
                 {nextOrderStatuses(selected.status).length === 0

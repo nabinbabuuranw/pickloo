@@ -81,3 +81,22 @@ export interface RealTicket {
   createdAt: string;
   updatedAt: string;
 }
+
+/**
+ * One delivery line for invoices, order pages and admin. Reads the
+ * snapshot stored on the order, never the current area table, so a later
+ * price change cannot rewrite an old order.
+ */
+export function deliveryChargeLabel(order: {
+  deliveryPaisa?: number | null;
+  deliveryFeeStatus?: "phone" | "charged" | "free";
+  deliveryAreaName?: string;
+  deliveryZoneName?: string;
+}): string {
+  const where = order.deliveryAreaName || order.deliveryZoneName || "";
+  if (order.deliveryFeeStatus === "free")
+    return `Free delivery${where ? ` (${where})` : ""}`;
+  if (order.deliveryFeeStatus === "charged")
+    return `Rs. ${((order.deliveryPaisa ?? 0) / 100).toLocaleString("en-IN")}${where ? ` (${where})` : ""}`;
+  return "Confirmed by phone";
+}

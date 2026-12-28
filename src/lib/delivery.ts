@@ -321,12 +321,14 @@ export function servedAreaDistricts(areas: DeliveryArea[]): string[] {
  */
 export function areaCoverageWarnings(
   areas: DeliveryArea[], allDistricts: string[],
-): { inactiveOnly: string[]; unserved: string[] } {
+): { inactiveOnly: string[]; unserved: string[]; zeroFee: string[] } {
   const withAreas = new Set(areas.map((a) => a.district));
   const withActive = new Set(servedAreaDistricts(areas));
   return {
     inactiveOnly: [...withAreas].filter((d) => !withActive.has(d)).sort(),
     unserved: allDistricts.filter((d) => !withAreas.has(d)),
+    zeroFee: areas.filter((a) => a.active && a.feePaisa === 0)
+      .map((a) => `${a.district} / ${a.areaName}`).sort(),
   };
 }
 
