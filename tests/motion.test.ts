@@ -182,3 +182,21 @@ describe("visible motion pass", () => {
     expect(card).toContain("whileTap={reduced ? undefined : { scale: MOTION.cardTapScale }}");
   });
 });
+
+describe("reveal no-replay on remount", () => {
+  it("mounted-in-view renders final state, VIEWPORT unchanged, no storage/id", () => {
+    const src = readFileSync("src/components/scroll-reveal.tsx", "utf8");
+    expect(src).toContain("useMountedInView");
+    expect(src).toContain("useLayoutEffect");
+    expect(src).toContain("window.innerHeight * 1.15");
+    expect(src).toContain("animate={alreadyInView ? REVEALED : undefined}");
+    expect(src).toContain('animate={alreadyInView ? "show" : undefined}');
+    expect(src).toContain("duration: 0, delay: 0");
+    expect(src).toContain("AlreadySeen");
+    expect(src).not.toContain("localStorage");
+    expect(src).not.toContain("sessionStorage");
+    expect(src).not.toContain("revealId");
+    expect(src).not.toContain("once: false");
+    expect(VIEWPORT).toEqual({ once: true, amount: 0.05, margin: "0px 0px 15% 0px" });
+  });
+});
