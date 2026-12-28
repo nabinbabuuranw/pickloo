@@ -44,6 +44,6 @@ export async function POST(
     const message = err instanceof Error ? err.message : "";
     if (/duplicate key|unique/i.test(message))
       return json({ error: "That slug/code already exists." }, 409);
-    return json({ error: message || "Invalid data" }, 400);
+    return serverError(err);
   }
 }

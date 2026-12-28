@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { requireAdmin } from "@/lib/server/auth";
+import { auditLog } from "@/lib/server/audit";
 import { guardDb, json, readJson, serverError } from "@/lib/server/http";
 import { importDeliveryAreasCsv } from "@/lib/server/delivery-areas";
 
@@ -20,6 +21,10 @@ export async function POST(req: Request) {
   if (!parsed.success) return json({ error: "Paste the area lines first." }, 400);
   try {
     const result = await importDeliveryAreasCsv(parsed.data.csv, gate.user.email);
+    if (result.errors.length === 0)
+      await auditLog(gate.user.email, "shipping.areas.import",
+        `${result.created ?? 0} created, ${result.skipped ?? 0} skipped`,
+        { entity: "delivery_area", actorRole: "super_admin" });
     return json(result, result.errors.length > 0 ? 400 : 200);
   } catch (err) { return serverError(err); }
 }

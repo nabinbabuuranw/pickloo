@@ -2,6 +2,7 @@ import { dbConfigured } from "@/lib/server/db";
 import { listDeliveryAreas } from "@/lib/server/delivery-areas";
 import { minOrderTotalPaisa } from "@/lib/delivery";
 import { json } from "@/lib/server/http";
+import { clientKey, rateLimit } from "@/lib/server/ratelimit";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,9 @@ export const dynamic = "force-dynamic";
  * delivery; once true, checkout requires an area and unserved
  * districts are refused server-side.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  const limit = rateLimit(clientKey(req, "delivery-areas"), 120, 60 * 1000);
+  if (!limit.ok) return json({ error: "Too many requests." }, 429);
   const base = { minOrderTotalPaisa: minOrderTotalPaisa() };
   if (!dbConfigured) return json({ configured: false, areas: [], ...base });
   try {

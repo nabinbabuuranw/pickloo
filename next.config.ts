@@ -1,10 +1,9 @@
 import type { NextConfig } from "next";
 
 /**
- * Security headers (Phase 1). CSP is Report-Only for now: Clerk hosted
- * UI/scripts and Next inline bootstrap need allowances, and enforcing a
- * guessed policy could break login (signed-in verification still pending).
- * Switch to Content-Security-Policy after signed-in verification.
+ * Security headers. CSP is enforced AND report-only (same policy) during
+ * the watch week after enforcement; drop report-only once clean. Clerk
+ * hosted UI/scripts and Next inline bootstrap allowances are included.
  * Frame/nosniff/referrer/permissions are safe to enforce now. HSTS is also
  * set by Vercel in production (ignored over plain http locally).
  */
@@ -25,6 +24,7 @@ const contentSecurityPolicy = [
 
 const securityHeaders = [
   { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
+  { key: "Content-Security-Policy", value: contentSecurityPolicy },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -35,9 +35,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: {
+    // Only hosts we actually serve images from. A wildcard here turns
+    // /_next/image into an open proxy on our own domain.
     remotePatterns: [
       { protocol: "https", hostname: "pickloo.vercel.app" },
-      { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
+      { protocol: "https", hostname: "dsscxfrltktlgh3e.public.blob.vercel-storage.com" }, // pickloo-images Blob store only
       { protocol: "https", hostname: "img.clerk.com" },
     ],
   },

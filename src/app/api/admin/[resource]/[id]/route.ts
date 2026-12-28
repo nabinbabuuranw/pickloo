@@ -21,7 +21,7 @@ export async function PATCH(
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
     if (/not supported/i.test(message)) return json({ error: message }, 404);
-    return json({ error: message || "Invalid data" }, 400);
+    return serverError(err);
   }
 }
 

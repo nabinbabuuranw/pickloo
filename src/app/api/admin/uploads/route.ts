@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import { requireAdmin } from "@/lib/server/auth";
+import { auditLog } from "@/lib/server/audit";
 import { json, readJson, serverError } from "@/lib/server/http";
 import { validateImageUpload } from "@/lib/image-upload";
 import {
@@ -63,5 +64,6 @@ export async function DELETE(req: Request) {
   const url = typeof body.url === "string" ? body.url : "";
   if (!url) return json({ error: "url is required" }, 400);
   const deleted = await deleteStoredImage(url);
+  await auditLog(gate.user.email, "upload.delete", url, { entity: "upload", actorRole: "super_admin" });
   return json({ deleted });
 }

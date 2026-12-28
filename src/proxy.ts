@@ -8,7 +8,7 @@ import { clerkConfigured, isPlausibleClerkSecretKey } from "@/lib/clerk";
 // Role authorisation itself is enforced server-side per API (RBAC);
 // customers signing in still get 403 from department APIs.
 const isProtectedRoute = createRouteMatcher([
-  "/account(.*)", "/admin(.*)", "/staff(.*)", "/support(.*)",
+  "/account(.*)", "/admin(.*)", "/api/admin(.*)", "/staff(.*)", "/support(.*)",
   "/inventory(.*)", "/delivery-dashboard(.*)", "/finance(.*)",
 ]);
 
