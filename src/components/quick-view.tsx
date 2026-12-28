@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { isPackshot, type Product, productAlt } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
@@ -8,8 +9,9 @@ import { useStore } from "./store-provider";
 import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition } from "@/lib/motion";
 import { FadeImage } from "./motion/fade-image";
-import { AddToCartLabel } from "./motion/add-to-cart-label";
-import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
+import { AddToCartButton } from "./add-to-cart-button";
+import { useAddToCartAction } from "./use-add-to-cart-action";
+import { storefrontStockLabel } from "@/lib/stock";
 
 export function QuickView({
   product,
@@ -19,14 +21,12 @@ export function QuickView({
   onClose: () => void;
 }) {
   const reduced = useReducedMotion();
-  const { addToCart, toggleWishlist, isWishlisted } = useStore();
+  const { toggleWishlist, isWishlisted } = useStore();
+  const router = useRouter();
   const [quantity, setQuantity] = useState(1);
-  const [added, setAdded] = useState(false);
-  const [stockMessage, setStockMessage] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
-  const outOfStock = product.stock != null && product.stock <= 0;
   const stockLabel = storefrontStockLabel(product.stock, product.lowStockThreshold);
-  const maxQuantity = maxQuantityForStock(product.stock);
+  const { state, outOfStock, maxQuantity, message, activate } = useAddToCartAction(product, quantity, product.stock);
   const wishlisted = isWishlisted(product.id);
 
   useEffect(() => {
@@ -109,21 +109,16 @@ export function QuickView({
                   +
                 </button>
               </div>
-              <button
-                type="button"
-                disabled={outOfStock}
-                onClick={() => {
-                  const result = addToCart(product.id, quantity);
-                  setStockMessage(result.message ?? "");
-                  if (result.ok) {
-                    setAdded(true);
-                    window.setTimeout(() => setAdded(false), 1800);
-                  }
+              <AddToCartButton
+                state={state}
+                onActivate={() => {
+                  if (activate() === "checkout") { onClose(); router.push("/checkout"); }
                 }}
-                className="flex-1 h-11 rounded-full bg-charcoal disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark min-w-0"
-              >
-                <AddToCartLabel added={added} outOfStock={outOfStock} />
-              </button>
+                cappedLabel={`Only ${maxQuantity} left`}
+                compact
+                className="flex-1 min-w-0 text-sm"
+                height="h-11"
+              />
               <button
                 type="button"
                 onClick={() => toggleWishlist(product.id)}
@@ -135,7 +130,10 @@ export function QuickView({
               </button>
             </div>
 
-            {stockMessage && <p role="alert" className="mt-2 text-sm font-semibold text-primary-dark">{stockMessage}</p>}
+            {message && <p role="alert" className="mt-2 text-sm font-semibold text-primary-dark">{message}</p>}
+            <p aria-live="polite" className="sr-only">
+              {state === "success" ? `${product.name} added to your cart.` : ""}
+            </p>
             <Link
               href={`/products/${product.slug}`}
               onClick={onClose}

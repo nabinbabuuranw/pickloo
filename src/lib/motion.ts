@@ -20,6 +20,8 @@ export const MOTION = {
   drawerDurationS: 0.24,
   /** Size switcher / quick view / add-to-cart label crossfade. */
   crossfadeDurationS: 0.15,
+  /** How long the "Added" confirmation holds before Proceed to Checkout takes over. */
+  addSuccessHoldMs: 700,
   /** Product image load fade starts here (near-opaque: no flash, no CLS). */
   imageFadeFromOpacity: 0.98,
   imageFadeDurationS: 0.2,

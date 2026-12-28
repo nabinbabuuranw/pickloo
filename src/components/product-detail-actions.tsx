@@ -1,34 +1,29 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Product } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { useStore } from "./store-provider";
-import { AddToCartLabel } from "./motion/add-to-cart-label";
-import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
+import { AddToCartButton } from "./add-to-cart-button";
+import { useAddToCartAction } from "./use-add-to-cart-action";
+import { storefrontStockLabel } from "@/lib/stock";
 import { useLiveStock } from "./live-refresh";
 
 export function ProductDetailActions({ product }: { product: Product }) {
   const { addToCart, toggleWishlist, isWishlisted, cartDrawerOpen } = useStore();
   const router = useRouter();
   const [quantity, setQuantity] = useState(1);
-  const [added, setAdded] = useState(false);
   const [stockMessage, setStockMessage] = useState("");
   const [shareMessage, setShareMessage] = useState("");
   const wishlisted = isWishlisted(product.id);
   const live = useLiveStock(product.slug, { stock: product.stock ?? null, lowStockThreshold: product.lowStockThreshold });
-  const outOfStock = live.stock != null && live.stock <= 0;
   const stockLabel = storefrontStockLabel(live.stock, live.lowStockThreshold);
-  const maxQuantity = maxQuantityForStock(live.stock);
+  const { state, outOfStock, maxQuantity, message, activate } = useAddToCartAction(product, quantity, live.stock);
 
-  function handleAdd() {
-    const result = addToCart(product.id, quantity);
-    setStockMessage(result.message ?? "");
-    if (result.ok) {
-      setAdded(true);
-      window.setTimeout(() => setAdded(false), 1800);
-    }
+  function onActivate() {
+    if (activate() === "checkout") router.push("/checkout");
   }
 
   async function share() {
@@ -70,14 +65,13 @@ export function ProductDetailActions({ product }: { product: Product }) {
             +
           </button>
         </div>
-        <button
-          type="button"
-          disabled={outOfStock}
-          onClick={handleAdd}
-          className="h-12 px-7 rounded-full bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold hover:bg-primary-darker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
-        >
-          <AddToCartLabel added={added} outOfStock={outOfStock} addedLabel="Added to Cart ✓" />
-        </button>
+        <AddToCartButton
+          state={state}
+          onActivate={onActivate}
+          cappedLabel={`Only ${maxQuantity} left`}
+          className="min-w-[13rem] flex-1 sm:flex-none"
+          height="h-12"
+        />
         <button
           type="button"
           disabled={outOfStock}
@@ -94,7 +88,17 @@ export function ProductDetailActions({ product }: { product: Product }) {
       {stockLabel && !outOfStock && stockLabel !== "In stock" && (
         <p className="mt-3 text-sm font-bold text-warning">{stockLabel}{stockLabel.startsWith("Only") ? " — order soon." : " — limit 10 per order."}</p>
       )}
-      {stockMessage && <p role="alert" className="mt-2 text-sm font-semibold text-primary-dark">{stockMessage}</p>}
+      {(stockMessage || message) && <p role="alert" className="mt-2 text-sm font-semibold text-primary-dark">{stockMessage || message}</p>}
+      <p aria-live="polite" className="sr-only">
+        {state === "success" ? `${product.name} added to your cart.` : ""}
+      </p>
+      {state === "proceed" && (
+        <p className="mt-2 text-sm">
+          <Link href="/cart" className="font-semibold text-primary-dark underline underline-offset-2">View cart</Link>
+          <span className="text-charcoal/50"> · </span>
+          <Link href="/shop" className="font-semibold text-charcoal/70 underline underline-offset-2">Keep shopping</Link>
+        </p>
+      )}
       <div className="mt-4 flex flex-wrap gap-3">
         <button
           type="button"
@@ -121,14 +125,14 @@ export function ProductDetailActions({ product }: { product: Product }) {
           <p className="truncate text-sm font-bold">{product.name} {product.weightGrams}g</p>
           <p className="text-sm font-extrabold text-primary-dark">{formatNpr(product.pricePaisa)}</p>
         </div>
-        <button
-          type="button"
-          disabled={outOfStock}
-          onClick={handleAdd}
-          className="ml-auto h-11 px-6 rounded-full bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold shrink-0 hover:bg-primary-darker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
-        >
-          <AddToCartLabel added={added} outOfStock={outOfStock} />
-        </button>
+        <AddToCartButton
+          state={state}
+          onActivate={onActivate}
+          cappedLabel={`Only ${maxQuantity} left`}
+          compact
+          className="ml-auto shrink-0 px-5"
+          height="h-11"
+        />
       </div>
     </div>
   );
