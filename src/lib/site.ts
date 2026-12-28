@@ -39,6 +39,8 @@ export const SITE = {
   phoneHref: "tel:+9779716311232",
   whatsappHref: "https://wa.me/9779716311232",
   email: "iconiquepickloo@gmail.com",
+  /** Food licence / DDA registration number. Blank hides the line on bills. */
+  foodLicenceNo: "",
   instagram: "https://www.instagram.com/pickloo.np/",
   tiktok: "https://www.tiktok.com/@pickloo.np",
   url: resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL, process.env.NODE_ENV),

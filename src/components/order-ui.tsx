@@ -4,6 +4,7 @@ import { formatNpr } from "@/lib/money";
 import { ORDER_FLOW, ORDER_STATUS_LABELS } from "@/lib/order-status";
 import type { OrderStatus } from "@/lib/order-status";
 import { deliveryChargeLabel } from "@/lib/orders-shared";
+import { PrinterIcon } from "./bill";
 
 /** Structural order shape shared by demo orders and real DB orders. */
 export interface OrderLike {
@@ -17,7 +18,8 @@ export interface OrderLike {
   city: string;
   locality: string;
   address: string;
-  items: { productId: string; name: string; weightGrams: number; unitPricePaisa: number; quantity: number }[];
+  items: { productId: string; name: string; weightGrams: number; unitPricePaisa: number; quantity: number;
+    isPreorder?: boolean; preorderDispatchDate?: string | null }[];
   subtotalPaisa: number;
   discountPaisa: number;
   couponCode: string;
@@ -29,6 +31,7 @@ export interface OrderLike {
   status: OrderStatus;
   paymentStatus: string;
   paymentMethod?: string;
+  hasPreorder?: boolean;
   history: { status: OrderStatus; at: string; note: string }[];
   createdAt: string;
 }
@@ -100,7 +103,11 @@ export function OrderTimeline({ order }: { order: OrderLike }) {
     </div>
   );
 }
-export function Invoice({ order, real = false }: { order: OrderLike; real?: boolean }) {
+export function Invoice({ order, real = false, printHref }: { order: OrderLike; real?: boolean; printHref?: string }) {
+  const deliveryInTotal = order.deliveryFeeStatus === "charged" || order.deliveryFeeStatus === "free";
+  const totalLabel = !real ? "Total (COD, demo)"
+    : deliveryInTotal ? "Grand total (COD)"
+    : "Total (COD, delivery to be confirmed)";
   return (
     <Card title={`${real ? "Invoice" : "Demo invoice"} — ${order.id}`} className="print:border-0 print:shadow-none">
       {real ? (
@@ -123,7 +130,7 @@ export function Invoice({ order, real = false }: { order: OrderLike; real?: bool
         <tbody>{order.items.map((i) => (
           <tr key={i.productId} className="border-b border-line">
             <td className="py-2">{i.name} {i.weightGrams}g
-              {(i as { isPreorder?: boolean }).isPreorder && (
+              {i.isPreorder && (
                 <span className="ml-2 rounded-full bg-secondary-dark px-2 py-0.5 text-[11px] font-bold text-white">Pre-order</span>
               )}</td><td>{i.quantity}</td>
             <td>{formatNpr(i.unitPricePaisa)}</td>
@@ -133,14 +140,21 @@ export function Invoice({ order, real = false }: { order: OrderLike; real?: bool
       <dl className="mt-4 space-y-1.5 text-sm">
         <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatNpr(order.subtotalPaisa)}</dd></div>
         {order.discountPaisa > 0 && <div className="flex justify-between"><dt>Coupon {order.couponCode}</dt><dd>−{formatNpr(order.discountPaisa)}</dd></div>}
-        <div className="flex justify-between"><dt>Delivery</dt><dd>{order.deliveryPaisa === null ? "To be confirmed" : formatNpr(order.deliveryPaisa)}</dd></div>
+        <div className="flex justify-between"><dt>Delivery</dt><dd>{deliveryChargeLabel(order)}</dd></div>
         <div className="flex justify-between font-extrabold text-base border-t border-charcoal/15 pt-2">
-          <dt>{real ? "Total (COD, before delivery)" : "Total (COD, demo)"}</dt><dd>{formatNpr(order.totalPaisa)}</dd></div>
+          <dt>{totalLabel}</dt><dd>{formatNpr(order.totalPaisa)}</dd></div>
       </dl>
-      <button type="button" onClick={() => window.print()}
-        className="print:hidden mt-5 rounded-full border border-charcoal/25 font-semibold px-5 py-2.5 text-sm hover:border-primary-dark hover:text-primary-dark">
-        {real ? "Print invoice" : "Print demo invoice"}
-      </button>
+      {real && printHref ? (
+        <Link href={printHref} target="_blank" rel="noopener"
+          className="print:hidden mt-5 inline-flex items-center gap-2 rounded-full border border-charcoal/25 font-semibold px-5 py-2.5 text-sm hover:border-primary-dark hover:text-primary-dark">
+          <PrinterIcon className="h-4 w-4" /> Print bill
+        </Link>
+      ) : (
+        <button type="button" onClick={() => window.print()}
+          className="print:hidden mt-5 rounded-full border border-charcoal/25 font-semibold px-5 py-2.5 text-sm hover:border-primary-dark hover:text-primary-dark">
+          {real ? "Print invoice" : "Print demo invoice"}
+        </button>
+      )}
     </Card>
   );
 }

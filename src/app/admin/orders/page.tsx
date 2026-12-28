@@ -5,6 +5,8 @@ import { deliveryChargeLabel, type RealOrder } from "@/lib/orders-shared";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, btnGhost, btnPrimary, Card, DashboardShell, PermissionGate } from "@/components/dashboard";
 import { Invoice, OrderRow, OrderTimeline, statusTone } from "@/components/order-ui";
+import { PrinterIcon } from "@/components/bill";
+import Link from "next/link";
 import { inputClass } from "@/components/ui";
 import { formatNpr } from "@/lib/money";
 import { formatOrderAge } from "@/lib/orders-query";
@@ -242,20 +244,30 @@ function RealAdminOrdersPage() {
           {orders === null ? <PanelSkeleton />
             : visible.length === 0 ? <p className="text-charcoal/65 py-6 text-center">No orders match. Try a wider period.</p> : (
             <div className="space-y-3">{visible.map((o) => (
-              <button key={o.id} type="button"
-                onClick={() => { setSelectedId(o.id); setSelectedDetail(o); }}
-                className={`block w-full text-left rounded-2xl focus-visible:outline-2 focus-visible:outline-primary-dark ${selected?.id === o.id ? "ring-2 ring-primary-dark" : ""}`}
-                aria-pressed={selected?.id === o.id}>
-                <OrderRow order={o} href="/admin/orders" />
-                <span className="mt-1 flex flex-wrap gap-2">
-                  <Badge tone={o.status === "pending" ? "amber" : "neutral"}>
-                    {formatOrderAge(o.createdAt)} · {new Date(o.createdAt).toLocaleString("en-GB")}
-                  </Badge>
-                  {o.items.some((i) => i.stockUnknown) && (
-                    <Badge tone="amber">Stock unknown at order</Badge>
-                  )}
-                </span>
-              </button>))}</div>
+              <div key={o.id} className={`rounded-2xl ${selected?.id === o.id ? "ring-2 ring-primary-dark" : ""}`}>
+                <div className="flex items-start gap-2">
+                  <button type="button"
+                    onClick={() => { setSelectedId(o.id); setSelectedDetail(o); }}
+                    className="block w-full text-left rounded-2xl focus-visible:outline-2 focus-visible:outline-primary-dark"
+                    aria-pressed={selected?.id === o.id}>
+                    <OrderRow order={o} href="/admin/orders" />
+                    <span className="mt-1 flex flex-wrap gap-2">
+                      <Badge tone={o.status === "pending" ? "amber" : "neutral"}>
+                        {formatOrderAge(o.createdAt)} · {new Date(o.createdAt).toLocaleString("en-GB")}
+                      </Badge>
+                      {o.items.some((i) => i.stockUnknown) && (
+                        <Badge tone="amber">Stock unknown at order</Badge>
+                      )}
+                    </span>
+                  </button>
+                  <Link href={`/admin/orders/${encodeURIComponent(o.id)}/print`}
+                    target="_blank" rel="noopener" title={`Print bill for ${o.id}`}
+                    aria-label={`Print bill for order ${o.id}`}
+                    className="no-print mt-1 shrink-0 rounded-full border border-charcoal/20 p-2 text-charcoal/70 hover:border-primary-dark hover:text-primary-dark">
+                    <PrinterIcon />
+                  </Link>
+                </div>
+              </div>))}</div>
           )}
           {total > pageSize && (
             <div className="mt-4 flex items-center justify-between gap-3">
@@ -276,6 +288,16 @@ function RealAdminOrdersPage() {
                 <Badge tone={statusTone(selected.paymentStatus)}>{(selected.paymentMethod ?? "cod").toUpperCase()} {selected.paymentStatus}</Badge>
                 <Badge>{formatNpr(selected.totalPaisa)} total</Badge>
                 <Badge>{formatOrderAge(selected.createdAt)}</Badge>
+              </div>
+              <div className="mb-4 flex flex-wrap gap-2 no-print">
+                <Link href={`/admin/orders/${encodeURIComponent(selected.id)}/print`}
+                  target="_blank" rel="noopener" className={btnGhost}>
+                  <PrinterIcon className="mr-1.5 inline h-4 w-4" /> Print bill (A4)
+                </Link>
+                <Link href={`/admin/orders/${encodeURIComponent(selected.id)}/print?format=thermal`}
+                  target="_blank" rel="noopener" className={btnGhost}>
+                  <PrinterIcon className="mr-1.5 inline h-4 w-4" /> Rider slip (80mm)
+                </Link>
               </div>
               <dl className="grid gap-2 text-sm sm:grid-cols-2">
                 <div><dt className="text-charcoal/55">Customer</dt><dd className="font-semibold">{selected.customerName} · {selected.phone}</dd></div>
@@ -315,7 +337,7 @@ function RealAdminOrdersPage() {
               )}
               <div className="mt-6"><h3 className="font-extrabold mb-3">Timeline</h3><OrderTimeline order={selected} /></div>
             </Card>
-            <Invoice order={selected} real />
+            <Invoice order={selected} real printHref={`/admin/orders/${encodeURIComponent(selected.id)}/print`} />
           </div>
         ) : <Card><p className="text-charcoal/65">Select an order.</p></Card>}
       </div>
