@@ -183,20 +183,36 @@ describe("visible motion pass", () => {
   });
 });
 
-describe("reveal no-replay on remount", () => {
-  it("mounted-in-view renders final state, VIEWPORT unchanged, no storage/id", () => {
+describe("reveal: first visit enters, return rests, never replays", () => {
+  it("session route memory + mount modes, VIEWPORT unchanged, no storage/id", () => {
     const src = readFileSync("src/components/scroll-reveal.tsx", "utf8");
-    expect(src).toContain("useMountedInView");
+    // Module-scope session memory keyed by pathname only; reload forgets.
+    expect(src).toContain("const seenRoutes = new Set<string>()");
+    expect(src).toContain("function claimRoutePass(pathname: string)");
+    expect(src).toContain("queueMicrotask");
+    expect(src).toContain("window.location.pathname");
+    expect(src).not.toContain("usePathname");
+    // Three mount modes decided before paint.
+    expect(src).toContain('type MountMode = "rest" | "enter" | "scroll"');
+    expect(src).toContain("useMountMode");
     expect(src).toContain("useLayoutEffect");
     expect(src).toContain("window.innerHeight * 1.15");
-    expect(src).toContain("animate={alreadyInView ? REVEALED : undefined}");
-    expect(src).toContain('animate={alreadyInView ? "show" : undefined}');
+    expect(src).toContain('claimRoutePass(window.location.pathname) ? "enter" : "rest"');
+    // enter + rest both target REVEALED on mount; only rest is zero-duration.
+    expect(src).toContain('animate={mode === "scroll" ? undefined : REVEALED}');
+    expect(src).toContain('animate={mode === "scroll" ? undefined : "show"}');
+    expect(src).toContain('transition={mode === "rest"');
     expect(src).toContain("duration: 0, delay: 0");
-    expect(src).toContain("AlreadySeen");
+    expect(src).toContain('<AlreadySeen.Provider value={mode === "rest"}>');
+    expect(src).toContain('staggerChildren: mode === "rest" ? 0 : MOTION.staggerStepS');
+    expect(src).toContain("duration: alreadySeen ? 0 : MOTION.revealDurationS");
+    // Invariants: no storage, no per-call-site id, no exit, VIEWPORT exact.
     expect(src).not.toContain("localStorage");
     expect(src).not.toContain("sessionStorage");
     expect(src).not.toContain("revealId");
     expect(src).not.toContain("once: false");
+    expect(src).not.toContain("AnimatePresence");
+    expect(src).not.toContain("opacity: 0");
     expect(VIEWPORT).toEqual({ once: true, amount: 0.05, margin: "0px 0px 15% 0px" });
   });
 });

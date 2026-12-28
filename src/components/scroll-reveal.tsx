@@ -7,26 +7,68 @@ import { EASE, MOTION, VIEWPORT } from "@/lib/motion";
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
- * True when this element is already on screen at mount, which means the customer
- * is looking at it and an entrance would be a replay, not an arrival (filter/sort
- * remount, back navigation, StrictMode double-mount). Checked before paint, so
- * there is no frame at the start opacity. No storage, no id, no call-site prop.
+ * Routes whose first visit in this session has already played its entrance.
+ * Module scope, so a hard reload starts a new JavaScript context with an empty
+ * set and a client-side navigation keeps it. Nothing is written to storage: a
+ * new tab, a new browser session or a reload counts as a first visit again.
  */
-function useMountedInView(): [RefObject<HTMLDivElement | null>, boolean] {
+const seenRoutes = new Set<string>();
+
+/**
+ * The route whose mount pass is open right now, and whether that pass is the
+ * route's first visit this session. Every reveal on one route shares a single
+ * pass, and the pass closes at the end of the task that opened it. That makes
+ * React StrictMode's dev-only double mount count as one visit, while a later
+ * remount on the same route (filter, sort, back navigation) opens a new pass
+ * and renders at rest.
+ */
+let passPath: string | null = null;
+let passIsFirstVisit = false;
+
+function claimRoutePass(pathname: string): boolean {
+  if (passPath !== pathname) {
+    passPath = pathname;
+    passIsFirstVisit = !seenRoutes.has(pathname);
+    seenRoutes.add(pathname);
+    queueMicrotask(() => {
+      if (passPath === pathname) passPath = null;
+    });
+  }
+  return passIsFirstVisit;
+}
+
+/**
+ * How this element behaves on mount:
+ * "rest"   on screen, and this route was already visited: render the final
+ *          state, so a remount is not a replay.
+ * "enter"  on screen on the route's first visit: animate the entrance on mount,
+ *          no scrolling needed. This is the case that was missing.
+ * "scroll" off screen: wait for the viewport trigger, the normal scroll reveal.
+ * Decided before paint, so there is no frame at the wrong state. No storage,
+ * no id, no call-site prop.
+ */
+type MountMode = "rest" | "enter" | "scroll";
+
+function useMountMode(): [RefObject<HTMLDivElement | null>, MountMode] {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [inView, setInView] = useState(false);
+  const [mode, setMode] = useState<MountMode>("scroll");
   useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
     // Same bottom-margin idea as VIEWPORT: count it as "on screen" slightly
     // before it is fully visible, so a remount just below the fold is quiet too.
-    setInView(r.top < window.innerHeight * 1.15 && r.bottom > 0);
+    const onScreen = r.top < window.innerHeight * 1.15 && r.bottom > 0;
+    if (!onScreen) {
+      setMode("scroll");
+      return;
+    }
+    setMode(claimRoutePass(window.location.pathname) ? "enter" : "rest");
   }, []);
-  return [ref, inView];
+  return [ref, mode];
 }
 
-/** Parent stagger mounted already on screen: items land instantly, no replay. */
+/** This route was already visited: stagger items land instantly, no replay. */
 const AlreadySeen = createContext(false);
 
 /**
@@ -34,9 +76,11 @@ const AlreadySeen = createContext(false);
  * an exit animation is what blanked on-screen sections. `once: true`
  * in VIEWPORT makes this hold on the way back up. Motion adds to
  * content, never gates it; reduced motion renders children unwrapped.
- * When mounted already in view, `animate` + zero duration renders the
- * final state before paint (`initial` alone is only read on mount, and
- * remounting would reset interactive children).
+ * On a return visit, `animate` + zero duration renders the final state
+ * before paint (`initial` alone is only read on mount, and remounting
+ * would reset interactive children). On a first visit the same `animate`
+ * target plays the entrance from `initial` on mount, first screen included,
+ * without depending on the viewport trigger.
  */
 const REVEALED = { opacity: 1, y: 0 } as const;
 
@@ -44,14 +88,14 @@ export function ScrollReveal({ children, index = 0, className = "", distance = M
   children: ReactNode; index?: number; className?: string; distance?: number;
 }) {
   const reduced = useReducedMotion();
-  const [ref, alreadyInView] = useMountedInView();
+  const [ref, mode] = useMountMode();
   if (reduced) return <div className={className}>{children}</div>;
   return (
     <motion.div ref={ref} data-motion="" className={className}
       initial={{ opacity: MOTION.revealFromOpacity, y: distance }}
-      animate={alreadyInView ? REVEALED : undefined}
+      animate={mode === "scroll" ? undefined : REVEALED}
       whileInView={REVEALED} viewport={VIEWPORT}
-      transition={alreadyInView
+      transition={mode === "rest"
         ? { duration: 0, delay: 0 }
         : { duration: MOTION.revealDurationS, ease: EASE.out,
             delay: Math.min(index * MOTION.staggerStepS, MOTION.staggerMaxDelayS) }}>
@@ -61,16 +105,16 @@ export function ScrollReveal({ children, index = 0, className = "", distance = M
 }
 export function ScrollStagger({ children, className = "" }: { children: ReactNode; className?: string }) {
   const reduced = useReducedMotion();
-  const [ref, alreadyInView] = useMountedInView();
+  const [ref, mode] = useMountMode();
   if (reduced) return <div className={className}>{children}</div>;
   return (
-    <AlreadySeen.Provider value={alreadyInView}>
+    <AlreadySeen.Provider value={mode === "rest"}>
       <motion.div ref={ref} data-motion="" className={className}
         initial="hidden"
-        animate={alreadyInView ? "show" : undefined}
+        animate={mode === "scroll" ? undefined : "show"}
         whileInView="show"
         viewport={VIEWPORT}
-        variants={{ hidden: {}, show: { transition: { staggerChildren: alreadyInView ? 0 : MOTION.staggerStepS } } }}>
+        variants={{ hidden: {}, show: { transition: { staggerChildren: mode === "rest" ? 0 : MOTION.staggerStepS } } }}>
         {children}
       </motion.div>
     </AlreadySeen.Provider>

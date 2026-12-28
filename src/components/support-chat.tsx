@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useReducedMotion } from "motion/react";
 import { FadeImage } from "@/components/motion/fade-image";
+import { useDraggableFab } from "@/components/use-draggable-fab";
 import { SITE } from "@/lib/site";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -9,6 +11,11 @@ type Msg = { role: "user" | "assistant"; content: string };
 /** Routes where a chat bubble would cover something a customer needs. */
 const HIDDEN_ON = ["/admin", "/staff", "/finance", "/support", "/inventory",
   "/delivery-dashboard", "/checkout", "/cart", "/login", "/register"];
+
+/** Clearance kept below the dragged button: the bottom nav (min-h-14), and
+ *  the nav plus the sticky add-to-cart bar on product pages. */
+const NAV_ONLY = 56;
+const NAV_AND_BAR = 132;
 
 const OPENERS = [
   "How much is the 250g jar?",
@@ -28,6 +35,8 @@ export function SupportChat() {
   const pathname = usePathname();
   // On a product page the sticky add-to-cart bar owns the bottom-right corner.
   const onProductPage = pathname.startsWith("/products/");
+  const reducedMotion = useReducedMotion();
+  const fab = useDraggableFab(onProductPage ? NAV_AND_BAR : NAV_ONLY);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
@@ -67,14 +76,37 @@ export function SupportChat() {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} aria-label="Ask us — open support chat" title="Ask us"
-        className={`fixed right-4 z-[45] h-16 w-16 overflow-hidden rounded-full bg-white shadow-lg ring-2 ring-brand-yellow transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark ${
-          onProductPage
+      <button
+        type="button"
+        ref={fab.ref}
+        {...fab.handlers}
+        onDragStart={(e) => e.preventDefault()}
+        onClick={() => {
+          // A drag must never open the chat; only a real tap does.
+          if (fab.wasDragged()) return;
+          setOpen(true);
+        }}
+        aria-label="Ask us — open support chat. Drag to move it."
+        title="Ask us"
+        style={{
+          touchAction: "none",
+          userSelect: "none",
+          WebkitUserSelect: "none",
+          ...(fab.pos
+            ? { left: 0, top: 0, right: "auto", bottom: "auto",
+                transform: `translate3d(${fab.pos.x}px, ${fab.pos.y}px, 0)` }
+            : null),
+          transition: fab.snapping && !reducedMotion
+            ? "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)"
+            : "none",
+        }}
+        className={`fixed right-4 z-[45] h-16 w-16 overflow-hidden rounded-full bg-white shadow-lg ring-2 ring-brand-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark ${
+          fab.pos ? "" : onProductPage
             ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] lg:bottom-6"
             : "bottom-20 sm:bottom-6"
         }`}>
-        <FadeImage priority src="/images/pickloo/support-avatar.webp" alt="" width={64} height={64}
-          className="h-full w-full object-cover" />
+        <FadeImage priority draggable={false} src="/images/pickloo/support-avatar.webp" alt="" width={64} height={64}
+          className="pointer-events-none h-full w-full object-cover" />
       </button>
     );
   }
@@ -93,8 +125,14 @@ export function SupportChat() {
             <p className="text-xs text-charcoal/60">Usually replies in seconds</p>
           </div>
         </div>
-        <button type="button" onClick={() => setOpen(false)} aria-label="Close support chat"
-          className="min-h-11 min-w-11 rounded-full border border-charcoal/20 text-lg">×</button>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={fab.reset}
+            className="rounded-full px-2 py-1 text-xs font-semibold text-charcoal/60 hover:text-primary-dark">
+            Reset position
+          </button>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close support chat"
+            className="min-h-11 min-w-11 rounded-full border border-charcoal/20 text-lg">×</button>
+        </div>
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* JS cannot read env() directly; the draggable support button reads this. */
+:root { --safe-bottom: env(safe-area-inset-bottom, 0px); }
+
 /*
  * PICKLOO design system — Phase 1 (2026-12-27).
  * Owner palette: Primary Red #ED3D22, Secondary Green #299A4A,
