@@ -27,6 +27,10 @@ export interface Product {
   stock?: number | null;
   /** Per-variant low-stock threshold (DB, default 10). */
   lowStockThreshold?: number;
+  /** Owner-enabled: out-of-stock jars can be pre-ordered (COD only). */
+  allowPreorder?: boolean;
+  /** Owner-set expected dispatch date (YYYY-MM-DD) for pre-orders. */
+  preorderDispatchDate?: string | null;
   sku?: string;
   /** Food info — render ONLY filled fields; never invent values. */
   food?: ProductFoodInfo;

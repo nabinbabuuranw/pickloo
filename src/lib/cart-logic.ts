@@ -3,6 +3,13 @@ import { getProductById } from "./products";
 export interface CartItem {
   productId: string;
   quantity: number;
+  /**
+   * Pre-order snapshot at add time (display/tagging only — the
+   * server re-decides pre-order status from the locked product row
+   * at checkout, so a stale flag can never create a fake pre-order).
+   */
+  preorder?: boolean;
+  preorderDispatchDate?: string | null;
 }
 
 export const MAX_QUANTITY_PER_ITEM = 99;
@@ -23,17 +30,32 @@ export function clampQuantity(
 export function addItem(
   items: CartItem[], productId: string, quantity = 1,
   maxQuantity: number = MAX_QUANTITY_PER_ITEM,
+  snapshot?: { preorder?: boolean; preorderDispatchDate?: string | null },
 ): CartItem[] {
   if (maxQuantity <= 0) return items;
   const existing = items.find((i) => i.productId === productId);
   if (existing) {
     return items.map((i) =>
       i.productId === productId
-        ? { ...i, quantity: clampQuantity(i.quantity + quantity, maxQuantity) }
+        ? {
+            ...i,
+            quantity: clampQuantity(i.quantity + quantity, maxQuantity),
+            ...(snapshot
+              ? { preorder: Boolean(snapshot.preorder),
+                  preorderDispatchDate: snapshot.preorderDispatchDate ?? null }
+              : {}),
+          }
         : i,
     );
   }
-  return [...items, { productId, quantity: clampQuantity(quantity, maxQuantity) }];
+  return [...items, {
+    productId,
+    quantity: clampQuantity(quantity, maxQuantity),
+    ...(snapshot
+      ? { preorder: Boolean(snapshot.preorder),
+          preorderDispatchDate: snapshot.preorderDispatchDate ?? null }
+      : {}),
+  }];
 }
 
 export function setItemQuantity(
@@ -59,6 +81,8 @@ export interface CartLine {
   unitPricePaisa: number;
   quantity: number;
   lineTotalPaisa: number;
+  isPreorder: boolean;
+  preorderDispatchDate: string | null;
 }
 
 export function cartLines(items: CartItem[]): CartLine[] {
@@ -73,6 +97,8 @@ export function cartLines(items: CartItem[]): CartLine[] {
       unitPricePaisa: product.pricePaisa,
       quantity: item.quantity,
       lineTotalPaisa: product.pricePaisa * item.quantity,
+      isPreorder: Boolean(item.preorder),
+      preorderDispatchDate: item.preorderDispatchDate ?? null,
     });
   }
   return lines;

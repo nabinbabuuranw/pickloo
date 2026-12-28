@@ -9,6 +9,7 @@ import { MOTION, motionTransition } from "@/lib/motion";
 import { LAYERS } from "@/lib/layers";
 import { getProductById } from "@/lib/products";
 import { maxQuantityForStock } from "@/lib/stock";
+import { cartPreorderSummary, formatPreorderDate, PREORDER_MAX_QUANTITY } from "@/lib/preorder";
 import { useStore } from "./store-provider";
 import { CartIcon } from "./cart-icon";
 
@@ -108,7 +109,9 @@ export function CartDrawer() {
                   {lines.map((line) => {
                     const product = getProductById(line.productId);
                     const stock = stockById[line.productId];
-                    const max = maxQuantityForStock(stock);
+                    const max = line.isPreorder
+                      ? PREORDER_MAX_QUANTITY
+                      : maxQuantityForStock(stock);
                     const over = line.quantity > max;
                     return (
                       <li key={line.productId} className="flex gap-3 py-4">
@@ -118,7 +121,18 @@ export function CartDrawer() {
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-charcoal">{line.name}</p>
+                          <p className="truncate text-sm font-bold text-charcoal">{line.name}
+                            {line.isPreorder && (
+                              <span className="ml-2 rounded-full bg-secondary-dark px-2 py-0.5 text-[11px] font-bold text-white">Pre-order</span>
+                            )}
+                          </p>
+                          {line.isPreorder && (
+                            <p className="text-xs font-semibold text-secondary-dark">
+                              {formatPreorderDate(line.preorderDispatchDate)
+                                ? `Dispatch by ${formatPreorderDate(line.preorderDispatchDate)} · `
+                                : ""}Cash on Delivery only
+                            </p>
+                          )}
                           <p className="text-xs text-charcoal/60">
                             {line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each
                           </p>
@@ -155,6 +169,11 @@ export function CartDrawer() {
                   })}
                 </ul>
                 <div className="shrink-0 border-t border-line p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+                  {cartPreorderSummary(lines).copy && (
+                    <p role="status" className="mb-3 rounded-xl bg-secondary-soft p-3 text-xs font-semibold text-secondary-dark">
+                      {cartPreorderSummary(lines).copy}
+                    </p>
+                  )}
                   <dl className="space-y-1.5 text-sm">
                     <div className="flex justify-between">
                       <dt className="text-charcoal/65">Items</dt>
@@ -170,7 +189,7 @@ export function CartDrawer() {
                     </div>
                   </dl>
                   <Link href="/checkout" onClick={closeCartDrawer}
-                    className="mt-4 flex h-12 items-center justify-center rounded-full bg-primary-dark text-sm font-semibold text-white hover:bg-primary-darker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark">
+                    className="press mt-4 flex h-12 items-center justify-center rounded-full bg-primary-dark text-sm font-semibold text-white hover:bg-primary-darker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark">
                     Proceed to Checkout
                   </Link>
                   <Link href="/cart" onClick={closeCartDrawer}

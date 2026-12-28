@@ -6,6 +6,9 @@ import {
   shouldAlertLowStock, shouldRestoreStock, stockStatus,
   type StockMovementKind,
 } from "@/lib/stock";
+import {
+  normaliseDispatchDate, planPreorderAllocation, PREORDER_MAX_QUANTITY,
+} from "@/lib/preorder";
 
 /**
  * Ledger-first stock changes (Prompt 6). This module is the ONLY place
@@ -56,13 +59,16 @@ export interface StockChangeResult {
 interface ProductRow {
   slug: string; name: string; weight_grams: number;
   stock: number | null; low_stock_threshold: number; is_active: boolean;
+  allow_preorder?: boolean;
+  preorder_dispatch_date?: string | Date | null;
 }
 
 async function lockProduct(
   client: PoolClient, slug: string,
 ): Promise<ProductRow> {
   const { rows } = await client.query(
-    `SELECT slug, name, weight_grams, stock, low_stock_threshold, is_active
+    `SELECT slug, name, weight_grams, stock, low_stock_threshold, is_active,
+            allow_preorder, preorder_dispatch_date
        FROM products WHERE slug = $1 FOR UPDATE`, [slug]);
   if (!rows[0]) throw new Error("Product not found");
   return rows[0] as ProductRow;
@@ -143,16 +149,36 @@ export async function setStockLevel(
  * Sale deduction at order creation. Counted stock is validated and
  * deducted with a 'sale' movement; unknown stock proceeds undeducted
  * and is flagged so the order item can be marked stock_unknown.
+ *
+ * Pre-order exception (server decides from the locked row, never the
+ * client flag): counted stock 0 + owner-enabled allow_preorder means
+ * the line is a pre-order — NO stock is touched, no movement is
+ * written; allocation happens exactly once later via
+ * allocatePreorderItem(). Cap 10 jars per pre-order line.
  */
 export async function recordSaleDeduction(
   client: PoolClient,
   input: { slug: string; quantity: number; orderId: string; actor?: string },
 ): Promise<{
   deducted: boolean; unknown: boolean; alert: LowStockAlert | null;
+  isPreorder: boolean; preorderDispatchDate: string | null;
 }> {
   const product = await lockProduct(client, input.slug);
   if (!product.is_active)
     throw new Error(`Product unavailable: ${product.name}`);
+  if (product.stock !== null && product.stock <= 0 && product.allow_preorder) {
+    if (input.quantity > PREORDER_MAX_QUANTITY)
+      throw new StockLimitError([{
+        productId: product.slug, name: product.name,
+        requested: input.quantity, available: 0,
+        cap: PREORDER_MAX_QUANTITY,
+        message: `Only ${PREORDER_MAX_QUANTITY} × ${product.name} per pre-order. Please reduce the quantity or call us for a larger order.`,
+      }]);
+    return {
+      deducted: false, unknown: false, alert: null, isPreorder: true,
+      preorderDispatchDate: normaliseDispatchDate(product.preorder_dispatch_date),
+    };
+  }
   const plan = planSaleDeduction(product.stock, input.quantity, product.name);
   if (!plan.ok)
     throw new StockLimitError([{
@@ -160,13 +186,119 @@ export async function recordSaleDeduction(
       requested: input.quantity, available: product.stock,
       cap: product.stock ?? 10, message: plan.error,
     }]);
-  if (!plan.deducted) return { deducted: false, unknown: true, alert: null };
+  if (!plan.deducted)
+    return { deducted: false, unknown: true, alert: null, isPreorder: false, preorderDispatchDate: null };
   const result = await writeMovement(client, product, {
     delta: -input.quantity, after: plan.after, kind: "sale",
     reason: `Order ${input.orderId}`, orderId: input.orderId,
     actor: input.actor ?? "order",
   });
-  return { deducted: true, unknown: false, alert: result.alert };
+  return {
+    deducted: true, unknown: false, alert: result.alert,
+    isPreorder: false, preorderDispatchDate: null,
+  };
+}
+
+/**
+ * Allocate arrived stock to one pre-order line, exactly once: the
+ * order-item row is locked, an already-allocated line is a no-op,
+ * and the deduction is a ledger 'sale' movement in the caller's
+ * transaction. Sets stock_deducted so a later cancellation restores
+ * through the existing exactly-once restore path.
+ */
+export async function allocatePreorderItem(
+  client: PoolClient,
+  input: { itemId: number; actor: string },
+): Promise<{
+  allocated: boolean; alreadyAllocated: boolean;
+  orderId: string; slug: string; quantity: number;
+  stockAfter: number | null; alert: LowStockAlert | null;
+}> {
+  const { rows } = await client.query(
+    `SELECT oi.id, oi.order_id, oi.product_slug, oi.product_name,
+            oi.quantity, oi.is_preorder, oi.preorder_allocated,
+            o.status AS order_status
+       FROM order_items oi
+       JOIN orders o ON o.id = oi.order_id
+      WHERE oi.id = $1 FOR UPDATE OF oi`, [input.itemId]);
+  if (!rows[0]) throw new Error("Pre-order line not found");
+  const item = rows[0];
+  const product = await lockProduct(client, item.product_slug);
+  const plan = planPreorderAllocation({
+    isPreorder: Boolean(item.is_preorder),
+    allocated: Boolean(item.preorder_allocated),
+    orderStatus: item.order_status,
+    stock: product.stock,
+    quantity: item.quantity,
+    productName: product.name,
+  });
+  if (!plan.ok) throw new Error(plan.error);
+  if (plan.alreadyAllocated)
+    return {
+      allocated: false, alreadyAllocated: true,
+      orderId: item.order_id, slug: item.product_slug,
+      quantity: item.quantity, stockAfter: product.stock, alert: null,
+    };
+  const result = await writeMovement(client, product, {
+    delta: -item.quantity, after: plan.after, kind: "sale",
+    reason: `Pre-order allocation — order ${item.order_id}`,
+    orderId: item.order_id, actor: input.actor,
+  });
+  await client.query(
+    `UPDATE order_items
+        SET preorder_allocated = true, preorder_allocated_at = now(),
+            stock_deducted = true
+      WHERE id = $1`, [input.itemId]);
+  return {
+    allocated: true, alreadyAllocated: false,
+    orderId: item.order_id, slug: item.product_slug,
+    quantity: item.quantity, stockAfter: plan.after, alert: result.alert,
+  };
+}
+
+export interface PreorderLine {
+  itemId: number; orderId: string; orderStatus: string;
+  customerName: string; phone: string;
+  slug: string; name: string; weightGrams: number; quantity: number;
+  dispatchDate: string | null; allocated: boolean;
+  allocatedAt: string | null; productStock: number | null;
+  createdAt: string;
+}
+
+/** Admin pre-order queue: pending first, earliest dispatch first. */
+export async function listPreorders(): Promise<PreorderLine[]> {
+  const rows = await query(
+    `SELECT oi.id AS item_id, oi.order_id, o.status AS order_status,
+            o.customer_name, o.phone, oi.product_slug, oi.product_name,
+            oi.weight_grams, oi.quantity, oi.preorder_dispatch_date,
+            oi.preorder_allocated, oi.preorder_allocated_at,
+            p.stock AS product_stock, o.created_at
+       FROM order_items oi
+       JOIN orders o ON o.id = oi.order_id
+       LEFT JOIN products p ON p.slug = oi.product_slug
+      WHERE oi.is_preorder
+      ORDER BY oi.preorder_allocated ASC,
+               oi.preorder_dispatch_date ASC NULLS LAST,
+               o.created_at ASC, oi.id ASC
+      LIMIT 500`);
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  return rows.map((r: any) => ({
+    itemId: Number(r.item_id),
+    orderId: r.order_id,
+    orderStatus: r.order_status,
+    customerName: r.customer_name,
+    phone: r.phone,
+    slug: r.product_slug,
+    name: r.product_name,
+    weightGrams: r.weight_grams,
+    quantity: r.quantity,
+    dispatchDate: normaliseDispatchDate(r.preorder_dispatch_date),
+    allocated: Boolean(r.preorder_allocated),
+    allocatedAt: r.preorder_allocated_at
+      ? new Date(r.preorder_allocated_at).toISOString() : null,
+    productStock: r.product_stock ?? null,
+    createdAt: new Date(r.created_at).toISOString(),
+  }));
 }
 
 /**

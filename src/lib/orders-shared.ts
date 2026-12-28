@@ -12,6 +12,10 @@ export interface RealOrderItem {
   stockUnknown?: boolean;
   stockDeducted?: boolean;
   stockRestored?: boolean;
+  /** Server-decided pre-order line (stock allocated later, COD only). */
+  isPreorder?: boolean;
+  preorderDispatchDate?: string | null;
+  preorderAllocated?: boolean;
 }
 
 export interface RealOrder {
@@ -29,6 +33,8 @@ export interface RealOrder {
   address: string;
   instructions: string;
   items: RealOrderItem[];
+  /** True when any line is a pre-order. */
+  hasPreorder?: boolean;
   subtotalPaisa: number;
   discountPaisa: number;
   couponCode: string;

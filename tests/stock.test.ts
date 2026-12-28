@@ -275,8 +275,11 @@ describe("ledger-first structure (no stock write without a movement)", () => {
       expect(read(file)).toContain("storefrontStockLabel");
     expect(read("src/lib/server/catalogue.ts"))
       .toContain("lowStockThreshold");
+    // Caps now flow through purchaseState (stock/low/out-preorder/
+    // out/unknown), which wraps maxQuantityForStock.
     expect(read("src/components/store-provider.tsx"))
-      .toContain("maxQuantityForStock(stockById[productId])");
+      .toContain("purchaseState({");
+    expect(read("src/lib/preorder.ts")).toContain("maxQuantityForStock(stock)");
   });
 });
 

@@ -11,6 +11,9 @@ import type { RealOrder } from "@/lib/orders-shared";
 import { notify, notifyCustomerOrderConfirmation, notifyOwnerNewOrder } from "./notifications";
 import { deliveryStatusForOrder } from "@/lib/roles";
 import { minOrderError } from "@/lib/delivery";
+import {
+  formatPreorderDate, normaliseDispatchDate, preorderCodError, purchaseState,
+} from "@/lib/preorder";
 import { buildOrdersWhere, type OrdersQuery } from "@/lib/orders-query";
 import { listDeliveryAreas } from "./delivery-areas";
 import { SITE } from "@/lib/site";
@@ -45,7 +48,11 @@ function rowToOrder(row: any, items: any[], history: any[]): RealOrder {
       stockUnknown: Boolean(i.stock_unknown),
       stockDeducted: Boolean(i.stock_deducted),
       stockRestored: Boolean(i.stock_restored),
+      isPreorder: Boolean(i.is_preorder),
+      preorderDispatchDate: normaliseDispatchDate(i.preorder_dispatch_date),
+      preorderAllocated: Boolean(i.preorder_allocated),
     })),
+    hasPreorder: items.some((i) => Boolean(i.is_preorder)),
     subtotalPaisa: row.subtotal_paisa,
     discountPaisa: row.discount_paisa,
     couponCode: row.coupon_code,
@@ -108,21 +115,39 @@ export async function createOrder(
       if (order) return order;
     }
   }
-  const { products } = await getCatalogue();
+  const { products } = await getCatalogue({ bypassCache: true });
   // Hard stock cap pre-check (all lines at once for checkout marking);
   // the locked deduction inside the transaction remains authoritative.
-  const { planSaleDeduction } = await import("@/lib/stock");
-  const limitLines = requested.flatMap((item) => {
+  // Out-of-stock + owner-enabled pre-order lines are purchasable
+  // (cap 10, COD only); the client flag never decides this.
+  const purchaseOf = (item: { productId: string }) => {
     const product = products.find((p) => p.slug === item.productId || p.id === item.productId);
-    if (!product) return [];
-    const plan = planSaleDeduction(product.stock ?? null, item.quantity, product.name);
-    return plan.ok ? [] : [{
+    return product ? { product, state: purchaseState({ stock: product.stock ?? null, lowStockThreshold: product.lowStockThreshold, allowPreorder: product.allowPreorder, preorderDispatchDate: product.preorderDispatchDate }) } : null;
+  };
+  const limitLines = requested.flatMap((item) => {
+    const found = purchaseOf(item);
+    if (!found) return [];
+    const { product, state } = found;
+    if (state.purchasable && item.quantity <= state.maxQuantity) return [];
+    return [{
       productId: item.productId, name: product.name,
       requested: item.quantity, available: product.stock ?? null,
-      cap: product.stock ?? 10, message: plan.error,
+      cap: state.maxQuantity,
+      message: state.kind === "out"
+        ? `${product.name} is out of stock.`
+        : state.isPreorder
+          ? `Only ${state.maxQuantity} × ${product.name} per pre-order. Please reduce the quantity or call us for a larger order.`
+          : product.stock === null || product.stock === undefined
+            ? `Only ${state.maxQuantity} × ${product.name} per order while availability is being confirmed. Please reduce the quantity or call us for a larger order.`
+            : `Only ${state.maxQuantity} × ${product.name} left in stock.`,
     }];
   });
   if (limitLines.length) throw new StockLimitError(limitLines);
+  const codError = preorderCodError(
+    requested.some((item) => purchaseOf(item)?.state.isPreorder),
+    paymentMethod,
+  );
+  if (codError) throw new Error(codError);
   const coupons = await getDbCoupons().catch(() => undefined);
   // Per-location delivery (Prompt 15): area rows are the only pricing
   // source; the client sends an area id, never a fee. While no area is
@@ -152,6 +177,7 @@ export async function createOrder(
       await withTransaction(async (client) => {
         const deducted = new Map<string, boolean>();
         const unknownStock = new Map<string, boolean>();
+        const preorderLines = new Map<string, string | null>();
         // Coupon usage limits: lock the coupon row so concurrent checkouts
         // serialize, count real redemptions (incl. legacy orders placed
         // before coupon_usage existed, excluding cancelled/refunded),
@@ -193,8 +219,14 @@ export async function createOrder(
           });
           deducted.set(item.slug, sale.deducted);
           unknownStock.set(item.slug, sale.unknown);
+          if (sale.isPreorder) preorderLines.set(item.slug, sale.preorderDispatchDate);
           if (sale.alert) stockAlerts.push(sale.alert);
         }
+        // Authoritative COD-only gate: the locked rows decided
+        // pre-order status above; an online-payment pre-order rolls
+        // the whole transaction back, never a partial order.
+        const txnCodError = preorderCodError(preorderLines.size > 0, paymentMethod);
+        if (txnCodError) throw new Error(txnCodError);
         await client.query(
           `INSERT INTO orders (id, clerk_user_id, customer_name, phone, email, province,
              district, municipality, ward, city, locality, address, instructions,
@@ -224,15 +256,18 @@ export async function createOrder(
         );
         for (const item of priced.items) {
           await client.query(
-            `INSERT INTO order_items (order_id, product_slug, product_name, weight_grams, quantity, unit_price_paisa, stock_deducted, stock_unknown)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+            `INSERT INTO order_items (order_id, product_slug, product_name, weight_grams, quantity, unit_price_paisa, stock_deducted, stock_unknown, is_preorder, preorder_dispatch_date)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
             [id, item.slug, item.name, item.weightGrams, item.quantity, item.unitPricePaisa,
-             deducted.get(item.slug) ?? false, unknownStock.get(item.slug) ?? false],
+             deducted.get(item.slug) ?? false, unknownStock.get(item.slug) ?? false,
+             preorderLines.has(item.slug), preorderLines.get(item.slug) ?? null],
           );
         }
         await client.query(
           "INSERT INTO order_status_history (order_id, status, note) VALUES ($1,'pending',$2)",
-          [id, paymentMethod === "cod" ? "Order placed — Cash on Delivery" : `Order placed — awaiting ${paymentMethod} payment verification`],
+          [id, preorderLines.size > 0
+            ? "Pre-order placed — Cash on Delivery, dispatch when batch is ready"
+            : paymentMethod === "cod" ? "Order placed — Cash on Delivery" : `Order placed — awaiting ${paymentMethod} payment verification`],
         );
         if (priced.couponCode)
           await client.query(
@@ -257,12 +292,14 @@ export async function createOrder(
             ? `Free (${order.deliveryAreaName || order.deliveryZoneName})`
             : "Confirmed by phone",
         itemsLabel: order.items
-          .map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g`).join(", "),
+          .map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g${i.isPreorder ? ` (PRE-ORDER${formatPreorderDate(i.preorderDispatchDate) ? `, dispatch by ${formatPreorderDate(i.preorderDispatchDate)}` : ""})` : ""}`).join(", "),
+        hasPreorder: order.hasPreorder,
       }).catch(() => undefined);
       await notifyCustomerOrderConfirmation({
         id: order.id, customerName: order.customerName, email: order.email,
         totalPaisa: order.totalPaisa, paymentMethod,
-        itemsLabel: order.items.map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g`).join(", "),
+        itemsLabel: order.items.map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g${i.isPreorder ? " (pre-order)" : ""}`).join(", "),
+        hasPreorder: order.hasPreorder,
       }).catch(() => undefined);
       return order;
     } catch (err: any) {

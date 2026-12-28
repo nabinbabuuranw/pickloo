@@ -11,7 +11,7 @@ describe("prompt11 db pool", () => {
     expect(DB_POOL_CONFIG.max).toBe(3);
     expect(DB_POOL_CONFIG.connectionTimeoutMillis).toBeGreaterThan(0);
     expect(DB_POOL_CONFIG.idleTimeoutMillis).toBeGreaterThan(0);
-    expect(read("src/lib/server/db.ts")).toContain("pool ??= new Pool");
+    expect(read("src/lib/server/db.ts")).toContain("pool = new Pool");
   });
   it("retries transient errors once, never SQL errors", async () => {
     let n = 0;
@@ -30,7 +30,8 @@ describe("prompt11 db pool", () => {
   });
   it("health and shop share the pool path; checkout refuses when DB down", () => {
     expect(read("src/app/api/health/route.ts")).toContain("pingCatalogue");
-    expect(read("src/lib/server/catalogue.ts")).toContain('query("SELECT slug FROM products LIMIT 1")');
+    // Probe uses queryRaw (no schema bootstrap — cold-start flap fix).
+    expect(read("src/lib/server/catalogue.ts")).toContain('queryRaw("SELECT slug FROM products LIMIT 1")');
     const orders = read("src/app/api/orders/route.ts");
     expect(orders).toContain("pingCatalogue()");
     expect(orders).toContain("503");

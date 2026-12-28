@@ -11,7 +11,8 @@ import { isPackshot, type Product, productAlt } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { QuickView } from "./quick-view";
 import { useStore } from "./store-provider";
-import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
+import { storefrontStockLabel } from "@/lib/stock";
+import { purchaseState } from "@/lib/preorder";
 import { useLiveStock } from "./live-refresh";
 
 export function ProductCard({
@@ -32,14 +33,32 @@ export function ProductCard({
   const [added, setAdded] = useState(false);
   const [stockMessage, setStockMessage] = useState("");
   const [quickViewOpen, setQuickViewOpen] = useState(false);
-  const live = useLiveStock(product.slug, { stock: product.stock ?? null, lowStockThreshold: product.lowStockThreshold });
-  const outOfStock = live.stock != null && live.stock <= 0;
-  const stockLabel = storefrontStockLabel(live.stock, live.lowStockThreshold);
-  const maxQuantity = maxQuantityForStock(live.stock);
+  const live = useLiveStock(product.slug, {
+    stock: product.stock ?? null,
+    lowStockThreshold: product.lowStockThreshold,
+    allowPreorder: product.allowPreorder,
+    preorderDispatchDate: product.preorderDispatchDate,
+  });
+  const purchase = purchaseState({
+    stock: live.stock,
+    lowStockThreshold: live.lowStockThreshold,
+    allowPreorder: live.allowPreorder ?? product.allowPreorder,
+    preorderDispatchDate: live.preorderDispatchDate ?? product.preorderDispatchDate,
+  });
+  const outOfStock = purchase.kind === "out";
+  const isPreorder = purchase.isPreorder;
+  const stockLabel = isPreorder
+    ? purchase.badge
+    : storefrontStockLabel(live.stock, live.lowStockThreshold);
+  const maxQuantity = purchase.maxQuantity;
   const wishlisted = isWishlisted(product.id);
 
   function handleAdd() {
-    const result = addToCart(product.id, quantity);
+    const result = addToCart(product.id, quantity, {
+      preorder: isPreorder,
+      preorderDispatchDate: purchase.dispatchDate,
+      maxQuantity,
+    });
     setStockMessage(result.message ?? "");
     if (result.ok) {
       setAdded(true);
@@ -57,7 +76,7 @@ export function ProductCard({
       <div className={`relative ${isPackshot(product.image) ? "bg-white" : "bg-warm-deep"} rounded-2xl overflow-hidden ${layout === "list" ? "w-40 sm:w-56 shrink-0 self-start aspect-[4/3]" : "aspect-[4/3]"}`}>
         <span className="absolute top-3 right-3 z-10 grid h-11 w-11 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-center text-[10px] font-extrabold leading-tight text-white ring-2 ring-secondary">{product.weightGrams}<span className="-mt-1">g</span></span>
         {stockLabel && (
-          <span className={`absolute bottom-3 left-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : stockLabel === "In stock" ? "bg-secondary-soft text-secondary-dark border border-secondary-dark/30" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</span>
+          <span className={`absolute bottom-3 left-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : isPreorder ? "bg-secondary-dark text-white" : stockLabel === "In stock" ? "bg-secondary-soft text-secondary-dark border border-secondary-dark/30" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</span>
         )}
         <button
           type="button"
@@ -142,7 +161,7 @@ export function ProductCard({
           onClick={handleAdd}
           className="flex-1 h-11 rounded-full bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
         >
-          <AddToCartLabel added={added} outOfStock={outOfStock} />
+          <AddToCartLabel added={added} outOfStock={outOfStock} preorder={isPreorder} />
         </button>
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">
@@ -158,13 +177,16 @@ export function ProductCard({
           type="button"
           disabled={outOfStock}
           onClick={() => {
-            const r = addToCart(product.id, quantity, { openDrawer: false });
+            const r = addToCart(product.id, quantity, {
+              openDrawer: false, preorder: isPreorder,
+              preorderDispatchDate: purchase.dispatchDate, maxQuantity,
+            });
             if (!r.ok) { setStockMessage(r.message ?? ""); return; }
             router.push("/checkout");
           }}
           className="h-10 rounded-full border border-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-primary-dark text-sm font-semibold hover:bg-primary-dark hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
         >
-          Buy Now
+          {isPreorder ? "Pre-order Now" : "Buy Now"}
         </button>
       </div>
 

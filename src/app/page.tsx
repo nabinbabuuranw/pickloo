@@ -12,7 +12,8 @@ import { ProductCard } from "@/components/product-card";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { PromoBanner } from "@/components/promo-banner";
 import { Eyebrow, LogoMark, TerraceMotif } from "@/components/brand";
-import { Reveal } from "@/components/reveal";
+import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from "@/components/scroll-reveal";
+import { HeroParallax } from "@/components/hero-parallax";
 import { HeroIntro } from "@/components/motion/hero-intro";
 
 function SectionHeading({
@@ -103,14 +104,14 @@ export default async function HomePage() {
           </div>
           <div className="relative lg:col-span-5 lg:-mt-4">
             <div className="relative mx-auto aspect-[4/3] max-w-lg overflow-hidden rounded-[2rem] bg-label-black lg:rotate-2">
-              <Image
+              <HeroParallax><Image
                 src="/images/pickloo/hero-three-jars.jpg"
                 alt="Three Pickloo chicken pickle jars with maroon cloth covers, twine and wooden spoons"
                 fill
                 priority
                 sizes="(max-width: 1024px) 90vw, 448px"
-                className="object-cover transition-transform duration-300 hover:scale-[1.03]"
-              />
+                className="object-cover"
+              /></HeroParallax>
               <LogoMark className="absolute left-4 top-4 h-14 w-14 ring-2 ring-gold/70" />
               <span className="absolute right-4 top-5 rotate-6 rounded-full bg-maroon px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">Chicken Pickle</span>
             </div>
@@ -180,11 +181,11 @@ export default async function HomePage() {
             <SectionHeading id={`collection-${collection.slug}`}
               eyebrow="Collection" title={collection.name}
               note={collection.description || undefined} href="/shop" />
-            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((product, i) => (
-                <Reveal key={product.id} index={i}><ProductCard product={product} /></Reveal>
+            <ScrollStagger className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {items.map((product) => (
+                <ScrollStaggerItem key={product.id}><ProductCard product={product} /></ScrollStaggerItem>
               ))}
-            </div>
+            </ScrollStagger>
           </section>
         );
       })}
@@ -238,7 +239,7 @@ export default async function HomePage() {
       </section>
 
       {/* Size ritual — the three jars as a journey, not cards */}
-      <Reveal><section className={sectionClass} aria-labelledby="ritual-heading">
+      <ScrollReveal distance={24}><section className={sectionClass} aria-labelledby="ritual-heading">
         <Eyebrow>Choose your jar</Eyebrow>
         <h2 id="ritual-heading" className="mt-2 text-3xl font-bold text-charcoal sm:text-4xl">One flavour. Three rituals.</h2>
         <div className="relative mt-10 grid gap-10 sm:grid-cols-3 sm:gap-6">
@@ -255,10 +256,10 @@ export default async function HomePage() {
             </Link>
           ))}
         </div>
-      </section></Reveal>
+      </section></ScrollReveal>
 
       {/* Pairing — verified serving copy only */}
-      <Reveal><section className="mt-16 bg-secondary-dark text-white sm:mt-24" aria-labelledby="pairing-heading">
+      <ScrollReveal distance={24}><section className="mt-16 bg-secondary-dark text-white sm:mt-24" aria-labelledby="pairing-heading">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
           <div className="lg:col-span-5">
             <Eyebrow light>On the plate</Eyebrow>
@@ -278,7 +279,7 @@ export default async function HomePage() {
             ))}
           </ul>
         </div>
-      </section></Reveal>
+      </section></ScrollReveal>
 
       {/* Best Selling Products — honest label, no invented rankings */}
       <section className={sectionClass} aria-labelledby="best-heading">
@@ -289,18 +290,18 @@ export default async function HomePage() {
           note="The full Pickloo Family range — three jar sizes, one signature flavour."
           href="/best-sellers"
         />
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {PRODUCTS.map((product, i) => (
-            <Reveal key={product.id} index={i}><ProductCard product={product} /></Reveal>
+        <ScrollStagger className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {PRODUCTS.map((product) => (
+            <ScrollStaggerItem key={product.id}><ProductCard product={product} /></ScrollStaggerItem>
           ))}
-        </div>
+        </ScrollStagger>
       </section>
 
       {/* Promotional banner — active demo banner, verified-facts fallback */}
       <PromoBanner />
 
       {/* Editorial story split */}
-      <Reveal><section className={`${sectionClass} relative overflow-hidden rounded-[2rem] bg-charcoal-deep text-white`}>
+      <ScrollReveal distance={24}><section className={`${sectionClass} relative overflow-hidden rounded-[2rem] bg-charcoal-deep text-white`}>
         <TerraceMotif className="pointer-events-none absolute -bottom-4 right-0 w-2/3 text-secondary/40" />
         <div className="relative grid gap-10 p-8 sm:p-12 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -329,7 +330,7 @@ export default async function HomePage() {
           </ul>
           </div>
         </div>
-      </section></Reveal>
+      </section></ScrollReveal>
 
 
       {/* FAQ accordion — verified content */}
@@ -348,7 +349,7 @@ export default async function HomePage() {
                 {faq.question}
                 <span aria-hidden="true" className="text-primary-dark group-open:rotate-45 transition-transform">+</span>
               </summary>
-              <p className="mt-3 text-sm text-charcoal/70 leading-relaxed">{faq.answer}</p>
+              <div className="faq-answer"><div><p className="mt-3 text-sm text-charcoal/70 leading-relaxed">{faq.answer}</p></div></div>
             </details>
           ))}
         </div>

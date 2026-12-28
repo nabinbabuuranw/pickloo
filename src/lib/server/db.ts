@@ -13,30 +13,82 @@ import {
  */
 export const dbConfigured = Boolean(process.env.DATABASE_URL);
 
+/**
+ * Cold-start tolerant pool (Neon compute can take seconds to wake):
+ * 15s to connect, 30s client query timeout, 15s server statement
+ * timeout, TCP keepAlive so idle clients are not silently dropped
+ * by the provider between requests.
+ */
 export const DB_POOL_CONFIG = {
   max: 3,
-  connectionTimeoutMillis: 5000,
+  connectionTimeoutMillis: 15000,
   idleTimeoutMillis: 30000,
-  query_timeout: 10000,
-  statement_timeout: 10000,
+  query_timeout: 30000,
+  statement_timeout: 15000,
   keepAlive: true,
+  keepAliveInitialDelayMillis: 10000,
 } as const;
 
-/** Transient connection failures worth one retry (never SQL errors). */
+/** Tri-state database probe result: ok / still waking / genuinely down. */
+export type DbState = "ok" | "warming" | "down";
+
+/** Transient connection failures worth a retry (never SQL errors). */
 export function isTransientDbError(err: unknown): boolean {
   const e = err as { code?: string; message?: string } | null;
   if (!e) return false;
-  if (["ECONNRESET","ETIMEDOUT","ECONNREFUSED","EPIPE","57P03","08000","08003","08006","08001","08004"].includes(e.code ?? "")) return true;
-  return /connection terminated|timeout expired|server closed the connection|terminating connection/i.test(e.message ?? "");
+  if (["ECONNRESET","ETIMEDOUT","ECONNREFUSED","EPIPE","EAI_AGAIN","57P03","57P01","08000","08003","08006","08001","08004"].includes(e.code ?? "")) return true;
+  return /connection terminated|timeout expired|server closed the connection|terminating connection|socket hang up|connection error/i.test(e.message ?? "");
 }
 
-export async function withDbRetry<T>(fn: () => Promise<T>, retries = 1): Promise<T> {
-  try { return await fn(); } catch (err) {
-    if (retries > 0 && isTransientDbError(err)) {
-      await new Promise((r) => setTimeout(r, 250));
-      return withDbRetry(fn, retries - 1);
+/**
+ * Classify a probe failure: transient/cold-start shapes (connect
+ * timeouts, refused/reset while the compute wakes, statement timeout,
+ * schema not bootstrapped yet on a fresh DB) are `warming` — retrying
+ * shortly is expected to work. Auth/config/SQL errors are `down`.
+ */
+export function classifyDbError(err: unknown): Exclude<DbState, "ok"> {
+  const e = err as { code?: string; message?: string } | null;
+  if (!e) return "down";
+  if (isTransientDbError(err)) return "warming";
+  // 42P01 undefined_table: fresh DB, bootstrap has not run yet.
+  // 57014 query_canceled: statement timeout while waking.
+  if (e.code === "42P01" || e.code === "57014") return "warming";
+  if (/db ping timeout|catalogue ping timeout|timeout/i.test(e.message ?? ""))
+    return "warming";
+  return "down";
+}
+
+/** Exponential-ish backoff between transient retries: 250ms, 750ms, … */
+export function dbRetryDelayMs(attempt: number): number {
+  return 250 * 3 ** Math.max(0, attempt);
+}
+
+export interface DbRetryOptions {
+  retries?: number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/**
+ * Retry ONLY transient connection failures, with backoff. Used for
+ * schema bootstrap (idempotent DDL + ON CONFLICT seeds, safe to
+ * replay) and for read queries. Writes are never replayed.
+ */
+export async function withDbRetry<T>(
+  fn: () => Promise<T>,
+  options: number | DbRetryOptions = 1,
+): Promise<T> {
+  const retries = typeof options === "number" ? options : options.retries ?? 1;
+  const sleep = (typeof options === "object" && options.sleep) ||
+    ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  let attempt = 0;
+  for (;;) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt >= retries || !isTransientDbError(err)) throw err;
+      await sleep(dbRetryDelayMs(attempt));
+      attempt += 1;
     }
-    throw err;
   }
 }
 
@@ -45,13 +97,20 @@ let schemaReady: Promise<void> | null = null;
 
 function getPool(): Pool {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured");
-  pool ??= new Pool({
+  if (!pool) {
+    pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     ...DB_POOL_CONFIG,
     ssl: process.env.DATABASE_URL.includes("sslmode=disable")
       ? undefined
       : { rejectUnauthorized: false },
-  });
+    });
+    // An idle client erroring (provider closed it during sleep) must
+    // never crash the process: log and let the pool replace it.
+    pool.on("error", (err) => {
+      console.error("[db] idle pool client error (pool will replace it):", err.message);
+    });
+  }
   return pool;
 }
 
@@ -540,6 +599,19 @@ BEGIN
     ON CONFLICT (id) DO NOTHING;
   END IF;
 END $$;
+
+-- Pre-orders (2026-12-28): owner-enabled per product; order lines
+-- snapshot pre-order + dispatch date and allocate stock exactly
+-- once when the batch arrives. Additive only, default off.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS allow_preorder BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS preorder_dispatch_date DATE;
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS is_preorder BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS preorder_dispatch_date DATE;
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS preorder_allocated BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS preorder_allocated_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS order_items_preorder_idx
+  ON order_items (preorder_allocated, preorder_dispatch_date)
+  WHERE is_preorder;
 `;
 
 async function seedCatalogue(): Promise<void> {
@@ -608,14 +680,20 @@ async function seedAdminModules(): Promise<void> {
 }
 
 async function ensureSchema(): Promise<void> {
-  schemaReady ??= getPool()
-    .query(SCHEMA)
-    .then(() => seedCatalogue())
-    .then(() => seedAdminModules())
-    .catch((err) => {
-      schemaReady = null; // allow retry after transient failure
-      throw err;
-    });
+  // Bootstrap gets the transient-retry-with-backoff treatment: the
+  // DDL is idempotent and seeds are ON CONFLICT DO NOTHING, so
+  // replaying after a cold-start connection drop is safe.
+  schemaReady ??= withDbRetry(
+    async () => {
+      await getPool().query(SCHEMA);
+      await seedCatalogue();
+      await seedAdminModules();
+    },
+    { retries: 2 },
+  ).catch((err) => {
+    schemaReady = null; // allow a later call to retry the bootstrap
+    throw err;
+  });
   return schemaReady;
 }
 
@@ -623,8 +701,10 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
+  // Bootstrap OUTSIDE the read retry: ensureSchema has its own
+  // transient backoff, and a read retry must not replay the DDL.
+  await ensureSchema();
   const run = async () => {
-    await ensureSchema();
     const result = await getPool().query<T>(text, params as never[]);
     return result.rows;
   };
@@ -632,13 +712,26 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   return /^\s*(select|with)\b/i.test(text) ? withDbRetry(run) : run();
 }
 
+/**
+ * Raw pool query with NO schema bootstrap and NO retry. For bounded
+ * health probes only — a probe must never trigger the full DDL
+ * bootstrap (that was the cold-start flap: health checks piling onto
+ * a waking database and reporting it unhealthy).
+ */
+export async function queryRaw<T extends QueryResultRow = QueryResultRow>(
+  text: string,
+  params: unknown[] = [],
+): Promise<T[]> {
+  const result = await getPool().query<T>(text, params as never[]);
+  return result.rows;
+}
+
 export async function withTransaction<T>(
   fn: (client: PoolClient) => Promise<T>,
 ): Promise<T> {
-  const client = await withDbRetry(async () => {
-    await ensureSchema();
-    return getPool().connect();
-  });
+  await ensureSchema();
+  // Acquiring a client is safe to retry (no writes have happened).
+  const client = await withDbRetry(() => getPool().connect());
   try {
     await client.query("BEGIN");
     const result = await fn(client);
@@ -652,18 +745,22 @@ export async function withTransaction<T>(
   }
 }
 
-/** Live DB ping for /api/health: direct pool query (no schema bootstrap),
- *  bounded so a hung connection cannot hang the health check. */
-export async function pingDatabase(timeoutMs = 3000): Promise<boolean> {
-  if (!dbConfigured) return false;
+/**
+ * Live DB ping: direct pool query via queryRaw (no schema bootstrap),
+ * bounded so a hung connection cannot hang the health check.
+ * Tri-state: a cold-start timeout/refusal is `warming`, not `down`.
+ * Unconfigured counts as `down` (callers gate on dbConfigured first).
+ */
+export async function pingDatabase(timeoutMs = 3000): Promise<DbState> {
+  if (!dbConfigured) return "down";
   try {
     await Promise.race([
-      getPool().query("SELECT 1"),
+      queryRaw("SELECT 1"),
       new Promise((_, reject) =>
         setTimeout(() => reject(new Error("db ping timeout")), timeoutMs)),
     ]);
-    return true;
-  } catch {
-    return false;
+    return "ok";
+  } catch (err) {
+    return classifyDbError(err);
   }
 }

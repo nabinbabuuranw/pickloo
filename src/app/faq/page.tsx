@@ -41,7 +41,7 @@ export default async function FaqPage() {
               {faq.question}
               <span aria-hidden="true" className="text-primary-dark group-open:rotate-45 transition-transform">+</span>
             </summary>
-            <p className="mt-3 text-sm text-charcoal/70 leading-relaxed">{faq.answer}</p>
+            <div className="faq-answer"><div><p className="mt-3 text-sm text-charcoal/70 leading-relaxed">{faq.answer}</p></div></div>
           </details>
         ))}
       </div>

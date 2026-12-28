@@ -1,6 +1,7 @@
-import { query, dbConfigured } from "./db";
+import { query, queryRaw, classifyDbError, dbConfigured, type DbState } from "./db";
 import { CATEGORIES, PRODUCTS, type Product } from "@/lib/products";
 import type { CouponDef } from "./pricing";
+import { normaliseDispatchDate } from "@/lib/preorder";
 
 /**
  * Storefront catalogue: database products when configured (admin-editable),
@@ -19,24 +20,60 @@ export interface CatalogueCategory {
  * /api/health instead of silently pretending the DB catalogue is live.
  */
 let catalogueDegraded = false;
+let catalogueStale = false;
 let catalogueLastErrorAt: string | null = null;
 let catalogueLastSuccessAt: string | null = null;
 
 export function catalogueHealth() {
   return {
     degraded: catalogueDegraded,
+    stale: catalogueStale,
     lastErrorAt: catalogueLastErrorAt,
     lastSuccessAt: catalogueLastSuccessAt,
   };
 }
 
+/**
+ * Last-good catalogue cache: a successful DB catalogue is served
+ * fresh for 15s without touching the DB (cold-start flap shield),
+ * and on a DB failure the last-good copy is served stale for up to
+ * 10 minutes (flagged degraded+stale) before falling back to the
+ * code catalogue. Order creation bypasses the cache so pricing and
+ * the stock pre-check always read the live rows.
+ */
+export const CATALOGUE_FRESH_TTL_MS = 15_000;
+export const CATALOGUE_STALE_MAX_MS = 10 * 60_000;
+
+export type CatalogueCacheDecision = "fresh" | "stale" | "expired" | "empty";
+export function catalogueCacheDecision(
+  nowMs: number,
+  lastGoodAtMs: number | null,
+): CatalogueCacheDecision {
+  if (lastGoodAtMs === null) return "empty";
+  const age = nowMs - lastGoodAtMs;
+  if (age <= CATALOGUE_FRESH_TTL_MS) return "fresh";
+  if (age <= CATALOGUE_STALE_MAX_MS) return "stale";
+  return "expired";
+}
+
+interface LastGoodCatalogue {
+  products: Product[];
+  categories: CatalogueCategory[];
+  atMs: number;
+}
+let lastGood: LastGoodCatalogue | null = null;
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export async function getCatalogue(): Promise<{
+export async function getCatalogue(
+  opts: { bypassCache?: boolean } = {},
+): Promise<{
   products: Product[];
   categories: CatalogueCategory[];
   fromDb: boolean;
   /** True when DB configured but catalogue query failed (fallback served). */
   degraded: boolean;
+  /** True when serving the last-good DB catalogue past its fresh TTL. */
+  stale: boolean;
   correlationId?: string;
 }> {
   if (!dbConfigured)
@@ -45,6 +82,16 @@ export async function getCatalogue(): Promise<{
       categories: CATEGORIES.map((c) => ({ ...c })),
       fromDb: false,
       degraded: false,
+      stale: false,
+    };
+  if (!opts.bypassCache && lastGood &&
+      catalogueCacheDecision(Date.now(), lastGood.atMs) === "fresh")
+    return {
+      products: lastGood.products,
+      categories: lastGood.categories,
+      fromDb: true,
+      degraded: false,
+      stale: false,
     };
   try {
     const rows = await query(
@@ -73,6 +120,8 @@ export async function getCatalogue(): Promise<{
           : code?.gallery ?? (r.image ? [{ src: r.image, alt: r.name }] : []),
         stock: r.stock,
         lowStockThreshold: r.low_stock_threshold ?? 10,
+        allowPreorder: Boolean(r.allow_preorder),
+        preorderDispatchDate: normaliseDispatchDate(r.preorder_dispatch_date),
         sku: r.sku ?? "",
         food: {
           ingredients: r.ingredients ?? "",
@@ -84,28 +133,41 @@ export async function getCatalogue(): Promise<{
         },
       };
     });
+    const categories = cats.map((c: any) => ({
+      slug: c.slug, name: c.name, description: c.description,
+    }));
+    lastGood = { products, categories, atMs: Date.now() };
     catalogueDegraded = false;
+    catalogueStale = false;
     catalogueLastSuccessAt = new Date().toISOString();
-    return {
-      products,
-      categories: cats.map((c: any) => ({
-        slug: c.slug, name: c.name, description: c.description,
-      })),
-      fromDb: true,
-      degraded: false,
-    };
+    return { products, categories, fromDb: true, degraded: false, stale: false };
   } catch (err) {
     // DB configured but unreachable: fall back so storefront never
     // blanks, but log it and flag degradation for /api/health.
     catalogueDegraded = true;
     catalogueLastErrorAt = new Date().toISOString();
     const correlationId = `cat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    if (lastGood &&
+        catalogueCacheDecision(Date.now(), lastGood.atMs) !== "expired") {
+      catalogueStale = true;
+      console.error(`[catalogue] DB catalogue failed, serving last-good stale catalogue correlationId=${correlationId}`, err);
+      return {
+        products: lastGood.products,
+        categories: lastGood.categories,
+        fromDb: true,
+        degraded: true,
+        stale: true,
+        correlationId,
+      };
+    }
+    catalogueStale = false;
     console.error(`[catalogue] DB catalogue failed, serving code fallback correlationId=${correlationId}`, err);
     return {
       products: PRODUCTS,
       categories: CATEGORIES.map((c) => ({ ...c })),
       fromDb: false,
       degraded: true,
+      stale: false,
       correlationId,
     };
   }
@@ -126,25 +188,33 @@ export async function getDbCoupons(): Promise<CouponDef[]> {
 }
 
 /**
- * Health probe on the SAME connection path the shop page uses
- * (query() -> ensureSchema + pool, products table), so /api/health
- * and /shop can never disagree about database health again.
+ * Health probe on the catalogue table via queryRaw — NO schema
+ * bootstrap in the probe (bootstrapping from a health check was the
+ * cold-start flap). Bounded; tri-state so a waking database reports
+ * `warming`, never unhealthy. A missing products table (fresh DB,
+ * bootstrap not yet run) is also `warming`.
  */
-export async function pingCatalogue(timeoutMs = 3000): Promise<boolean> {
-  if (!dbConfigured) return false;
+export async function pingCatalogue(timeoutMs = 3000): Promise<DbState> {
+  if (!dbConfigured) return "down";
   try {
     await Promise.race([
-      query("SELECT slug FROM products LIMIT 1"),
+      queryRaw("SELECT slug FROM products LIMIT 1"),
       new Promise((_, reject) =>
         setTimeout(() => reject(new Error("catalogue ping timeout")), timeoutMs)),
     ]);
     catalogueDegraded = false;
+    catalogueStale = false;
     catalogueLastSuccessAt = new Date().toISOString();
-    return true;
+    return "ok";
   } catch (err) {
-    catalogueDegraded = true;
-    catalogueLastErrorAt = new Date().toISOString();
-    console.error("[catalogue] health ping failed", err);
-    return false;
+    const state = classifyDbError(err);
+    if (state === "down") {
+      catalogueDegraded = true;
+      catalogueLastErrorAt = new Date().toISOString();
+      console.error("[catalogue] health ping failed (down)", err);
+    }
+    // warming: leave degraded/stale flags as the last catalogue
+    // fetch left them — waking up is not a fault.
+    return state;
   }
 }

@@ -7,6 +7,7 @@ import { Footer } from "@/components/footer";
 import { StoreProvider } from "@/components/store-provider";
 import { DemoProvider } from "@/components/demo-provider";
 import { SITE } from "@/lib/site";
+import { PageTransition } from "@/components/page-transition";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkAppearance, clerkConfigured } from "@/lib/clerk";
 
@@ -84,6 +85,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className="min-h-screen flex flex-col">
+        <noscript><style>{`[data-motion]{opacity:1!important;transform:none!important}`}</style></noscript>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
@@ -97,7 +99,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <DemoProvider>
               <StoreProvider>
                 <Header />
-                <div className="flex-1">{children}</div>
+                <div className="flex-1"><PageTransition>{children}</PageTransition></div>
                 <Footer />
                 <CartDrawer />
               </StoreProvider>
@@ -107,7 +109,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <DemoProvider>
             <StoreProvider>
               <Header />
-              <div className="flex-1">{children}</div>
+              <div className="flex-1"><PageTransition>{children}</PageTransition></div>
               <Footer />
                 <CartDrawer />
             </StoreProvider>

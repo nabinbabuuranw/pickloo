@@ -48,7 +48,12 @@ export async function POST(req: Request) {
       { error: "Invalid order", fields: fieldErrors(parsed.error) },
       400,
     );
-  if (!(await pingCatalogue()))
+  // Refuse only when the database is genuinely down. A warming
+  // (cold-start) database proceeds: createOrder's bootstrap waits
+  // for it with transient-retry backoff instead of refusing a
+  // customer who would have succeeded seconds later.
+  const dbState = await pingCatalogue();
+  if (dbState === "down")
     return json({ error: `Ordering is temporarily unavailable — please order on WhatsApp ${SITE.phoneDisplay} or call us. No order was placed.` }, 503);
   const method = parsed.data.customer.paymentMethod;
   if (method !== "cod" && !(await enabledGatewayNames().catch(() => [] as string[])).includes(method))
@@ -79,7 +84,7 @@ export async function POST(req: Request) {
     if (err instanceof StockLimitError)
       return json({ error: err.message, lines: err.lines }, 409);
     const message = err instanceof Error ? err.message : "";
-    if (/coupon|Unknown product|no items|out of stock|left in stock|unavailable|do not deliver|Minimum order|delivery area|Cash on Delivery is not available/i.test(message))
+    if (/coupon|Unknown product|no items|out of stock|pre-order|left in stock|unavailable|do not deliver|Minimum order|delivery area|Cash on Delivery is not available/i.test(message))
       return json({ error: message }, 400);
     return serverError(err);
   }

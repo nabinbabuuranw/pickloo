@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, PRODUCTS, type Product } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { ProductCard } from "./product-card";
-import { Reveal } from "./reveal";
+import { ScrollStagger, ScrollStaggerItem } from "./scroll-reveal";
 import { EmptyState, inputClass } from "./ui";
 import { useStore } from "./store-provider";
 import type { SortId } from "@/lib/shop-sort";
@@ -215,11 +215,11 @@ export function ShopBrowser({
         </div>
       ) : (
         <>
-          <div className={layout === "grid" ? "mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "mt-4 grid gap-5"}>
-            {visible.map((product, i) => (
-              <Reveal key={product.id} index={i}><ProductCard product={product} layout={layout} sharedImageTransition /></Reveal>
+          <ScrollStagger className={layout === "grid" ? "mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "mt-4 grid gap-5"}>
+            {visible.map((product) => (
+              <ScrollStaggerItem key={product.id}><ProductCard product={product} layout={layout} sharedImageTransition /></ScrollStaggerItem>
             ))}
-          </div>
+          </ScrollStagger>
           {visibleCount < results.length && (
             <div className="mt-8 text-center">
               <button

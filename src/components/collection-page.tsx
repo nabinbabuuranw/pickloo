@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { PageShell } from "./ui";
 import { ShopBrowser } from "./shop-browser";
+import { ScrollReveal } from "./scroll-reveal";
 import { getCatalogue } from "@/lib/server/catalogue";
 
 /**
@@ -44,9 +45,9 @@ export async function CollectionPage({
     <PageShell title={title} intro={intro}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />
-      <p className="mb-6 rounded-[1.5rem] border-l-4 border-primary bg-white px-5 py-4 shadow-card text-sm text-charcoal/75" role="note">
+      <ScrollReveal distance={8}><p className="mb-6 rounded-[1.5rem] border-l-4 border-primary bg-white px-5 py-4 shadow-card text-sm text-charcoal/75" role="note">
         {note}
-      </p>
+      </p></ScrollReveal>
       <ShopBrowser products={products} categories={categories} />
       <p className="mt-10 text-sm text-charcoal/70">
         Looking for chicken achar online in Nepal? Browse the full range in our{" "}

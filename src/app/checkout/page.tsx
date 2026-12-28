@@ -17,6 +17,13 @@ import { useStore } from "@/components/store-provider";
 import { useDemo } from "@/components/demo-provider";
 import { calculateOrderTotals, createDemoOrder, type DemoOrder } from "@/lib/demo-db";
 import { useBackend } from "@/components/use-backend";
+import {
+  canCreateDemoOrder, checkoutMode, checkoutSubmitLabel,
+} from "@/lib/backend-state";
+import {
+  cartPreorderSummary, formatPreorderDate, preorderCodError,
+  PREORDER_MAX_QUANTITY,
+} from "@/lib/preorder";
 import type { RealOrder } from "@/lib/orders-shared";
 import { EmptyState, Field, PageShell, PendingNotice, inputClass } from "@/components/ui";
 import { SITE } from "@/lib/site";
@@ -32,7 +39,12 @@ export default function CheckoutPage() {
   const { lines, subtotalPaisa, hydrated, couponCode, setCouponCode, clearCart, stockById } = useStore();
   const { db, update } = useDemo();
   const backend = useBackend();
-  const real = backend.dbConfigured;
+  // Production NEVER creates a demo order. Unknown (health check
+  // failed) is blocked, not demo; warming still orders for real.
+  const isProduction = process.env.NODE_ENV === "production";
+  const mode = checkoutMode({ status: backend.status, isProduction });
+  const real = mode === "real";
+  const demo = mode === "demo";
   const [couponInput, setCouponInput] = useState(couponCode);
   const [createdOrder, setCreatedOrder] = useState<DemoOrder | RealOrder | null>(null);
   const [placing, setPlacing] = useState(false);
@@ -53,6 +65,13 @@ export default function CheckoutPage() {
   const [areaId, setAreaId] = useState<number | null>(null);
   const [gateways, setGateways] = useState<string[]>([]);
   const [payMethod, setPayMethod] = useState("cod");
+  const preorderSummary = cartPreorderSummary(lines);
+  const hasPreorder = preorderSummary.hasPreorder;
+  // Pre-orders are COD only (server enforces too): snap back to COD
+  // if a pre-order line is in the cart.
+  useEffect(() => {
+    if (hasPreorder && payMethod !== "cod") setPayMethod("cod");
+  }, [hasPreorder, payMethod]);
   const [qr, setQr] = useState<{ attemptId: string; qrData: string } | null>(null);
   useEffect(() => {
     if (!real) return;
@@ -80,7 +99,7 @@ export default function CheckoutPage() {
 
   // Real backend: server prices DB coupons in the order transaction;
   // display totals must not use the demo seed coupon (DEMO10 leak).
-  const coupon = real
+  const coupon = !demo
     ? undefined
     : db.coupons.find((c) => c.code === couponCode.trim().toUpperCase() && couponCode.trim() !== "");
   const totals = calculateOrderTotals(lines.map((l) => ({ ...l, categoryId: PRODUCTS.find((p) => p.id === l.productId)?.category })), coupon, null, { customerId: db.profile.id, usages: db.couponUsages });
@@ -110,6 +129,15 @@ export default function CheckoutPage() {
     }
     setErrors({});
     setOrderError("");
+    if (backend.loading || backend.status === "unknown") {
+      setOrderError("Still checking whether ordering is available — please wait a moment and try again. No order was placed.");
+      backend.refresh();
+      return;
+    }
+    if (mode === "blocked") {
+      setOrderError(`Ordering is temporarily unavailable — please order on WhatsApp ${SITE.phoneDisplay}. No order was placed.`);
+      return;
+    }
     if (areasActive && !areaId) {
       // Once areas are configured an area is required; a district with
       // no active area is unserved and cannot order online.
@@ -122,9 +150,16 @@ export default function CheckoutPage() {
       setOrderError(deliveryPreview.error);
       return;
     }
-    const overLines = lines.filter((l) => l.quantity > maxQuantityForStock(stockById[l.productId]));
+    const lineCap = (l: (typeof lines)[number]) =>
+      l.isPreorder ? PREORDER_MAX_QUANTITY : maxQuantityForStock(stockById[l.productId]);
+    const overLines = lines.filter((l) => l.quantity > lineCap(l));
     if (real && overLines.length) {
-      setOrderError(`Please reduce quantity: ${overLines.map((l) => `${l.name} (max ${maxQuantityForStock(stockById[l.productId])})`).join(", ")}. Quantities were not changed for you.`);
+      setOrderError(`Please reduce quantity: ${overLines.map((l) => `${l.name} (max ${lineCap(l)})`).join(", ")}. Quantities were not changed for you.`);
+      return;
+    }
+    const codError = preorderCodError(hasPreorder, result.data.paymentMethod);
+    if (real && codError) {
+      setOrderError(codError);
       return;
     }
     if (backend.dbDegraded) {
@@ -187,8 +222,13 @@ export default function CheckoutPage() {
       }
       return;
     }
-    // DEMO fallback (database not provisioned): clearly-labelled DEMO order
-    // in the local demo DB. No real order, no payment.
+    // DEMO fallback: ONLY outside production and only when the
+    // server definitively reports no database. Unknown/warming/down
+    // and production can never reach this branch.
+    if (!canCreateDemoOrder({ status: backend.status, isProduction })) {
+      setOrderError(`Ordering is temporarily unavailable — please order on WhatsApp ${SITE.phoneDisplay}. No order was placed.`);
+      return;
+    }
     let created: DemoOrder | null = null;
     update((d) => {
       const result2 = createDemoOrder(d, result.data,
@@ -219,16 +259,37 @@ export default function CheckoutPage() {
   return (
     <PageShell title="Checkout" intro={real
       ? "Pay cash on delivery, or online where available. Delivery charge depends on your area — see Delivery Areas & Fees."
-      : "Demo checkout — creates a labelled DEMO order locally. Orders not live, database setup pending."}>
-      {backend.dbDegraded && (
+      : demo
+        ? "Demo checkout — creates a labelled DEMO order locally. Orders not live, database setup pending."
+        : "Checking whether ordering is available…"}>
+      {(backend.loading || backend.status === "unknown") && (
+      <div role="status" className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="font-semibold">Checking whether ordering is available…</p>
+        <p className="mt-1">This can take a few seconds while our store wakes up. Your cart is saved.</p>
+        <button type="button" onClick={() => backend.refresh()}
+          className="mt-3 rounded-full border border-amber-700 px-4 py-1.5 font-semibold hover:bg-amber-100">
+          Retry
+        </button>
+      </div>
+      )}
+      {backend.status === "warming" && (
+      <div role="status" className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="font-semibold">Our store is waking up — ordering works, it may just take a few extra seconds.</p>
+      </div>
+      )}
+      {(backend.dbDegraded || (mode === "blocked" && !backend.loading && backend.status !== "unknown")) && (
       <div role="alert" className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
         <p className="font-semibold">Ordering is temporarily unavailable right now.</p>
         <p className="mt-1">Please order on WhatsApp{" "}
           <a className="font-semibold underline" href={SITE.whatsappHref} target="_blank" rel="noreferrer">{SITE.phoneDisplay}</a>{" "}
           or call <a className="font-semibold underline" href={SITE.phoneHref}>{SITE.phoneDisplay}</a>.</p>
+        <button type="button" onClick={() => backend.refresh()}
+          className="mt-3 rounded-full border border-amber-700 px-4 py-1.5 font-semibold hover:bg-amber-100">
+          Retry
+        </button>
       </div>
       )}
-      {!real && !backend.dbDegraded && (
+      {demo && (
       <div className="mb-6">
         <PendingNotice>
           <strong>Demo checkout.</strong> Submitting creates a <strong>DEMO order in this
@@ -237,6 +298,13 @@ export default function CheckoutPage() {
           the database is connected.
         </PendingNotice>
       </div>
+      )}
+
+      {!submitted && preorderSummary.copy && (
+        <div role="status" className="mb-6 rounded-2xl border border-secondary-dark/30 bg-secondary-soft p-4 text-sm text-secondary-dark">
+          <p className="font-semibold">{preorderSummary.mixed ? "Mixed cart: in-stock + pre-order jars" : "Pre-order"}</p>
+          <p className="mt-1">{preorderSummary.copy}</p>
+        </div>
       )}
 
       {submitted ? (
@@ -289,7 +357,11 @@ export default function CheckoutPage() {
           <ul className="mt-6 divide-y divide-charcoal/10 border-y border-line text-sm">
             {(createdOrder?.items ?? lines).map((line) => (
               <li key={line.productId} className="py-3 flex justify-between">
-                <span>{line.name} {line.weightGrams}g × {line.quantity}</span>
+                <span>{line.name} {line.weightGrams}g × {line.quantity}
+                  {(line as RealOrder["items"][number]).isPreorder && (
+                    <span className="ml-2 rounded-full bg-secondary-dark px-2 py-0.5 text-[11px] font-bold text-white">Pre-order</span>
+                  )}
+                </span>
                 <span className="font-semibold">{formatNpr(line.unitPricePaisa * line.quantity)}</span>
               </li>
             ))}
@@ -308,7 +380,7 @@ export default function CheckoutPage() {
                   ? "Free" : "Confirmed by phone"
             }</dd></div>
             <div className="flex justify-between text-base font-bold">
-              <dt>{!real ? "Total (before delivery, demo)"
+              <dt>{demo ? "Total (before delivery, demo)"
                 : (createdOrder as RealOrder | null)?.deliveryFeeStatus === "charged"
                   ? "Total (incl. delivery)" : "Total (before delivery)"}</dt><dd className="text-primary-dark">{formatNpr(createdOrder?.totalPaisa ?? subtotalPaisa)}</dd>
             </div>
@@ -456,7 +528,8 @@ export default function CheckoutPage() {
               <legend className="text-sm font-semibold text-charcoal mb-2">Payment method</legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 {PAYMENT_METHODS.map((method) => {
-                  const available = method.id === "cod" || (real && gateways.includes(method.id));
+                  const available = method.id === "cod"
+                    || (real && !hasPreorder && gateways.includes(method.id));
                   return (
                   <label
                     key={method.id}
@@ -492,7 +565,7 @@ export default function CheckoutPage() {
                       {method.label}
                       {!available && (
                         <span className="ml-2 rounded-full bg-charcoal/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide">
-                          Coming soon
+                          {hasPreorder ? "Not for pre-orders" : "Coming soon"}
                         </span>
                       )}
                     </span>
@@ -504,10 +577,12 @@ export default function CheckoutPage() {
                 <p role="alert" className="mt-1.5 text-xs font-medium text-primary-dark">{errors.paymentMethod}</p>
               )}
               <p className="mt-2 text-xs text-charcoal/55">
-                {gateways.length > 0 && real
+                {hasPreorder
+                  ? "Pre-orders are Cash on Delivery only — pay when your jars arrive, nothing to pay now."
+                  : gateways.length > 0 && real
                   ? "Online payment is confirmed only after we verify it with the provider — a redirect alone never marks an order paid."
-                  : real ? "Pay in cash when your order arrives."
-                  : "No payment is taken in this demo."}
+                  : demo ? "No payment is taken in this demo."
+                  : "Pay in cash when your order arrives."}
               </p>
             </fieldset>
           </div>
@@ -516,11 +591,23 @@ export default function CheckoutPage() {
             <h2 className="text-lg font-extrabold text-charcoal">Order Summary</h2>
             <ul className="mt-4 divide-y divide-charcoal/10 text-sm">
               {lines.map((line) => {
-                const max = maxQuantityForStock(stockById[line.productId]);
+                const max = line.isPreorder
+                  ? PREORDER_MAX_QUANTITY
+                  : maxQuantityForStock(stockById[line.productId]);
                 const over = line.quantity > max;
                 return (
                 <li key={line.productId} className={`py-3 flex justify-between gap-3 ${over ? "rounded-xl bg-warning-soft px-2" : ""}`}>
                   <span>{line.name} {line.weightGrams}g × {line.quantity}
+                    {line.isPreorder && (
+                      <span className="ml-2 rounded-full bg-secondary-dark px-2 py-0.5 text-[11px] font-bold text-white">Pre-order</span>
+                    )}
+                    {line.isPreorder && (
+                      <span className="block text-xs font-semibold text-secondary-dark">
+                        {formatPreorderDate(line.preorderDispatchDate)
+                          ? `Dispatch by ${formatPreorderDate(line.preorderDispatchDate)} · `
+                          : ""}Cash on Delivery only
+                      </span>
+                    )}
                     {over && <span className="block text-xs font-bold text-primary-dark">Over limit — max {max}. Reduce quantity in cart; nothing was changed for you.</span>}
                   </span>
                   <span className="font-semibold shrink-0">{formatNpr(line.lineTotalPaisa)}</span>
@@ -586,14 +673,14 @@ export default function CheckoutPage() {
               </div>
             </dl>
             <div className="mt-4">
-              <label htmlFor="coupon" className="block text-sm font-semibold mb-1.5">{real ? "Coupon code" : "Demo coupon code"}</label>
+              <label htmlFor="coupon" className="block text-sm font-semibold mb-1.5">{demo ? "Demo coupon code" : "Coupon code"}</label>
               <div className="flex gap-2">
                 <input id="coupon" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                   placeholder="Coupon code" className="w-full rounded-xl border border-charcoal/20 px-3 py-2 text-sm uppercase focus:outline-2 focus:outline-primary-dark" />
                 <button type="button" onClick={applyCoupon}
                   className="rounded-full border border-charcoal/25 font-semibold px-4 text-sm hover:border-primary-dark hover:text-primary-dark">Apply</button>
               </div>
-              {couponCode && (real
+              {couponCode && (!demo
                 ? <p role="status" className="text-xs text-primary-dark mt-1.5">Coupon {couponCode} will be validated when you place the order.</p>
                 : totals.couponError
                 ? <p role="alert" className="text-xs text-primary-dark mt-1.5">{totals.couponError}</p>
@@ -604,11 +691,11 @@ export default function CheckoutPage() {
             )}
             <button
               type="submit"
-              disabled={placing || backend.dbDegraded
+              disabled={placing || backend.loading || mode === "blocked"
                 || (areasActive && (!areaId || Boolean(deliveryPreview?.error)))}
               className="mt-5 w-full rounded-full bg-primary-dark text-white font-semibold py-3 hover:bg-primary-darker disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
             >
-              {placing ? "Placing order…" : real ? (payMethod === "cod" ? "Place Order (Cash on Delivery)" : "Place Order & Pay Online") : "Create Demo Order"}
+              {checkoutSubmitLabel({ status: backend.status, isProduction, placing, payMethod, loading: backend.loading })}
             </button>
             <p className="mt-3 text-xs text-center text-charcoal/55">
               {real
@@ -618,7 +705,8 @@ export default function CheckoutPage() {
                     : `Delivery fee included for ${selectedArea.areaName}, ${selectedArea.district}.`
                   : payMethod === "cod" ? "Delivery charge confirmed by phone."
                   : "You will be sent to the payment provider to complete payment."
-                : "Demo only — saves a DEMO order locally, no real order/payment."}
+                : demo ? "Demo only — saves a DEMO order locally, no real order/payment."
+                : "Ordering will be available once the check above completes."}
             </p>
           </aside>
         </form>

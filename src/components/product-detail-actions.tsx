@@ -9,6 +9,7 @@ import { useStore } from "./store-provider";
 import { AddToCartButton } from "./add-to-cart-button";
 import { useAddToCartAction } from "./use-add-to-cart-action";
 import { storefrontStockLabel } from "@/lib/stock";
+import { formatPreorderDate } from "@/lib/preorder";
 import { useLiveStock } from "./live-refresh";
 
 export function ProductDetailActions({ product }: { product: Product }) {
@@ -18,9 +19,15 @@ export function ProductDetailActions({ product }: { product: Product }) {
   const [stockMessage, setStockMessage] = useState("");
   const [shareMessage, setShareMessage] = useState("");
   const wishlisted = isWishlisted(product.id);
-  const live = useLiveStock(product.slug, { stock: product.stock ?? null, lowStockThreshold: product.lowStockThreshold });
+  const live = useLiveStock(product.slug, {
+    stock: product.stock ?? null,
+    lowStockThreshold: product.lowStockThreshold,
+    allowPreorder: product.allowPreorder,
+    preorderDispatchDate: product.preorderDispatchDate,
+  });
   const stockLabel = storefrontStockLabel(live.stock, live.lowStockThreshold);
-  const { state, outOfStock, maxQuantity, message, activate } = useAddToCartAction(product, quantity, live.stock);
+  const { state, outOfStock, isPreorder, purchase, maxQuantity, message, activate } =
+    useAddToCartAction(product, quantity, live.stock, live);
 
   function onActivate() {
     if (activate() === "checkout") router.push("/checkout");
@@ -76,16 +83,29 @@ export function ProductDetailActions({ product }: { product: Product }) {
           type="button"
           disabled={outOfStock}
           onClick={() => {
-            const r = addToCart(product.id, quantity, { openDrawer: false });
+            const r = addToCart(product.id, quantity, {
+              openDrawer: false, preorder: isPreorder,
+              preorderDispatchDate: purchase.dispatchDate, maxQuantity,
+            });
             if (!r.ok) { setStockMessage(r.message ?? ""); return; }
             router.push("/checkout");
           }}
-          className="h-12 px-7 rounded-full bg-charcoal-deep disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-charcoal-deep"
+          className="press h-12 px-7 rounded-full bg-charcoal-deep disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-charcoal-deep"
         >
-          Buy Now
+          {isPreorder ? "Pre-order Now" : "Buy Now"}
         </button>
       </div>
-      {stockLabel && !outOfStock && stockLabel !== "In stock" && (
+      {isPreorder && (
+        <p className="mt-3 text-sm font-bold text-secondary-dark">
+          <span className="rounded-full bg-secondary-dark px-2.5 py-1 text-xs font-bold text-white">{purchase.badge}</span>{" "}
+          Sold out for now — pre-order up to {maxQuantity} jars
+          {formatPreorderDate(purchase.dispatchDate)
+            ? `, dispatch by ${formatPreorderDate(purchase.dispatchDate)}`
+            : ", dispatch date confirmed by phone"}.
+          Cash on Delivery only, nothing to pay now.
+        </p>
+      )}
+      {stockLabel && !outOfStock && !isPreorder && stockLabel !== "In stock" && (
         <p className="mt-3 text-sm font-bold text-warning">{stockLabel}{stockLabel.startsWith("Only") ? " — order soon." : " — limit 10 per order."}</p>
       )}
       {(stockMessage || message) && <p role="alert" className="mt-2 text-sm font-semibold text-primary-dark">{stockMessage || message}</p>}

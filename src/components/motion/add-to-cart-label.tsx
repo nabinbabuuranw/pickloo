@@ -12,14 +12,20 @@ import { MOTION, motionTransition } from "@/lib/motion";
 export function AddToCartLabel({
   added,
   outOfStock,
+  preorder = false,
   addedLabel = "Added ✓",
 }: {
   added: boolean;
   outOfStock: boolean;
+  /** Out of stock but pre-order enabled: enabled "Pre-order" label. */
+  preorder?: boolean;
   addedLabel?: string;
 }) {
   const reduced = useReducedMotion();
-  const label = outOfStock ? "Out of Stock" : added ? addedLabel : "Add to Cart";
+  const label = outOfStock ? "Out of Stock"
+    : added ? addedLabel
+    : preorder ? "Pre-order"
+    : "Add to Cart";
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.span

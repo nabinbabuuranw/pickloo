@@ -11,7 +11,7 @@ describe("Add to Cart morphs into Proceed to Checkout", () => {
 
   it("hook derives proceed from cart, caps, and never opens the drawer", () => {
     const hook = read("src/components/use-add-to-cart-action.ts");
-    expect(hook).toContain('"idle" | "success" | "proceed" | "capped" | "out"');
+    expect(hook).toContain('"idle" | "preorder" | "success" | "proceed" | "capped" | "out"');
     expect(hook).toContain("line!.quantity === quantity");
     expect(hook).toContain("openDrawer: false");
     expect(hook).toContain("MOTION.addSuccessHoldMs");

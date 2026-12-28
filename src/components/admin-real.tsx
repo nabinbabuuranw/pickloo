@@ -204,6 +204,44 @@ export function RealProductsPage() {
                           patch(p.slug, { lowStockThreshold: v });
                       }} />
                   </label>
+                  <div className="w-full rounded-2xl border border-charcoal/10 p-3">
+                    <label className="flex items-center gap-2 text-sm font-semibold">
+                      <input type="checkbox" className="h-5 w-5 accent-primary-dark"
+                        checked={Boolean(p.allow_preorder)}
+                        onChange={(e) => patch(p.slug, { allowPreorder: e.target.checked })} />
+                      Allow pre-orders when out of stock (Cash on Delivery only, max 10 per order)
+                    </label>
+                    <label className="mt-2 block text-xs font-semibold">Expected dispatch date
+                      <input type="date" className={`${inputClass} mt-1 w-44`}
+                        defaultValue={p.preorder_dispatch_date ? String(p.preorder_dispatch_date).slice(0, 10) : ""}
+                        onBlur={(e) => {
+                          const v = e.target.value || null;
+                          const current = p.preorder_dispatch_date ? String(p.preorder_dispatch_date).slice(0, 10) : null;
+                          if (v !== current) patch(p.slug, { preorderDispatchDate: v });
+                        }} />
+                    </label>
+                    {Boolean(p.allow_preorder) && !p.preorder_dispatch_date && (
+                      <p role="alert" className="mt-2 text-xs font-semibold text-primary-dark">
+                        Warning: pre-orders are on but no dispatch date is set — customers will see “Pre-order” with no date. Set a date you can honour.
+                      </p>
+                    )}
+                    {Boolean(p.allow_preorder) && p.preorder_dispatch_date &&
+                      String(p.preorder_dispatch_date).slice(0, 10) < new Date().toISOString().slice(0, 10) && (
+                      <p role="alert" className="mt-2 text-xs font-semibold text-primary-dark">
+                        Warning: the dispatch date is in the past — update it before taking more pre-orders.
+                      </p>
+                    )}
+                    {Boolean(p.allow_preorder) && p.stock !== null && p.stock > 0 && (
+                      <p className="mt-2 text-xs text-charcoal/60">
+                        In stock right now, so the button stays “Add to Cart”. It morphs to “Pre-order” only when stock reaches 0.
+                      </p>
+                    )}
+                    {Boolean(p.allow_preorder) && p.stock === null && (
+                      <p role="alert" className="mt-2 text-xs font-semibold text-primary-dark">
+                        Warning: stock is not counted, so pre-orders will not trigger — set a stock count (0 when sold out) for the Pre-order button to appear.
+                      </p>
+                    )}
+                  </div>
                   <details className="w-full">
                     <summary className="cursor-pointer text-sm font-semibold text-primary-dark">Product images</summary>
                     <div className="mt-3">

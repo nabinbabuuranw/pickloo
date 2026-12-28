@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/products";
-import { maxQuantityForStock } from "@/lib/stock";
+import { purchaseState, type PurchaseState } from "@/lib/preorder";
 import { MOTION } from "@/lib/motion";
 import { useStore } from "./store-provider";
 
-export type AddActionState = "idle" | "success" | "proceed" | "capped" | "out";
+export type AddActionState = "idle" | "preorder" | "success" | "proceed" | "capped" | "out";
 
 /**
  * Add-to-cart state for one product at one selected quantity.
@@ -14,7 +14,9 @@ export type AddActionState = "idle" | "success" | "proceed" | "capped" | "out";
  *  success -> "Added" for MOTION.addSuccessHoldMs
  *  proceed -> the cart already holds this exact quantity, so the action is Checkout
  *  capped  -> the cart already holds all remaining stock and more is selected
- *  out     -> counted stock is 0
+ *  preorder-> counted stock is 0 but the owner enabled pre-orders:
+ *             the button morphs to an enabled "Pre-order" (cap 10)
+ *  out     -> counted stock is 0 and pre-orders are not enabled
  * Proceed is derived from cart state, so removing the line, changing the
  * quantity, or emptying the cart returns the button to Add to Cart by itself.
  * Activating tops the line up to the selected quantity (addToCart adds on
@@ -25,6 +27,11 @@ export function useAddToCartAction(
   product: Product,
   quantity: number,
   liveStock?: number | null,
+  livePreorder?: {
+    allowPreorder?: boolean;
+    preorderDispatchDate?: string | null;
+    lowStockThreshold?: number;
+  },
 ) {
   const { addToCart, lines } = useStore();
   const [justAdded, setJustAdded] = useState(false);
@@ -32,8 +39,16 @@ export function useAddToCartAction(
   const timer = useRef<number | null>(null);
 
   const stock = liveStock ?? product.stock ?? null;
-  const outOfStock = stock != null && stock <= 0;
-  const maxQuantity = maxQuantityForStock(stock);
+  const purchase: PurchaseState = purchaseState({
+    stock,
+    lowStockThreshold: livePreorder?.lowStockThreshold ?? product.lowStockThreshold,
+    allowPreorder: livePreorder?.allowPreorder ?? product.allowPreorder,
+    preorderDispatchDate:
+      livePreorder?.preorderDispatchDate ?? product.preorderDispatchDate,
+  });
+  const outOfStock = purchase.kind === "out";
+  const isPreorder = purchase.isPreorder;
+  const maxQuantity = purchase.maxQuantity;
   const line = lines.find((l) => l.productId === product.id);
   const cartQuantity = line?.quantity ?? 0;
   const inCartAtThisQuantity = Boolean(line) && line!.quantity === quantity;
@@ -46,7 +61,9 @@ export function useAddToCartAction(
         ? "capped"
         : inCartAtThisQuantity
           ? "proceed"
-          : "idle";
+          : isPreorder
+            ? "preorder"
+            : "idle";
 
   // A quantity change or a different product resets the confirmation.
   useEffect(() => {
@@ -63,14 +80,22 @@ export function useAddToCartAction(
     if (state === "out" || state === "capped" || state === "success") return "ignored";
     if (state === "proceed") return "checkout";
     const delta = Math.max(1, quantity - cartQuantity);
-    const result = addToCart(product.id, delta, { openDrawer: false });
+    const result = addToCart(product.id, delta, {
+      openDrawer: false,
+      preorder: isPreorder,
+      preorderDispatchDate: purchase.dispatchDate,
+      maxQuantity,
+    });
     setMessage(result.message ?? "");
     if (!result.ok) return "ignored";
     setJustAdded(true);
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setJustAdded(false), MOTION.addSuccessHoldMs);
     return "added";
-  }, [state, addToCart, product.id, quantity, cartQuantity]);
+  }, [state, addToCart, product.id, quantity, cartQuantity, isPreorder, purchase.dispatchDate, maxQuantity]);
 
-  return { state, outOfStock, maxQuantity, cartQuantity, message, activate };
+  return {
+    state, outOfStock, isPreorder, purchase,
+    maxQuantity, cartQuantity, message, activate,
+  };
 }

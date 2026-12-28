@@ -70,3 +70,9 @@ export function productViewTransitionName(slug: string): string {
   const safe = slug.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
   return `product-image-${safe || "item"}`;
 }
+
+export const DUR = { fast: 0.16, base: 0.28, slow: 0.44 } as const;
+export const DIST = { xs: 4, sm: 8, md: 14, lg: 24 } as const;
+export const STAGGER = { step: 0.055, max: 0.28 } as const;
+export const EASE = { out: EASE_OUT, inOut: [0.65, 0, 0.35, 1] as const } as const;
+export const VIEWPORT = { once: false, amount: 0.25, margin: "0px 0px -8% 0px" } as const;

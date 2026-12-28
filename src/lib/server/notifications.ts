@@ -65,12 +65,13 @@ export function ownerEmailConfigured(
 export async function notifyOwnerNewOrder(order: {
   id: string; customerName: string; phone: string; totalPaisa: number;
   district?: string; deliveryLabel?: string; itemsLabel?: string;
+  hasPreorder?: boolean;
 }): Promise<{ inApp: boolean; email: "sent" | "not-configured" | "failed" }> {
   const admins = adminEmailList();
   for (const email of admins)
     await notify({
       email,
-      title: `New order ${order.id}`,
+      title: `New ${order.hasPreorder ? "PRE-ORDER " : ""}order ${order.id}`,
       body: `${order.customerName} (${order.phone})${order.district ? ` · ${order.district}` : ""} — COD Rs. ${(order.totalPaisa / 100).toLocaleString("en-IN")}. Open /admin/orders.`,
     });
   if (!ownerEmailConfigured()) {
@@ -93,7 +94,7 @@ export async function notifyOwnerNewOrder(order: {
       body: JSON.stringify({
         from: target.from,
         to: [target.to],
-        subject: `PICKLOO new order ${order.id}${order.district ? ` · ${order.district}` : ""}`,
+        subject: `PICKLOO new ${order.hasPreorder ? "PRE-ORDER " : ""}order ${order.id}${order.district ? ` · ${order.district}` : ""}`,
         text: [
           `New COD order ${order.id}`,
           `Customer: ${order.customerName} (${order.phone})`,
@@ -182,7 +183,7 @@ export async function notifyOwnerNewTicket(ticket: {
  * customer email on the order. Never claims sent when not configured. */
 export async function notifyCustomerOrderConfirmation(order: {
   id: string; customerName: string; email?: string; totalPaisa: number;
-  itemsLabel?: string; paymentMethod?: string;
+  itemsLabel?: string; paymentMethod?: string; hasPreorder?: boolean;
 }): Promise<"sent" | "not-configured" | "no-email" | "failed"> {
   const online = Boolean(order.paymentMethod && order.paymentMethod !== "cod");
   const methodLabel = !online ? "Cash on Delivery"
@@ -202,10 +203,12 @@ export async function notifyCustomerOrderConfirmation(order: {
       headers: { Authorization: `Bearer ${target.apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         from: target.from, to: [to],
-        subject: `PICKLOO order ${order.id} confirmed — ${methodLabel}`,
+        subject: `PICKLOO ${order.hasPreorder ? "pre-order " : "order "}${order.id} confirmed — ${methodLabel}`,
         text: [
           `Namaste ${order.customerName},`,
-          `Your PICKLOO order ${order.id} is confirmed.`,
+          order.hasPreorder
+            ? `Your PICKLOO pre-order ${order.id} is confirmed. Pre-order jars dispatch when the next batch is ready — we will call you before dispatch. Nothing to pay until delivery.`
+            : `Your PICKLOO order ${order.id} is confirmed.`,
           order.itemsLabel ? `Items: ${order.itemsLabel}` : "",
           `Total (${methodLabel}): Rs. ${(order.totalPaisa / 100).toLocaleString("en-IN")}`,
           online ? "Your payment is being verified with the provider; we will call you to confirm delivery. Track with your order ID and phone number on pickloo.vercel.app/track-order." : "We will call you to confirm delivery. Track with your order ID and phone number on pickloo.vercel.app/track-order.",

@@ -37,7 +37,12 @@ export function LiveBadge({ lastUpdated }: { lastUpdated: Date | null }) {
 }
 
 /* Shared storefront stock cache: one /api/products fetch for all cards. */
-type StockInfo = { stock: number | null; lowStockThreshold?: number };
+export type StockInfo = {
+  stock: number | null;
+  lowStockThreshold?: number;
+  allowPreorder?: boolean;
+  preorderDispatchDate?: string | null;
+};
 let cache: Map<string, StockInfo> | null = null;
 let cacheAt = 0;
 let inflight: Promise<Map<string, StockInfo>> | null = null;
@@ -51,7 +56,12 @@ async function fetchStock(): Promise<Map<string, StockInfo>> {
     .then((d) => {
       const map = new Map<string, StockInfo>();
       for (const p of d.products ?? [])
-        map.set(p.slug, { stock: p.stock ?? null, lowStockThreshold: p.lowStockThreshold });
+        map.set(p.slug, {
+          stock: p.stock ?? null,
+          lowStockThreshold: p.lowStockThreshold,
+          allowPreorder: Boolean(p.allowPreorder),
+          preorderDispatchDate: p.preorderDispatchDate ?? null,
+        });
       cache = map; cacheAt = Date.now();
       listeners.forEach((fn) => fn());
       return map;

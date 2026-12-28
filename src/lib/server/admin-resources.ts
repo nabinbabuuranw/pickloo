@@ -23,6 +23,9 @@ export const productSchema = z.object({
   // Prompt 6: per-product low-stock threshold + reason for a stock set
   // (the change itself is ledger-first via server/stock, never silent).
   lowStockThreshold: z.number().int().min(0).max(100000).optional(),
+  // Pre-orders: owner-enabled per product + expected dispatch date.
+  allowPreorder: z.boolean().optional(),
+  preorderDispatchDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   stockReason: z.string().trim().max(300).optional(),
   isActive: z.boolean().optional(),
   image: z.string().max(500).optional(),
@@ -331,14 +334,16 @@ export async function adminCreate(
       const inserted = await client.query(
         `INSERT INTO products (slug, name, weight_grams, price_paisa, compare_at_paisa,
            stock, low_stock_threshold, is_active, image, category_slug, description, sku,
-           ingredients, allergens, net_weight, shelf_life, storage_instructions, food_licence, images)
-         VALUES ($1,$2,$3,$4,$5,NULL,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb) RETURNING *`,
+           ingredients, allergens, net_weight, shelf_life, storage_instructions, food_licence, images,
+           allow_preorder, preorder_dispatch_date)
+         VALUES ($1,$2,$3,$4,$5,NULL,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19,$20) RETURNING *`,
         [d.slug, d.name, d.weightGrams, d.pricePaisa, d.compareAtPaisa ?? null,
          d.lowStockThreshold ?? 10, d.isActive ?? true, d.images?.[0]?.url ?? d.image ?? "",
          d.categorySlug ?? "chicken-pickle", d.description ?? "", d.sku ?? "",
          d.ingredients ?? "", d.allergens ?? "", d.netWeight ?? "",
          d.shelfLife ?? "", d.storage ?? "", d.foodLicence ?? "",
-         JSON.stringify(d.images ?? [])],
+         JSON.stringify(d.images ?? []),
+         d.allowPreorder ?? false, d.preorderDispatchDate ?? null],
       );
       if (d.stock !== undefined && d.stock !== null) {
         const change = await setStockLevel(client, {
@@ -516,6 +521,8 @@ export async function adminUpdate(
            storage_instructions = COALESCE($17, storage_instructions),
            food_licence = COALESCE($18, food_licence),
            images = COALESCE($19::jsonb, images),
+           allow_preorder = COALESCE($20, allow_preorder),
+           preorder_dispatch_date = CASE WHEN $21::boolean THEN $22 ELSE preorder_dispatch_date END,
            updated_at = now()
          WHERE slug = $1 RETURNING *`,
         [id, d.name ?? null, d.weightGrams ?? null, d.pricePaisa ?? null,
@@ -525,7 +532,9 @@ export async function adminUpdate(
          d.description ?? null, d.sku ?? null,
          d.ingredients ?? null, d.allergens ?? null, d.netWeight ?? null,
          d.shelfLife ?? null, d.storage ?? null, d.foodLicence ?? null,
-         d.images ? JSON.stringify(d.images) : null],
+         d.images ? JSON.stringify(d.images) : null,
+         d.allowPreorder ?? null,
+         d.preorderDispatchDate !== undefined, d.preorderDispatchDate ?? null],
       );
       if (!rows.rows[0]) return null;
       if (d.stock !== undefined) {

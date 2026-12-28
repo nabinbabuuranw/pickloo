@@ -63,6 +63,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: "System",
     items: [
       { href: "/admin", label: "Overview", permission: null },
+      { href: "/admin/preorders", label: "Pre-orders", permission: "orders:read" },
       { href: "/admin/refunds", label: "Refunds", permission: "refunds:write" },
       { href: "/admin/tickets", label: "Tickets", permission: "support:write" },
       { href: "/admin/delivery", label: "Delivery settings", permission: "delivery:write" },

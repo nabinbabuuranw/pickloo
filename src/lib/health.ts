@@ -1,15 +1,22 @@
 /**
  * Health status composition (pure, unit-tested). Honest degradation:
- * a configured-but-unreachable DB or a catalogue running on its code
- * fallback is `degraded`; an unconfigured DB is the labelled demo mode,
- * reported via dbConfigured=false rather than as a fault. No error
- * messages or connection details ever leave through /api/health.
+ * a configured-but-down DB or a catalogue running on its fallback is
+ * `degraded`; a database still waking from cold start is `warming` —
+ * NOT unhealthy and never a go-live blocker (only `down` blocks).
+ * An unconfigured DB is the labelled demo mode, reported via
+ * dbConfigured=false rather than as a fault. No error messages or
+ * connection details ever leave through /api/health.
  */
+export type HealthDbState = "ok" | "warming" | "down";
+
 export interface HealthInput {
   dbConfigured: boolean;
-  /** Result of the live DB ping; null when not configured / not run. */
-  dbPingOk: boolean | null;
+  /** Tri-state probe result; null when not configured / not run. */
+  dbState?: HealthDbState | null;
+  /** Legacy boolean ping (kept for older callers/tests). */
+  dbPingOk?: boolean | null;
   catalogueDegraded: boolean;
+  catalogueStale?: boolean;
   clerkConfigured: boolean;
   ownerEmailConfigured: boolean;
   siteUrl: string;
@@ -18,22 +25,33 @@ export interface HealthInput {
 }
 
 export function buildHealthStatus(input: HealthInput) {
-  const dbHealthy = input.dbConfigured ? input.dbPingOk === true : false;
-  const degraded =
-    input.catalogueDegraded || (input.dbConfigured && !dbHealthy);
+  const dbState: HealthDbState | null = !input.dbConfigured
+    ? null
+    : input.dbState ??
+      (input.dbPingOk === true ? "ok" : input.dbPingOk === false ? "down" : null);
+  const dbHealthy = dbState === "ok";
+  const warming = dbState === "warming";
+  const down = input.dbConfigured && dbState === "down";
+  // Warming alone is not degradation; a stale/degraded catalogue or a
+  // genuinely down database is.
+  const degraded = input.catalogueDegraded || down;
   return {
     ok: !degraded,
     dbConfigured: input.dbConfigured,
+    dbState,
     dbHealthy,
+    warming,
     catalogueDegraded: input.catalogueDegraded,
+    catalogueStale: input.catalogueStale ?? false,
     degraded,
     clerkConfigured: input.clerkConfigured,
     ownerEmailConfigured: input.ownerEmailConfigured,
     // Go-live blockers monitoring/owner can see without secrets.
+    // Warming never blocks — only a down database does.
     blockers: [
       ...(input.ownerEmailConfigured ? [] : ["order-email-not-configured"]),
       ...(input.clerkConfigured ? [] : ["clerk-not-configured"]),
-      ...(input.dbConfigured && !dbHealthy ? ["database-unhealthy"] : []),
+      ...(down ? ["database-unhealthy"] : []),
     ],
     paymentGateways: input.paymentGateways ?? [],
     siteUrl: input.siteUrl,

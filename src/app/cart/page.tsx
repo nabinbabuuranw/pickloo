@@ -14,6 +14,7 @@ import { calculateOrderTotals } from "@/lib/demo-db";
 import { EmptyState, PageShell, PendingNotice } from "@/components/ui";
 import { CartIcon } from "@/components/cart-icon";
 import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
+import { cartPreorderSummary, formatPreorderDate, PREORDER_MAX_QUANTITY } from "@/lib/preorder";
 
 export default function CartPage() {
   const { lines, subtotalPaisa, updateQuantity, removeFromCart, clearCart, hydrated,
@@ -65,13 +66,29 @@ export default function CartPage() {
                         line.name
                       )}
                     </h2>
-                    <p className="text-sm text-charcoal/60">{line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each</p>
-                    {(() => { const l = storefrontStockLabel(stockById[line.productId], lowStockThresholdById[line.productId]); return (l && l !== "In stock") || line.quantity > maxQuantityForStock(stockById[line.productId]); })() && (
+                    <p className="text-sm text-charcoal/60">{line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each
+                      {line.isPreorder && (
+                        <span className="ml-2 rounded-full bg-secondary-dark px-2 py-0.5 text-[11px] font-bold text-white">Pre-order</span>
+                      )}
+                    </p>
+                    {line.isPreorder && (
+                      <p className="mt-1 text-xs font-semibold text-secondary-dark">
+                        {formatPreorderDate(line.preorderDispatchDate)
+                          ? `Dispatch by ${formatPreorderDate(line.preorderDispatchDate)} · `
+                          : ""}Cash on Delivery only — nothing to pay now.
+                      </p>
+                    )}
+                    {!line.isPreorder && (() => { const l = storefrontStockLabel(stockById[line.productId], lowStockThresholdById[line.productId]); return (l && l !== "In stock") || line.quantity > maxQuantityForStock(stockById[line.productId]); })() && (
                       <p className="mt-1 text-xs font-bold text-primary-dark">
                         {storefrontStockLabel(stockById[line.productId],
                           lowStockThresholdById[line.productId])}
                         {line.quantity > maxQuantityForStock(stockById[line.productId])
                           ? ` — over limit (max ${maxQuantityForStock(stockById[line.productId])}), reduce quantity to check out. Nothing was changed for you.` : ""}
+                      </p>
+                    )}
+                    {line.isPreorder && line.quantity > PREORDER_MAX_QUANTITY && (
+                      <p role="alert" className="mt-1 text-xs font-bold text-primary-dark">
+                        Over the pre-order limit (max {PREORDER_MAX_QUANTITY}) — reduce quantity to check out. Nothing was changed for you.
                       </p>
                     )}
                     <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -89,7 +106,7 @@ export default function CartPage() {
                           type="button"
                           className="w-9 h-10 rounded-r-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
                           aria-label={`Increase quantity of ${line.name}`}
-                          disabled={line.quantity >= maxQuantityForStock(stockById[line.productId])}
+                          disabled={line.quantity >= (line.isPreorder ? PREORDER_MAX_QUANTITY : maxQuantityForStock(stockById[line.productId]))}
                           onClick={() => updateQuantity(line.productId, line.quantity + 1)}
                         >
                           +
@@ -115,6 +132,11 @@ export default function CartPage() {
 
           <aside className="bg-white rounded-[2rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
             <h2 className="text-lg font-extrabold text-charcoal">Order Summary</h2>
+            {cartPreorderSummary(lines).copy && (
+              <p role="status" className="mt-4 rounded-xl bg-secondary-soft p-3 text-xs font-semibold text-secondary-dark">
+                {cartPreorderSummary(lines).copy}
+              </p>
+            )}
             <dl className="mt-4 space-y-2.5 text-sm">
               <div className="flex justify-between">
                 <dt className="text-charcoal/65">Subtotal</dt>

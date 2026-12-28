@@ -118,7 +118,10 @@ export function Invoice({ order, real = false }: { order: OrderLike; real?: bool
           <th className="py-2">Item</th><th>Qty</th><th>Unit</th><th className="text-right">Line total</th></tr></thead>
         <tbody>{order.items.map((i) => (
           <tr key={i.productId} className="border-b border-line">
-            <td className="py-2">{i.name} {i.weightGrams}g</td><td>{i.quantity}</td>
+            <td className="py-2">{i.name} {i.weightGrams}g
+              {(i as { isPreorder?: boolean }).isPreorder && (
+                <span className="ml-2 rounded-full bg-secondary-dark px-2 py-0.5 text-[11px] font-bold text-white">Pre-order</span>
+              )}</td><td>{i.quantity}</td>
             <td>{formatNpr(i.unitPricePaisa)}</td>
             <td className="text-right font-semibold">{formatNpr(i.unitPricePaisa * i.quantity)}</td></tr>))}
         </tbody>

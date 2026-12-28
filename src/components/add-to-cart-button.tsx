@@ -5,17 +5,18 @@ import { motionTransition } from "@/lib/motion";
 import type { AddActionState } from "./use-add-to-cart-action";
 
 const BASE =
-  "relative inline-flex items-center justify-center overflow-hidden rounded-full font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark";
+  "press relative inline-flex items-center justify-center overflow-hidden rounded-full font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark";
 
 const TONE: Record<AddActionState, string> = {
   idle: "bg-primary-dark text-white hover:bg-primary-darker",
+  preorder: "bg-secondary-dark text-white hover:bg-charcoal",
   success: "bg-secondary-dark text-white",
   proceed: "bg-charcoal-deep text-white hover:bg-charcoal",
   capped: "bg-primary-dark/50 text-white cursor-not-allowed",
   out: "bg-primary-dark/50 text-white cursor-not-allowed",
 };
 
-const STATES: AddActionState[] = ["idle", "success", "proceed", "capped", "out"];
+const STATES: AddActionState[] = ["idle", "preorder", "success", "proceed", "capped", "out"];
 
 /**
  * One button element for every add-to-cart state. All labels stay mounted,
@@ -45,6 +46,7 @@ export function AddToCartButton({
     : state === "success" ? "Added to cart"
     : state === "out" ? "Out of stock"
     : state === "capped" ? cappedLabel
+    : state === "preorder" ? "Pre-order"
     : "Add to cart";
 
   const label = (s: AddActionState) =>
@@ -52,6 +54,7 @@ export function AddToCartButton({
     : s === "success" ? "Added"
     : s === "out" ? "Out of Stock"
     : s === "capped" ? cappedLabel
+    : s === "preorder" ? "Pre-order"
     : "Add to Cart";
 
   return (

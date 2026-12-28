@@ -16,12 +16,13 @@ export const dynamic = "force-dynamic";
  * or connection information is exposed.
  */
 export async function GET() {
-  const dbPingOk = dbConfigured ? await pingCatalogue() : null;
+  const dbState = dbConfigured ? await pingCatalogue() : null;
   return json(
     buildHealthStatus({
       dbConfigured,
-      dbPingOk,
+      dbState,
       catalogueDegraded: catalogueHealth().degraded,
+      catalogueStale: catalogueHealth().stale,
       clerkConfigured: clerkServerConfigured,
       ownerEmailConfigured: ownerEmailConfigured(),
       siteUrl: SITE.url,

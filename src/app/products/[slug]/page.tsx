@@ -7,6 +7,7 @@ import { getCatalogue } from "@/lib/server/catalogue";
 import { formatNpr } from "@/lib/money";
 import { SITE } from "@/lib/site";
 import { ProductGallery } from "@/components/product-gallery";
+import { ScrollReveal } from "@/components/scroll-reveal";
 import { ProductTabs } from "@/components/product-tabs";
 import { ProductReviews } from "@/components/product-reviews";
 import { RecentlyViewed } from "@/components/recently-viewed";
@@ -14,6 +15,7 @@ import { ProductCard } from "@/components/product-card";
 import { ProductDetailActions } from "@/components/product-detail-actions";
 import { PendingNotice } from "@/components/ui";
 import { storefrontStockLabel } from "@/lib/stock";
+import { purchaseState } from "@/lib/preorder";
 
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ slug: p.slug }));
@@ -45,7 +47,7 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { products: catalogue } = await getCatalogue();
+  const { products: catalogue, degraded, stale } = await getCatalogue();
   const product = catalogue.find((p) => p.slug === slug) ?? getProductBySlug(slug);
   if (!product) notFound();
 
@@ -79,10 +81,12 @@ export default async function ProductPage({
       seller: { "@id": `${SITE.url}/#organization` },
       priceCurrency: "NPR",
       price: (product.pricePaisa / 100).toFixed(2),
-      ...(product.stock != null
+      ...(!degraded && product.stock != null
         ? { availability: product.stock > 0
             ? "https://schema.org/InStock"
-            : "https://schema.org/OutOfStock" }
+            : product.allowPreorder
+              ? "https://schema.org/PreOrder"
+              : "https://schema.org/OutOfStock" }
         : {}),
       url: `${SITE.url}/products/${product.slug}`,
     },
@@ -120,8 +124,22 @@ export default async function ProductPage({
         <span aria-current="page" className="text-charcoal font-medium">{product.name}</span>
       </nav>
 
+      {degraded && (
+        <div role="alert" className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-semibold">We are having trouble loading live product details right now.</p>
+          <p className="mt-1">
+            {stale
+              ? "Showing the last known details — price and availability are confirmed at checkout. "
+              : "Showing saved details — availability is confirmed at checkout. "}
+            <Link href={`/products/${product.slug}`} className="font-semibold underline">Retry</Link>
+            {" "}or call{" "}
+            <a href={SITE.phoneHref} className="font-semibold underline">{SITE.phoneDisplay}</a>.
+          </p>
+        </div>
+      )}
+
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
-        <ProductGallery product={product} />
+        <ScrollReveal distance={24}><ProductGallery product={product} /></ScrollReveal>
 
         <div>
           <p className="text-sm font-semibold text-charcoal-deep">Chicken Pickle · Made in Nepal</p>
@@ -132,11 +150,25 @@ export default async function ProductPage({
           <p className="mt-4">
             <span className="text-3xl font-extrabold text-primary-dark">{formatNpr(product.pricePaisa)}</span>
           </p>
-          {storefrontStockLabel(product.stock, product.lowStockThreshold) && (
-            <p className="mt-1 text-sm font-bold text-primary-dark">
-              {storefrontStockLabel(product.stock, product.lowStockThreshold)}
-            </p>
-          )}
+          {(() => {
+            const purchase = purchaseState({
+              stock: product.stock ?? null,
+              lowStockThreshold: product.lowStockThreshold,
+              allowPreorder: product.allowPreorder,
+              preorderDispatchDate: product.preorderDispatchDate,
+            });
+            return purchase.isPreorder ? (
+              <p className="mt-2">
+                <span className="rounded-full bg-secondary-dark px-3 py-1 text-xs font-bold text-white">
+                  {purchase.badge}
+                </span>
+              </p>
+            ) : storefrontStockLabel(product.stock, product.lowStockThreshold) ? (
+              <p className="mt-1 text-sm font-bold text-primary-dark">
+                {storefrontStockLabel(product.stock, product.lowStockThreshold)}
+              </p>
+            ) : null;
+          })()}
           <div className="mt-5">
             <p className="text-sm font-semibold" id="size-label">Jar size</p>
             <div className="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="size-label">

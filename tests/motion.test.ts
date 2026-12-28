@@ -75,3 +75,12 @@ describe("professional motion upgrade", () => {
     expect(MOTION.revealDurationS).toBeLessThanOrEqual(0.4);
   });
 });
+import { DIST, DUR, STAGGER, VIEWPORT } from "@/lib/motion";
+describe("site-wide motion scroll both ways", () => {
+  it("re-arms viewport, durations/distances capped", () => {
+    expect(VIEWPORT.once).toBe(false);
+    expect(Math.max(...Object.values(DUR))).toBeLessThanOrEqual(0.45);
+    expect(Math.max(...Object.values(DIST))).toBeLessThanOrEqual(24);
+    expect(STAGGER.max).toBeLessThanOrEqual(0.28);
+  });
+});

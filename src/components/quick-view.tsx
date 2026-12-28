@@ -25,8 +25,15 @@ export function QuickView({
   const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const stockLabel = storefrontStockLabel(product.stock, product.lowStockThreshold);
-  const { state, outOfStock, maxQuantity, message, activate } = useAddToCartAction(product, quantity, product.stock);
+  const { state, outOfStock, isPreorder, purchase, maxQuantity, message, activate } =
+    useAddToCartAction(product, quantity, product.stock, {
+      allowPreorder: product.allowPreorder,
+      preorderDispatchDate: product.preorderDispatchDate,
+      lowStockThreshold: product.lowStockThreshold,
+    });
+  const stockLabel = isPreorder
+    ? purchase.badge
+    : storefrontStockLabel(product.stock, product.lowStockThreshold);
   const wishlisted = isWishlisted(product.id);
 
   useEffect(() => {
@@ -83,7 +90,12 @@ export function QuickView({
             </p>
             <p className="text-xs text-charcoal/50">
             </p>
-            {stockLabel && !outOfStock && stockLabel !== "In stock" && (
+            {isPreorder && (
+              <p className="mt-2 text-sm font-bold text-secondary-dark">
+                Sold out for now — pre-order up to {maxQuantity} jars. Cash on Delivery only.
+              </p>
+            )}
+            {stockLabel && !outOfStock && !isPreorder && stockLabel !== "In stock" && (
               <p className="mt-2 text-sm font-bold text-warning">{stockLabel}</p>
             )}
             <p className="mt-3 text-sm text-charcoal/80">{product.description}</p>
