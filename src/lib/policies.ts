@@ -41,6 +41,7 @@ export const POLICIES: Record<"shipping" | "returns" | "privacy" | "terms", Poli
       { heading: "Prices and payment", body: ["Prices are shown in Nepalese Rupees (NPR). Payment is Cash on Delivery. Where a delivery area fee applies it is shown at checkout and included in the order total; where no area fee applies yet, the delivery charge is confirmed by phone before dispatch."] },
       { heading: "Product information", body: ["Jar sizes and prices are shown on each product page. If we spot an error in a price or description, we will tell you on the confirmation call before dispatch."] },
       { heading: "Accounts", body: ["Keep your account sign-in details to yourself. You are responsible for orders placed through your account."] },
+      { heading: "Content and copying", body: ["The text, product photography, logo and other content on this website belong to Pickloo. Please do not copy, scrape or reuse them on other websites, shops or social media, and do not use them to train AI models or build datasets, without our written permission first. AI training crawlers and AI answer fetchers are disallowed in our robots.txt. Sharing a link to this website is always welcome. To ask for permission, contact us using the details below."] },
     ],
   },
 };

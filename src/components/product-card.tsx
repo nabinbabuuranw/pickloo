@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ViewTransition, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition, productViewTransitionName } from "@/lib/motion";
-import { FadeImage } from "./motion/fade-image";
+import { ProtectedImage } from "./protected-image";
 import { AddToCartLabel } from "./motion/add-to-cart-label";
 import { isPackshot, type Product, productAlt } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
@@ -93,7 +93,7 @@ export function ProductCard({
           {sharedImageTransition ? (
             <ViewTransition name={productViewTransitionName(product.slug)}>
               <span className="absolute inset-0 block">
-                <FadeImage
+                <ProtectedImage
                   src={product.image}
                   alt={productAlt(product)}
                   fill
@@ -103,7 +103,7 @@ export function ProductCard({
               </span>
             </ViewTransition>
           ) : (
-            <FadeImage
+            <ProtectedImage
               src={product.image}
               alt={productAlt(product)}
               fill

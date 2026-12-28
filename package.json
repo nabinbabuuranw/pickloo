@@ -28,7 +28,8 @@
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "blur": "node scripts/build-blur.mjs"
+    "blur": "node scripts/build-blur.mjs",
+    "watermark": "node scripts/watermark.mjs"
   },
   "version": "0.1.0"
 }
