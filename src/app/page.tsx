@@ -125,11 +125,11 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-        <div className="border-t border-white/10 bg-primary-dark py-2.5 text-white">
+        <div className="border-y border-gold/40 bg-primary-dark py-3.5 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]">
           <Marquee
-            speed={38}
-            gapRem={2}
-            className="text-sm font-extrabold uppercase tracking-[0.2em]"
+            speed={54}
+            gapRem={2.25}
+            className="text-base font-black uppercase tracking-[0.18em] sm:text-lg"
             items={[
               "Made in Nepal",
               "Small batch",

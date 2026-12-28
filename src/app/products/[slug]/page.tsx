@@ -16,6 +16,7 @@ import { ProductDetailActions } from "@/components/product-detail-actions";
 import { PendingNotice } from "@/components/ui";
 import { storefrontStockLabel } from "@/lib/stock";
 import { purchaseState } from "@/lib/preorder";
+import { Marquee } from "@/components/marquee";
 
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ slug: p.slug }));
@@ -243,6 +244,14 @@ export default async function ProductPage({
           </ScrollStaggerItem>
         </ScrollStagger>
       </div>
+
+      <Marquee
+        speed={50}
+        direction="right"
+        gapRem={2.25}
+        className="mt-10 rounded-2xl border border-gold/40 bg-primary-dark py-3.5 text-sm font-black uppercase tracking-[0.18em] text-white sm:text-base"
+        items={["Made in Nepal", "Small batch", "Cash on delivery", "250g", "500g", "1000g"]}
+      />
 
       <section lang="ne" className="mt-8 rounded-2xl border border-line bg-white p-5">
         <h2 className="text-lg font-bold">पिक्लुको चिकन अचार</h2>

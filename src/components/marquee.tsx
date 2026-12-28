@@ -24,6 +24,7 @@ export function Marquee({
   gapRem = 2,
   className = "",
   itemClassName = "",
+  separator = "✦",
 }: {
   items: ReactNode[];
   /** Pixels per second. 30 to 60 reads as calm; above 80 is a ticker. */
@@ -32,6 +33,8 @@ export function Marquee({
   gapRem?: number;
   className?: string;
   itemClassName?: string;
+  /** Decorative divider rendered after every item. */
+  separator?: string;
 }) {
   const reduced = useReducedMotion();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -86,7 +89,12 @@ export function Marquee({
     return (
       <div className={className}>
         <div className={`flex flex-wrap items-center gap-x-6 gap-y-2 ${itemClassName}`}>
-          {items.map((item, i) => <span key={i}>{item}</span>)}
+          {items.map((item, i) => (
+            <span key={i} className="inline-flex items-center gap-6">
+              <span>{item}</span>
+              <span aria-hidden="true" className="text-brand-yellow">{separator}</span>
+            </span>
+          ))}
         </div>
       </div>
     );
@@ -112,7 +120,10 @@ export function Marquee({
             aria-hidden="true"
           >
             {items.map((item, i) => (
-              <span key={i} className={itemClassName}>{item}</span>
+              <span key={i} className={`inline-flex items-center gap-[var(--marquee-gap,2rem)] ${itemClassName}`}>
+                <span>{item}</span>
+                <span aria-hidden="true" className="text-brand-yellow">{separator}</span>
+              </span>
             ))}
           </div>
         ))}

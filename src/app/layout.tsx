@@ -105,10 +105,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 <Header />
                 <div className="flex-1"><PageTransition>{children}</PageTransition></div>
                 <Marquee
-                  speed={34}
+                  speed={48}
                   direction="right"
-                  gapRem={1.5}
-                  className="border-t border-line bg-warm py-3 text-xs font-bold uppercase tracking-[0.24em] text-charcoal/70"
+                  gapRem={2}
+                  className="border-y border-gold/40 bg-label-black py-3.5 text-sm font-black uppercase tracking-[0.2em] text-brand-yellow sm:text-base"
                   items={["250g", "500g", "1000g", "One flavour, three rituals", "Pickloo Family"]}
                 />
                 <Footer />
@@ -123,10 +123,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Header />
               <div className="flex-1"><PageTransition>{children}</PageTransition></div>
                 <Marquee
-                  speed={34}
+                  speed={48}
                   direction="right"
-                  gapRem={1.5}
-                  className="border-t border-line bg-warm py-3 text-xs font-bold uppercase tracking-[0.24em] text-charcoal/70"
+                  gapRem={2}
+                  className="border-y border-gold/40 bg-label-black py-3.5 text-sm font-black uppercase tracking-[0.2em] text-brand-yellow sm:text-base"
                   items={["250g", "500g", "1000g", "One flavour, three rituals", "Pickloo Family"]}
                 />
                 <Footer />

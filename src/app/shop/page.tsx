@@ -7,6 +7,7 @@ import { ShopBrowser } from "@/components/shop-browser";
 import { isSortId } from "@/lib/shop-sort";
 import { getCatalogue } from "@/lib/server/catalogue";
 import { SITE } from "@/lib/site";
+import { Marquee } from "@/components/marquee";
 
 export const metadata = pageMetadata({
   title: "Buy Chicken Pickle Online",
@@ -24,6 +25,12 @@ export default function ShopPage({ searchParams }: { searchParams: ShopSearchPar
       title="Shop Pickloo"
       intro="Chicken achar online in Nepal — mangsher achar in three jar sizes, cash on delivery."
     >
+      <Marquee
+        speed={50}
+        gapRem={2.25}
+        className="mb-8 rounded-2xl border border-gold/40 bg-label-black py-3.5 text-sm font-black uppercase tracking-[0.18em] text-white sm:text-base"
+        items={["250g", "500g", "1000g", "Small batch", "Cash on delivery", "Inaruwa-1, Sunsari"]}
+      />
       <Suspense fallback={<SkeletonProductGrid count={6} />}>
         <ShopContent searchParams={searchParams} />
       </Suspense>

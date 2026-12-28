@@ -6,6 +6,8 @@ const marquee = readFileSync("src/components/marquee.tsx", "utf8");
 const autoRow = readFileSync("src/components/auto-row.tsx", "utf8");
 const page = readFileSync("src/app/page.tsx", "utf8");
 const layout = readFileSync("src/app/layout.tsx", "utf8");
+const shop = readFileSync("src/app/shop/page.tsx", "utf8");
+const product = readFileSync("src/app/products/[slug]/page.tsx", "utf8");
 
 describe("marquee + auto row", () => {
   it("loop travels exactly one copy width, linear, will-change only while playing", () => {
@@ -24,13 +26,22 @@ describe("marquee + auto row", () => {
     expect(marquee).not.toContain("requestAnimationFrame");
   });
 
-  it("exactly two strips with fixed facts, no unverified delivery claim", () => {
+  it("visible strips on home/shop/product/footer with fixed facts only", () => {
     expect(page).toContain('"Cash on delivery"');
     expect(page).not.toContain('"Cash on delivery across Nepal"');
     expect((page.match(/<Marquee/g) ?? []).length).toBe(1);
+    expect(page).toContain("speed={54}");
+    expect(page).toContain("text-base font-black");
     // layout has two render branches of the same footer strip
     expect((layout.match(/<Marquee/g) ?? []).length).toBe(2);
     expect(layout).toContain('direction="right"');
+    expect(layout).toContain("bg-label-black");
+    expect(layout).toContain("text-brand-yellow");
+    expect((shop.match(/<Marquee/g) ?? []).length).toBe(1);
+    expect(shop).toContain('"Inaruwa-1, Sunsari"');
+    expect((product.match(/<Marquee/g) ?? []).length).toBe(1);
+    expect(product).toContain('"Made in Nepal"');
+    expect(marquee).toContain('separator = "✦"');
   });
 
   it("auto row: 4.5s step, 6s hold, desktop grid no-op, reduced no interval", () => {
