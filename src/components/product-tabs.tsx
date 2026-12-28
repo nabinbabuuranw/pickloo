@@ -114,7 +114,7 @@ export function ProductTabs({ product }: { product: Product }) {
           <div>
             <ul className="list-disc pl-5 space-y-2">
               <li>Cash on Delivery (COD) — pay in cash when your order arrives.</li>
-              <li>Delivery charge is confirmed by phone after you order, unless your district shows a fee at checkout.</li>
+              <li>Delivery charge is shown at checkout for your district and area and added to your order total. See the <Link href="/delivery" className="font-semibold text-primary-dark underline">Delivery Areas &amp; Fees</Link> page for the full list; where no area fee applies yet, it is confirmed by phone before dispatch.</li>
               <li>Online payments (eSewa / Khalti / Fonepay) are not available.</li>
             </ul>
             <p className="mt-4 flex flex-wrap gap-4">

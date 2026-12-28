@@ -1,21 +1,33 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Eyebrow, LogoMark } from "./brand";
+import { ScrollReveal } from "./scroll-reveal";
+import { MOTION } from "@/lib/motion";
 
 export function PageShell({
   title,
   intro,
   children,
+  revealHeader = true,
 }: {
   title: string;
   intro?: string;
   children: ReactNode;
+  /** Checkout opts out: no entrance animation while paying. */
+  revealHeader?: boolean;
 }) {
-  return (
-    <main className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16">
+  const header = (
+    <>
       <Eyebrow>PICKLOO — Taste of Nepal</Eyebrow>
       <h1 className="mt-3 text-4xl sm:text-5xl font-bold text-charcoal">{title}</h1>
       {intro && <p className="mt-3 text-charcoal/70 max-w-3xl">{intro}</p>}
+    </>
+  );
+  return (
+    <main className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16">
+      {revealHeader
+        ? <ScrollReveal distance={MOTION.pageRisePx}>{header}</ScrollReveal>
+        : header}
       <div className="mt-8">{children}</div>
     </main>
   );

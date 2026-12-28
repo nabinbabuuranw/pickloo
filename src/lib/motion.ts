@@ -30,17 +30,17 @@ export const MOTION = {
   /** Image skeleton shimmer sweep (s), via --shimmer-duration in globals.css. */
   skeletonShimmerDurationS: 1.4,
   /** Scroll reveal starts here, not at 0: content stays readable mid-animation. */
-  revealFromOpacity: 0.6,
+  revealFromOpacity: 0.35,
   /** Mobile bottom-nav active label scale. */
   bottomNavActiveScale: 1.1,
   bottomNavDurationS: 0.15,
   /** Professional upgrade: page entrance + scroll reveal + stagger. */
   pageRisePx: 8,
   pageDurationS: 0.28,
-  revealRisePx: 14,
-  revealDurationS: 0.36,
-  staggerStepS: 0.06,
-  staggerMaxDelayS: 0.3,
+  revealRisePx: 24,
+  revealDurationS: 0.5,
+  staggerStepS: 0.07,
+  staggerMaxDelayS: 0.32,
 } as const;
 
 /** Stagger delay for item i, capped so long grids never feel slow. */
@@ -78,10 +78,9 @@ export function productViewTransitionName(slug: string): string {
 }
 
 /**
- * LEGACY token set. Kept only because src/components/scroll-reveal.tsx uses it.
- * New work uses MOTION above. Deliberately NOT merged: scroll-reveal uses
- * DUR.base (0.28s) while MOTION.revealDurationS is 0.36s, so merging would
- * silently retime every reveal — an owner visual decision, not a cleanup.
+ * LEGACY token set. Scroll reveals now use MOTION above (owner-approved
+ * visible-motion pass: 0.35 opacity, 24px, 0.5s). DUR remains for the
+ * plane flight and account-row exit; do not retime those via reveal tokens.
  */
 export const DUR = { fast: 0.16, base: 0.28, slow: 0.44 } as const;
 export const DIST = { xs: 4, sm: 8, soft: 12, md: 14, lg: 24 } as const;

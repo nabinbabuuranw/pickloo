@@ -15,6 +15,7 @@ import { EmptyState, PageShell, PendingNotice } from "@/components/ui";
 import { CartIcon } from "@/components/cart-icon";
 import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
 import { cartPreorderSummary, formatPreorderDate, PREORDER_MAX_QUANTITY } from "@/lib/preorder";
+import { ScrollReveal } from "@/components/scroll-reveal";
 
 export default function CartPage() {
   const { lines, subtotalPaisa, updateQuantity, removeFromCart, clearCart, hydrated,
@@ -130,7 +131,7 @@ export default function CartPage() {
             </button>
           </div>
 
-          <aside className="bg-white rounded-[2rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
+          <ScrollReveal><aside className="bg-white rounded-[2rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
             <h2 className="text-lg font-extrabold text-charcoal">Order Summary</h2>
             {cartPreorderSummary(lines).copy && (
               <p role="status" className="mt-4 rounded-xl bg-secondary-soft p-3 text-xs font-semibold text-secondary-dark">
@@ -186,7 +187,7 @@ export default function CartPage() {
                 Delivery is calculated from your district and area at checkout.
               </PendingNotice>
             </div>
-          </aside>
+          </aside></ScrollReveal>
         </div>
       )}
     </PageShell>

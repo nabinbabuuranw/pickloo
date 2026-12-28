@@ -21,7 +21,7 @@ export default async function AboutPage() {
   return (
     <PageShell title="About Pickloo">
       <div className="grid gap-8 lg:grid-cols-2 items-start">
-        <ScrollReveal distance={24}><div className="bg-white rounded-[2rem] border border-line shadow-card p-8 space-y-4 text-charcoal/75 leading-relaxed">
+        <ScrollReveal><div className="bg-white rounded-[2rem] border border-line shadow-card p-8 space-y-4 text-charcoal/75 leading-relaxed">
           {published ? (
             contentParagraphs(published.body).map((paragraph, i) => (
               <p key={i} className={i === 0
@@ -56,7 +56,7 @@ export default async function AboutPage() {
             </Link>
           </div>
         </div></ScrollReveal>
-        <ScrollReveal distance={24} index={1}><div className="space-y-5">
+        <ScrollReveal index={1}><div className="space-y-5">
           <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border border-line shadow-card">
             <FadeImage src="/images/pickloo/four-jars-dark.jpg" alt="Pickloo chicken pickle jars with maroon cloth covers on a wooden table" fill sizes="(max-width: 1024px) 90vw, 600px" className="object-cover" />
           </div>

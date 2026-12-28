@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { PageShell } from "./ui";
+import { ScrollReveal } from "./scroll-reveal";
 import {
   contentParagraphs, getPolicyContent,
 } from "@/lib/server/storefront-content";
@@ -28,24 +29,24 @@ export async function PolicyPage({
     <PageShell title={title} intro={intro}>
       <div className="max-w-3xl space-y-6">
         {published ? (
-          <section className="bg-white rounded-[2rem] border border-line shadow-card p-8">
+          <ScrollReveal><section className="bg-white rounded-[2rem] border border-line shadow-card p-8">
             {contentParagraphs(published.body).map((paragraph) => (
               <p key={paragraph} className="mt-3 text-sm leading-relaxed text-charcoal/75 first:mt-0">
                 {paragraph}
               </p>
             ))}
-          </section>
-        ) : sections.map((section) => (
-          <section key={section.heading} className="bg-white rounded-[2rem] border border-line shadow-card p-8">
+          </section></ScrollReveal>
+        ) : sections.map((section, i) => (
+          <ScrollReveal key={section.heading} index={i}><section className="bg-white rounded-[2rem] border border-line shadow-card p-8">
             <h2 className="text-lg font-extrabold text-charcoal">{section.heading}</h2>
             {section.body.map((paragraph) => (
               <p key={paragraph} className="mt-3 text-sm leading-relaxed text-charcoal/75">
                 {paragraph}
               </p>
             ))}
-          </section>
+          </section></ScrollReveal>
         ))}
-        <section className="bg-white rounded-[2rem] border border-line shadow-card p-8">
+        <ScrollReveal><section className="bg-white rounded-[2rem] border border-line shadow-card p-8">
           <h2 className="text-lg font-extrabold text-charcoal">Contact Pickloo</h2>
           <p className="mt-3 text-sm text-charcoal/70">
             Call{" "}
@@ -56,7 +57,7 @@ export async function PolicyPage({
             <Link href="/contact" className="font-semibold text-primary-dark hover:underline">contact page</Link>.
             We are based in {SITE.location}.
           </p>
-        </section>
+        </section></ScrollReveal>
       </div>
     </PageShell>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { TerraceMotif, Wordmark } from "./brand";
+import { ScrollReveal } from "./scroll-reveal";
 import {
   getPublishedContent, getStoreSettings,
 } from "@/lib/server/storefront-content";
@@ -76,8 +77,8 @@ export async function Footer() {
               : "We make everyday food exciting. Made in Inaruwa-1, Sunsari, Nepal."}
           </p>
         </div>
-        {COLUMNS.map((col) => (
-          <nav key={col.title} aria-label={col.title}>
+        {COLUMNS.map((col, i) => (
+          <ScrollReveal key={col.title} index={i}><nav aria-label={col.title}>
             <h2 className="font-sans text-xs font-bold uppercase tracking-[0.22em] mb-4 text-primary-light">{col.title}</h2>
             <ul className="space-y-2 text-sm text-white/80">
               {col.links.map((link) => (
@@ -88,7 +89,7 @@ export async function Footer() {
                 </li>
               ))}
             </ul>
-          </nav>
+          </nav></ScrollReveal>
         ))}
       </div>
       <div aria-hidden="true" className="overflow-hidden px-4 select-none">

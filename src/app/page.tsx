@@ -141,7 +141,7 @@ export default async function HomePage() {
       </section>
 
       {/* Trust strip — only verified facts */}
-      <section aria-label="About Pickloo" className="mx-auto max-w-7xl px-4 sm:px-6 mt-8">
+      <ScrollReveal><section aria-label="About Pickloo" className="mx-auto max-w-7xl px-4 sm:px-6 mt-8">
         <div className="bg-white rounded-[2rem] border border-line shadow-card grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-charcoal/10">
           {[
             { title: "Signature Chicken Pickle", text: "Spicy, masala-daar flavour" },
@@ -154,7 +154,7 @@ export default async function HomePage() {
             </div>
           ))}
         </div>
-      </section>
+      </section></ScrollReveal>
 
 
       {/* Pinned offers — only owner-created, pinned + active offers */}
@@ -250,7 +250,7 @@ export default async function HomePage() {
       </section>
 
       {/* Size ritual — the three jars as a journey, not cards */}
-      <ScrollReveal distance={24}><section className={sectionClass} aria-labelledby="ritual-heading">
+      <ScrollReveal><section className={sectionClass} aria-labelledby="ritual-heading">
         <Eyebrow>Choose your jar</Eyebrow>
         <h2 id="ritual-heading" className="mt-2 text-3xl font-bold text-charcoal sm:text-4xl">One flavour. Three rituals.</h2>
         <RitualRow
@@ -269,7 +269,7 @@ export default async function HomePage() {
       </section></ScrollReveal>
 
       {/* Pairing — verified serving copy only */}
-      <ScrollReveal distance={24}><section className="mt-16 bg-secondary-dark text-white sm:mt-24" aria-labelledby="pairing-heading">
+      <ScrollReveal><section className="mt-16 bg-secondary-dark text-white sm:mt-24" aria-labelledby="pairing-heading">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
           <div className="lg:col-span-5">
             <Eyebrow light>On the plate</Eyebrow>
@@ -309,7 +309,7 @@ export default async function HomePage() {
       <PromoBanner />
 
       {/* Editorial story split */}
-      <ScrollReveal distance={24}><section className={`${sectionClass} relative overflow-hidden rounded-[2rem] bg-charcoal-deep text-white`}>
+      <ScrollReveal><section className={`${sectionClass} relative overflow-hidden rounded-[2rem] bg-charcoal-deep text-white`}>
         <TerraceMotif className="pointer-events-none absolute -bottom-4 right-0 w-2/3 text-secondary/40" />
         <div className="relative grid gap-10 p-8 sm:p-12 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -350,17 +350,17 @@ export default async function HomePage() {
           href="/faq"
           linkLabel="All Questions →"
         />
-        <div className="mt-6 grid gap-3 lg:grid-cols-2 items-start">
+        <ScrollStagger className="mt-6 grid gap-3 lg:grid-cols-2 items-start">
           {FAQS.slice(0, 6).map((faq) => (
-            <details key={faq.question} className="bg-white rounded-2xl border border-line px-6 py-4 group">
+            <ScrollStaggerItem key={faq.question}><details className="bg-white rounded-2xl border border-line px-6 py-4 group">
               <summary className="font-bold text-charcoal cursor-pointer list-none flex justify-between gap-4">
                 {faq.question}
                 <span aria-hidden="true" className="text-primary-dark group-open:rotate-45 transition-transform">+</span>
               </summary>
               <div className="faq-answer"><div><p className="mt-3 text-sm text-charcoal/70 leading-relaxed">{faq.answer}</p></div></div>
-            </details>
+            </details></ScrollStaggerItem>
           ))}
-        </div>
+        </ScrollStagger>
       </section>
 
       {/* Newsletter + support */}

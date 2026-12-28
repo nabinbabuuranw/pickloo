@@ -249,7 +249,7 @@ export default function CheckoutPage() {
 
   if (hydrated && lines.length === 0 && !submitted) {
     return (
-      <PageShell title="Checkout">
+      <PageShell title="Checkout" revealHeader={false}>
         <EmptyState
           title="Your cart is empty"
           message="Add a product before checking out."
@@ -261,7 +261,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <PageShell title="Checkout" intro={real
+    <PageShell title="Checkout" revealHeader={false} intro={real
       ? "Pay cash on delivery, or online where available. Delivery charge depends on your area — see Delivery Areas & Fees."
       : demo
         ? "Demo checkout — creates a labelled DEMO order locally. Orders not live, database setup pending."

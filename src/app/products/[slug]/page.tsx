@@ -7,7 +7,7 @@ import { getCatalogue } from "@/lib/server/catalogue";
 import { formatNpr } from "@/lib/money";
 import { SITE } from "@/lib/site";
 import { ProductGallery } from "@/components/product-gallery";
-import { ScrollReveal } from "@/components/scroll-reveal";
+import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from "@/components/scroll-reveal";
 import { ProductTabs } from "@/components/product-tabs";
 import { ProductReviews } from "@/components/product-reviews";
 import { RecentlyViewed } from "@/components/recently-viewed";
@@ -139,9 +139,11 @@ export default async function ProductPage({
       )}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
-        <ScrollReveal distance={24}><ProductGallery product={product} /></ScrollReveal>
+        {/* Gallery is the LCP element: never wrapped in a reveal. */}
+        <ProductGallery product={product} />
 
-        <div>
+        <ScrollStagger>
+          <ScrollStaggerItem>
           <p className="text-sm font-semibold text-charcoal-deep">Chicken Pickle · Made in Nepal</p>
           <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold text-charcoal">
             {product.name} {product.weightGrams}g Chicken Pickle
@@ -169,6 +171,8 @@ export default async function ProductPage({
               </p>
             ) : null;
           })()}
+          </ScrollStaggerItem>
+          <ScrollStaggerItem>
           <div className="mt-5">
             <p className="text-sm font-semibold" id="size-label">Jar size</p>
             <div className="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="size-label">
@@ -215,7 +219,7 @@ export default async function ProductPage({
             )}
             <div className="flex justify-between px-5 py-3">
               <dt className="text-charcoal/60">Delivery charge</dt>
-              <dd className="font-medium">Confirmed by phone</dd>
+              <dd className="font-medium text-right">Shown at checkout by district &amp; area · <Link href="/delivery" className="font-semibold text-primary-dark underline">Fees</Link></dd>
             </div>
             {foodRows.filter((r) => r.label !== "Net weight").map((row) => (
               <div key={row.label} className="flex justify-between gap-6 px-5 py-3">
@@ -224,7 +228,8 @@ export default async function ProductPage({
               </div>
             ))}
           </dl>
-
+          </ScrollStaggerItem>
+          <ScrollStaggerItem>
           <div className="mt-6">
             <ProductDetailActions product={product} />
           </div>
@@ -235,7 +240,8 @@ export default async function ProductPage({
               <a href={SITE.phoneHref} className="font-semibold underline">{SITE.phoneDisplay}</a>.
             </PendingNotice>
           </div>
-        </div>
+          </ScrollStaggerItem>
+        </ScrollStagger>
       </div>
 
       <section lang="ne" className="mt-8 rounded-2xl border border-line bg-white p-5">
@@ -245,7 +251,7 @@ export default async function ProductPage({
         </p>
       </section>
 
-      <ProductTabs product={product} />
+      <ScrollReveal><ProductTabs product={product} /></ScrollReveal>
 
       {/* Reviews */}
       <section className="mt-14" aria-labelledby="product-reviews-heading">
@@ -268,7 +274,7 @@ export default async function ProductPage({
           </div>
         </section>
       )}
-      <RecentlyViewed currentId={product.id} />
+      <ScrollReveal><RecentlyViewed currentId={product.id} /></ScrollReveal>
     </main>
   );
 }

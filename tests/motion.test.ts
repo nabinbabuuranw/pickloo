@@ -11,7 +11,7 @@ describe("PROMPT 4 motion constants", () => {
     expect(MOTION.cardHoverLiftPx).toBe(2);
     expect(MOTION.cardTapScale).toBe(0.985);
     expect(MOTION.buttonTapScale).toBe(0.97);
-    expect(MOTION.revealFromOpacity).toBe(0.6);
+    expect(MOTION.revealFromOpacity).toBe(0.35);
     expect(MOTION.cardImageHoverScale).toBe(1.03);
   });
 
@@ -71,10 +71,10 @@ describe("productViewTransitionName", () => {
 describe("professional motion upgrade", () => {
   it("stagger capped, page/reveal durations premium-short", () => {
     expect(staggerDelayS(0)).toBe(0);
-    expect(staggerDelayS(2)).toBeCloseTo(0.12);
+    expect(staggerDelayS(2)).toBeCloseTo(0.14);
     expect(staggerDelayS(99)).toBe(MOTION.staggerMaxDelayS);
     expect(MOTION.pageDurationS).toBeLessThanOrEqual(0.3);
-    expect(MOTION.revealDurationS).toBeLessThanOrEqual(0.4);
+    expect(MOTION.revealDurationS).toBe(0.5);
   });
 });
 import { DIST, DUR, STAGGER, VIEWPORT } from "@/lib/motion";
@@ -119,7 +119,7 @@ describe("motion spec invariants (worth-adding pass)", () => {
     expect(VIEWPORT.amount).toBeLessThanOrEqual(0.1);
     // Legacy set differs deliberately; merging must be a conscious decision.
     expect(DUR.base).toBe(0.28);
-    expect(MOTION.revealDurationS).toBe(0.36);
+    expect(MOTION.revealDurationS).toBe(0.5);
     expect(EASE_OUT).toHaveLength(4);
   });
   it("plane fly-to-cart: WAAPI transform only, cap 2, reduced/offscreen-safe, tap-through", () => {
@@ -142,5 +142,43 @@ describe("motion spec invariants (worth-adding pass)", () => {
     for (const f of ["product-detail-actions.tsx", "product-card.tsx", "quick-view.tsx"]) {
       expect(readFileSync(`src/components/${f}`, "utf8")).toContain("flyToCart(");
     }
+  });
+});
+
+describe("visible motion pass", () => {
+  it("tokens: 0.35 opacity, 24px rise, 0.5s, stagger capped 0.32 (budget 0.82 max, delay capped)", () => {
+    expect(MOTION.revealFromOpacity).toBe(0.35);
+    expect(MOTION.revealRisePx).toBe(24);
+    expect(MOTION.revealDurationS).toBe(0.5);
+    expect(MOTION.staggerStepS).toBe(0.07);
+    expect(MOTION.staggerMaxDelayS).toBe(0.32);
+    expect(staggerDelayS(100)).toBe(0.32);
+  });
+  it("distance prop is real, no deprecated hardcode, reduced renders unwrapped", () => {
+    const src = readFileSync("src/components/scroll-reveal.tsx", "utf8");
+    expect(src).toContain("distance = MOTION.revealRisePx");
+    expect(src).toContain("y: distance");
+    expect(src).not.toContain("@deprecated");
+    expect(src).not.toContain("DIST.soft");
+    expect(src).toContain("if (reduced) return <div");
+    expect(src).not.toContain("opacity: 0");
+  });
+  it("coverage: trust/faq/policy/footer/PageShell/cart summary; checkout+LCP gallery excluded", () => {
+    const home = readFileSync("src/app/page.tsx", "utf8");
+    expect(home).toContain('aria-label="About Pickloo"');
+    expect(home).toContain("<ScrollStagger");
+    expect(readFileSync("src/app/faq/page.tsx", "utf8")).toContain("ScrollStaggerItem");
+    expect(readFileSync("src/components/policy-page.tsx", "utf8")).toContain("<ScrollReveal");
+    expect(readFileSync("src/components/footer.tsx", "utf8")).toContain("<ScrollReveal");
+    expect(readFileSync("src/components/ui.tsx", "utf8")).toContain("revealHeader");
+    expect(readFileSync("src/app/checkout/page.tsx", "utf8")).toContain("revealHeader={false}");
+    expect(readFileSync("src/app/cart/page.tsx", "utf8")).toContain("<ScrollReveal><aside");
+    const detail = readFileSync("src/app/products/[slug]/page.tsx", "utf8");
+    expect(detail).not.toContain("<ScrollReveal><ProductGallery");
+    expect(detail).toContain("<ScrollStagger>");
+    expect(detail).toContain("Shown at checkout by district");
+    expect(detail).not.toContain(">Confirmed by phone<");
+    const card = readFileSync("src/components/product-card.tsx", "utf8");
+    expect(card).toContain("whileTap={reduced ? undefined : { scale: MOTION.cardTapScale }}");
   });
 });
