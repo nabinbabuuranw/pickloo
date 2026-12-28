@@ -188,7 +188,7 @@ input, select, textarea { font: inherit; }
 details[open] .faq-answer { grid-template-rows: 1fr; }
 .faq-answer > div { overflow: hidden; }
 .press { transition: transform 160ms cubic-bezier(.22,1,.36,1); }
-.press:active { transform: scale(.98); }
+.press:active { transform: scale(.97); } /* MOTION.buttonTapScale */
 @keyframes page-fade-in { from { opacity: 0; } to { opacity: 1; } }
 ::view-transition-new(.page-fade) { animation: 180ms ease-out both page-fade-in; }
 @media (prefers-reduced-motion: reduce) { .faq-answer { transition: none; } .press:active { transform: none; } }

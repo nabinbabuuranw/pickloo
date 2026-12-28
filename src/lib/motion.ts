@@ -11,7 +11,9 @@ export const MOTION = {
   heroDurationS: 0.3,
   /** Product card hover lift (px), tap scale, image hover scale. */
   cardHoverLiftPx: 2,
-  cardTapScale: 0.98,
+  cardTapScale: 0.985,
+  /** Add-to-cart / Buy Now press scale (mobile hover equivalent). */
+  buttonTapScale: 0.97,
   cardImageHoverScale: 1.03,
   /** Cart badge pop keyframes: 1 -> 1.2 -> 1. */
   badgePopKeyframes: [1, 1.2, 1] as const,
@@ -27,6 +29,8 @@ export const MOTION = {
   imageFadeDurationS: 0.2,
   /** Image skeleton shimmer sweep (s), via --shimmer-duration in globals.css. */
   skeletonShimmerDurationS: 1.4,
+  /** Scroll reveal starts here, not at 0: content stays readable mid-animation. */
+  revealFromOpacity: 0.6,
   /** Mobile bottom-nav active label scale. */
   bottomNavActiveScale: 1.1,
   bottomNavDurationS: 0.15,
@@ -74,7 +78,7 @@ export function productViewTransitionName(slug: string): string {
 }
 
 export const DUR = { fast: 0.16, base: 0.28, slow: 0.44 } as const;
-export const DIST = { xs: 4, sm: 8, md: 14, lg: 24 } as const;
+export const DIST = { xs: 4, sm: 8, soft: 12, md: 14, lg: 24 } as const;
 export const STAGGER = { step: 0.055, max: 0.28 } as const;
 export const EASE = { out: EASE_OUT, inOut: [0.65, 0, 0.35, 1] as const } as const;
 /**

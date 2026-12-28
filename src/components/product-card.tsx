@@ -14,6 +14,7 @@ import { useStore } from "./store-provider";
 import { storefrontStockLabel } from "@/lib/stock";
 import { purchaseState } from "@/lib/preorder";
 import { useLiveStock } from "./live-refresh";
+import { useCanHover } from "./use-can-hover";
 
 export function ProductCard({
   product,
@@ -27,6 +28,7 @@ export function ProductCard({
   sharedImageTransition?: boolean;
 }) {
   const reduced = useReducedMotion();
+  const canHover = useCanHover();
   const { addToCart, toggleWishlist, isWishlisted } = useStore();
   const router = useRouter();
   const [quantity, setQuantity] = useState(1);
@@ -68,7 +70,7 @@ export function ProductCard({
 
   return (
     <motion.article
-      whileHover={reduced ? undefined : { y: -MOTION.cardHoverLiftPx }}
+      whileHover={canHover && !reduced ? { y: -MOTION.cardHoverLiftPx } : undefined}
       whileTap={reduced ? undefined : { scale: MOTION.cardTapScale }}
       transition={motionTransition(0.2, reduced)}
       className={`group bg-white rounded-[1.75rem] border border-line shadow-card hover:border-primary-dark/40 hover:shadow-dialog transition-[border-color,box-shadow] duration-300 p-4 flex ${layout === "list" ? "flex-row gap-4" : "flex-col"}`}
@@ -159,7 +161,7 @@ export function ProductCard({
           type="button"
           disabled={outOfStock}
           onClick={handleAdd}
-          className="flex-1 h-11 rounded-full bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
+          className="press flex-1 h-11 rounded-full bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
         >
           <AddToCartLabel added={added} outOfStock={outOfStock} preorder={isPreorder} />
         </button>
@@ -184,7 +186,7 @@ export function ProductCard({
             if (!r.ok) { setStockMessage(r.message ?? ""); return; }
             router.push("/checkout");
           }}
-          className="h-10 rounded-full border border-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-primary-dark text-sm font-semibold hover:bg-primary-dark hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
+          className="press h-10 rounded-full border border-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-primary-dark text-sm font-semibold hover:bg-primary-dark hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
         >
           {isPreorder ? "Pre-order Now" : "Buy Now"}
         </button>

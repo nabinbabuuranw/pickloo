@@ -13,7 +13,8 @@ import { NewsletterForm } from "@/components/newsletter-form";
 import { PromoBanner } from "@/components/promo-banner";
 import { Eyebrow, LogoMark, TerraceMotif } from "@/components/brand";
 import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from "@/components/scroll-reveal";
-import { HeroParallax } from "@/components/hero-parallax";
+import { ScrollParallax } from "@/components/scroll-parallax";
+import { RitualRow } from "@/components/ritual-row";
 import { HeroIntro } from "@/components/motion/hero-intro";
 
 function SectionHeading({
@@ -104,14 +105,14 @@ export default async function HomePage() {
           </div>
           <div className="relative lg:col-span-5 lg:-mt-4">
             <div className="relative mx-auto aspect-[4/3] max-w-lg overflow-hidden rounded-[2rem] bg-label-black lg:rotate-2">
-              <HeroParallax><FadeImage
+              <ScrollParallax className="h-full w-full"><FadeImage
                 src="/images/pickloo/hero-three-jars.jpg"
                 alt="Three Pickloo chicken pickle jars with maroon cloth covers, twine and wooden spoons"
                 fill
                 priority
                 sizes="(max-width: 1024px) 90vw, 448px"
                 className="object-cover"
-              /></HeroParallax>
+              /></ScrollParallax>
               <LogoMark className="absolute left-4 top-4 h-14 w-14 ring-2 ring-gold/70" />
               <span className="absolute right-4 top-5 rotate-6 rounded-full bg-maroon px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">Chicken Pickle</span>
             </div>
@@ -242,10 +243,9 @@ export default async function HomePage() {
       <ScrollReveal distance={24}><section className={sectionClass} aria-labelledby="ritual-heading">
         <Eyebrow>Choose your jar</Eyebrow>
         <h2 id="ritual-heading" className="mt-2 text-3xl font-bold text-charcoal sm:text-4xl">One flavour. Three rituals.</h2>
-        <div className="relative mt-10 grid gap-10 sm:grid-cols-3 sm:gap-6">
-          <span aria-hidden="true" className="absolute left-0 right-0 top-24 hidden border-t-2 border-dashed border-primary/30 sm:block" />
-          {PRODUCTS.map((p, i) => (
-            <Link key={p.id} href={`/products/${p.slug}`} className={`group relative text-center ${i === 1 ? "sm:-translate-y-6" : ""}`}>
+        <RitualRow
+          items={PRODUCTS.map((p, i) => (
+            <Link key={p.id} href={`/products/${p.slug}`} className={`group relative block text-center ${i === 1 ? "sm:-translate-y-6" : ""}`}>
               <span className="relative mx-auto block aspect-[4/3] w-full max-w-xs overflow-hidden rounded-2xl bg-white transition-transform duration-300 group-hover:-translate-y-1.5">
                 <FadeImage src={p.image} alt={p.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className="object-contain" />
                 <span className="absolute right-3 top-3 grid h-12 w-12 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-[11px] font-extrabold leading-tight text-white ring-2 ring-secondary">{p.weightGrams}<span className="-mt-1">g</span></span>
@@ -255,7 +255,7 @@ export default async function HomePage() {
               <span className="mt-1 block"><span className="font-extrabold">{formatNpr(p.pricePaisa)}</span></span>
             </Link>
           ))}
-        </div>
+        />
       </section></ScrollReveal>
 
       {/* Pairing — verified serving copy only */}
@@ -265,9 +265,9 @@ export default async function HomePage() {
             <Eyebrow light>On the plate</Eyebrow>
             <h2 id="pairing-heading" className="mt-3 text-4xl font-bold leading-tight sm:text-5xl">Made for the meals<br /><span className="italic text-primary-light">you already love.</span></h2>
             <p className="mt-4 max-w-sm text-white/80">Pickloo exists to add flavour, fun and chatkara to everyday food. {SITE.tagline}</p>
-            <div className="relative mt-6 aspect-[4/3] max-w-md overflow-hidden rounded-3xl">
+            <ScrollParallax travel={20} className="relative mt-6 aspect-[4/3] max-w-md overflow-hidden rounded-3xl">
               <FadeImage src="/images/pickloo/dal-bhat-pairing.jpg" alt="Pickloo chicken pickle jar beside a dal-bhat thali on a wooden table" fill sizes="(max-width: 1024px) 90vw, 448px" className="object-cover" />
-            </div>
+            </ScrollParallax>
           </div>
           <ul className="grid gap-px overflow-hidden rounded-3xl bg-white/20 lg:col-span-7 sm:grid-cols-3">
             {[["Dal-Bhat", "A spoon of heat beside the everyday plate."], ["Noodles", "Masala-daar depth, stirred through."], ["Snacks", "The chatkara finish, straight from the jar."]].map(([title, text], i) => (

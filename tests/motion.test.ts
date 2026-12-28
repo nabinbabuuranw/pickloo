@@ -7,9 +7,11 @@ describe("PROMPT 4 motion constants", () => {
     expect(MOTION.heroStaggerS).toBe(0.08);
   });
 
-  it("card hover lift 2px, tap 0.98, image hover 1.03", () => {
+  it("card hover lift 2px, tap 0.985, button tap 0.97, image hover 1.03", () => {
     expect(MOTION.cardHoverLiftPx).toBe(2);
-    expect(MOTION.cardTapScale).toBe(0.98);
+    expect(MOTION.cardTapScale).toBe(0.985);
+    expect(MOTION.buttonTapScale).toBe(0.97);
+    expect(MOTION.revealFromOpacity).toBe(0.6);
     expect(MOTION.cardImageHoverScale).toBe(1.03);
   });
 
@@ -76,11 +78,34 @@ describe("professional motion upgrade", () => {
   });
 });
 import { DIST, DUR, STAGGER, VIEWPORT } from "@/lib/motion";
+import { readFileSync } from "node:fs";
 describe("site-wide motion scroll both ways", () => {
   it("viewport never re-hides seen content, durations/distances capped", () => {
     expect(VIEWPORT).toEqual({ once: true, amount: 0.05, margin: "0px 0px 15% 0px" });
     expect(Math.max(...Object.values(DUR))).toBeLessThanOrEqual(0.45);
     expect(Math.max(...Object.values(DIST))).toBeLessThanOrEqual(24);
     expect(STAGGER.max).toBeLessThanOrEqual(0.28);
+    expect(DIST.soft).toBe(12);
+  });
+  it("scroll-linked: parallax clamp, progress, ritual, hover gate, no gating", () => {
+    const read = (p: string) => readFileSync(p, "utf8");
+    const par = read("src/components/scroll-parallax.tsx");
+    expect(par).toContain("travel = 24");
+    expect(par).toContain("scale = 1.14");
+    expect(par).toContain("travel <= (scale - 1) * boxHeight");
+    const prog = read("src/components/scroll-progress.tsx");
+    expect(prog).toContain("h-[2px]");
+    expect(prog).toContain("z-[45]");
+    expect(prog).toContain("if (reduced) return null");
+    const ritual = read("src/components/ritual-row.tsx");
+    expect(ritual).toContain("[18, 12, 6]");
+    const reveal = read("src/components/scroll-reveal.tsx");
+    expect(reveal).toContain("MOTION.revealFromOpacity");
+    expect(reveal).not.toContain("opacity: 0");
+    const card = read("src/components/product-card.tsx");
+    expect(card).toContain("canHover && !reduced");
+    const page = read("src/app/page.tsx");
+    expect(page.match(/ScrollParallax/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(page).toContain("RitualRow");
   });
 });

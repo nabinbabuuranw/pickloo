@@ -8,6 +8,7 @@ import { StoreProvider } from "@/components/store-provider";
 import { DemoProvider } from "@/components/demo-provider";
 import { SITE } from "@/lib/site";
 import { PageTransition } from "@/components/page-transition";
+import { ScrollProgress } from "@/components/scroll-progress";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkAppearance, clerkConfigured } from "@/lib/clerk";
 
@@ -85,6 +86,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className="min-h-screen flex flex-col">
+        <ScrollProgress />
         <noscript><style>{`[data-motion]{opacity:1!important;transform:none!important}`}</style></noscript>
         <script
           type="application/ld+json"
