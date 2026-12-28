@@ -144,10 +144,14 @@ export default function CheckoutPage() {
       setErrors({ deliveryArea: district && districtAreas.length === 0
         ? `We do not deliver to ${district} yet. Call or message ${SITE.phoneDisplay} and we will arrange it.`
         : "Please select your delivery area." });
+      document.getElementById("deliveryArea")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      document.getElementById("deliveryArea")?.focus({ preventScroll: true });
       return;
     }
     if (areasActive && deliveryPreview?.error) {
       setOrderError(deliveryPreview.error);
+      document.getElementById("deliveryArea")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      document.getElementById("deliveryArea")?.focus({ preventScroll: true });
       return;
     }
     const lineCap = (l: (typeof lines)[number]) =>
@@ -468,7 +472,7 @@ export default function CheckoutPage() {
                 )}
               </Field>
               {areasActive && (
-                <Field label="Delivery area" htmlFor="deliveryArea" error={errors.deliveryArea}
+                <Field label="Delivery area (required)" htmlFor="deliveryArea" error={errors.deliveryArea}
                   hint={district && districtAreas.length > 0
                     ? "Fee for your area is shown in the order summary."
                     : undefined}>
@@ -481,7 +485,7 @@ export default function CheckoutPage() {
                     <option value="" disabled>
                       {!district ? "Select your district first"
                         : districtAreas.length === 0 ? `No delivery areas in ${district} yet`
-                        : "Select your delivery area"}
+                        : "Choose your area to see the delivery charge"}
                     </option>
                     {districtAreas.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -678,7 +682,7 @@ export default function CheckoutPage() {
               </div>
             </dl>
             <div className="mt-4">
-              <label htmlFor="coupon" className="block text-sm font-semibold mb-1.5">{demo ? "Demo coupon code" : "Coupon code"}</label>
+              <label htmlFor="coupon" className="block text-sm font-semibold mb-1.5">{demo ? "Demo coupon code" : "Coupon code (optional)"}</label>
               <div className="flex gap-2">
                 <input id="coupon" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                   placeholder="Coupon code" className="w-full rounded-xl border border-charcoal/20 px-3 py-2 text-sm uppercase focus:outline-2 focus:outline-primary-dark" />
@@ -686,18 +690,40 @@ export default function CheckoutPage() {
                   className="rounded-full border border-charcoal/25 font-semibold px-4 text-sm hover:border-primary-dark hover:text-primary-dark">Apply</button>
               </div>
               {couponCode && (!demo
-                ? <p role="status" className="text-xs text-primary-dark mt-1.5">Coupon {couponCode} will be validated when you place the order.</p>
+                ? (
+                  <p role="status" className="mt-1.5 flex items-center gap-2 text-xs text-primary-dark">
+                    Coupon {couponCode} will be checked when you place the order.
+                    <button type="button"
+                      onClick={() => { setCouponCode(""); setCouponInput(""); setOrderError(""); }}
+                      className="rounded-full border border-primary-dark/30 px-2 py-0.5 font-semibold hover:border-primary-dark">
+                      Remove
+                    </button>
+                  </p>
+                )
                 : totals.couponError
                 ? <p role="alert" className="text-xs text-primary-dark mt-1.5">{totals.couponError}</p>
                 : <p role="status" className="text-xs text-primary-dark mt-1.5">Coupon {coupon?.code} applied (demo).</p>)}
             </div>
             {orderError && (
-              <p role="alert" className="mt-4 text-sm font-medium text-primary-dark">{orderError}</p>
+              <div role="alert" className="mt-4 text-sm font-medium text-primary-dark">
+                <p>{orderError}</p>
+                {couponCode && /coupon/i.test(orderError) && (
+                  <button type="button"
+                    onClick={() => { setCouponCode(""); setCouponInput(""); setOrderError(""); }}
+                    className="mt-2 rounded-full border border-primary-dark/30 px-4 py-1.5 text-xs font-semibold hover:border-primary-dark">
+                    Remove the code and try again
+                  </button>
+                )}
+              </div>
+            )}
+            {real && areasActive && !areaId && (
+              <p className="mt-4 text-sm font-medium text-primary-dark" role="status">
+                Choose your delivery area above to continue.
+              </p>
             )}
             <button
               type="submit"
-              disabled={placing || backend.loading || mode === "blocked"
-                || (areasActive && (!areaId || Boolean(deliveryPreview?.error)))}
+              disabled={placing || backend.loading}
               className="mt-5 w-full rounded-full bg-primary-dark text-white font-semibold py-3 hover:bg-primary-darker disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
             >
               {checkoutSubmitLabel({ status: backend.status, isProduction, placing, payMethod, loading: backend.loading })}
@@ -708,8 +734,10 @@ export default function CheckoutPage() {
                   ? deliveryPreview?.status === "free"
                     ? `Free delivery to ${selectedArea.areaName}, ${selectedArea.district}.`
                     : `Delivery fee included for ${selectedArea.areaName}, ${selectedArea.district}.`
-                  : payMethod === "cod" ? "Delivery charge confirmed by phone."
-                  : "You will be sent to the payment provider to complete payment."
+                  : areasActive
+                    ? district ? "Choose your delivery area to see the charge." : "Choose your district to see the delivery charge."
+                    : payMethod === "cod" ? "Delivery charge confirmed by phone."
+                    : "You will be sent to the payment provider to complete payment."
                 : demo ? "Demo only — saves a DEMO order locally, no real order/payment."
                 : "Ordering will be available once the check above completes."}
             </p>
