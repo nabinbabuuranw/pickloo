@@ -1,0 +1,46 @@
+/** Policy text as data, so the pages and the support assistant read one source. */
+export interface PolicySection { heading: string; body: string[] }
+export interface PolicyDoc { title: string; intro: string; sections: PolicySection[] }
+
+export const POLICIES: Record<"shipping" | "returns" | "privacy" | "terms", PolicyDoc> = {
+  shipping: {
+    title: "Shipping Policy",
+    intro: "How Pickloo orders are delivered.",
+    sections: [
+      { heading: "Cash on Delivery", body: ["Pickloo orders are paid in cash when your jars arrive. No online payment is needed to place an order."] },
+      { heading: "Delivery charge", body: ["Where a delivery area fee applies, it is shown at checkout for your district and area and added to your order total. See the Delivery Areas & Fees page (/delivery) for the full list, including free-delivery thresholds. Where no area fee applies yet, the delivery charge is confirmed by phone after you place your order, before dispatch."] },
+      { heading: "Order confirmation", body: ["After you order, we call the phone number you gave to confirm your delivery details and the delivery charge. Please keep that phone reachable."] },
+      { heading: "Tracking your order", body: ["Use the Track Order page with your order ID (for example PKL-123456) and the phone number from your order to see its status."] },
+    ],
+  },
+  returns: {
+    title: "Returns & Refunds",
+    intro: "If something is wrong with your order, talk to us.",
+    sections: [
+      { heading: "Damaged or wrong items", body: ["If your jar arrives damaged or you receive the wrong item, contact us as soon as you can with your order ID and a description of the problem. We will help sort it out."] },
+      { heading: "Before you pay", body: ["Pickloo orders are Cash on Delivery. If something is clearly wrong when your order arrives, tell the delivery person and contact us before paying."] },
+    ],
+  },
+  privacy: {
+    title: "Privacy Policy",
+    intro: "How Pickloo handles your personal information.",
+    sections: [
+      { heading: "What we collect", body: ["When you order, we collect your name, phone number, email (if you give one) and delivery address so we can fulfil and confirm your order. If you create an account, sign-in is handled by our authentication provider (Clerk). Support messages and newsletter sign-ups store what you send us."] },
+      { heading: "How we use it", body: ["Your details are used to process orders, confirm delivery by phone, provide support, and, only if you subscribed, send store news. We do not sell your personal information."] },
+      { heading: "Payments", body: ["Orders are Cash on Delivery. We do not collect or store card details on this website."] },
+      { heading: "Cookies and local storage", body: ["The site stores your cart and wishlist in your browser, and uses cookies needed for sign-in."] },
+      { heading: "Support chat", body: ["Our support chat is answered with the help of an AI model run by a third-party provider. The text of your messages is sent to that provider to generate a reply. Phone numbers and email addresses are removed from your message before it is sent, and the chat is not used to train any model. If you would rather not use it, call or email us instead."] },
+      { heading: "Your choices", body: ["To ask what information we hold about you, or to correct or delete it, contact us using the details below."] },
+    ],
+  },
+  terms: {
+    title: "Terms & Conditions",
+    intro: "The basic terms for ordering from Pickloo.",
+    sections: [
+      { heading: "Ordering", body: ["Placing an order on this website is a request to buy. We confirm every order by phone before dispatch; an order is final once confirmed on that call."] },
+      { heading: "Prices and payment", body: ["Prices are shown in Nepalese Rupees (NPR). Payment is Cash on Delivery. Where a delivery area fee applies it is shown at checkout and included in the order total; where no area fee applies yet, the delivery charge is confirmed by phone before dispatch."] },
+      { heading: "Product information", body: ["Jar sizes and prices are shown on each product page. If we spot an error in a price or description, we will tell you on the confirmation call before dispatch."] },
+      { heading: "Accounts", body: ["Keep your account sign-in details to yourself. You are responsible for orders placed through your account."] },
+    ],
+  },
+};

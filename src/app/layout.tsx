@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { Header } from "@/components/header";
 import { CartDrawer } from "@/components/cart-drawer";
+import { SupportChat } from "@/components/support-chat";
 import { Footer } from "@/components/footer";
 import { StoreProvider } from "@/components/store-provider";
 import { DemoProvider } from "@/components/demo-provider";
@@ -112,6 +113,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 />
                 <Footer />
                 <CartDrawer />
+                <SupportChat />
               </StoreProvider>
             </DemoProvider>
           </ClerkProvider>
@@ -129,6 +131,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 />
                 <Footer />
                 <CartDrawer />
+                <SupportChat />
             </StoreProvider>
           </DemoProvider>
         )}

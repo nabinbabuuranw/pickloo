@@ -1,5 +1,6 @@
 "use client";
 import { RealInboxPage } from "@/components/admin-real";
+import { AssistantGaps } from "@/components/assistant-gaps";
 import { useBackend } from "@/components/use-backend";
 import { useState } from "react";
 import { useDemo } from "@/components/demo-provider";
@@ -156,5 +157,10 @@ export default function AdminSupportPage() {
   const backend = useBackend();
   if (backend.loading)
     return <DashboardShell kind="admin" title="Admin"><Card><PanelSkeleton /></Card></DashboardShell>;
-  return backend.dbConfigured ? <RealInboxPage /> : <DemoAdminSupportPage />;
+  return (
+    <>
+      {backend.dbConfigured ? <RealInboxPage /> : <DemoAdminSupportPage />}
+      <div className="mx-auto max-w-[1400px] px-4 pb-10 sm:px-6"><AssistantGaps /></div>
+    </>
+  );
 }

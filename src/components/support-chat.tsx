@@ -1,0 +1,135 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { SITE } from "@/lib/site";
+
+type Msg = { role: "user" | "assistant"; content: string };
+
+/** Routes where a chat bubble would cover something a customer needs. */
+const HIDDEN_ON = ["/admin", "/staff", "/finance", "/support", "/inventory",
+  "/delivery-dashboard", "/checkout", "/cart", "/login", "/register"];
+
+const OPENERS = [
+  "How much is the 250g jar?",
+  "Do you deliver to my area?",
+  "Where is my order?",
+  "250g ko kati ho?",
+];
+
+/**
+ * Grounded support widget. Never opens by itself — no auto-popup, no timer.
+ * Closed bubble sits at bottom-20 on phones, above the bottom nav / sticky
+ * add-to-cart bar; hidden entirely on checkout, cart and every admin route.
+ * When the assistant is off (no key, budget spent, provider down) it shows
+ * the phone number and email instead of a broken chat.
+ */
+export function SupportChat() {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [dead, setDead] = useState(false);
+  const [capped, setCapped] = useState(false);
+  const endRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages, open]);
+
+  if (HIDDEN_ON.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
+
+  async function send(text: string) {
+    const content = text.trim().slice(0, 600);
+    if (!content || busy) return;
+    const next: Msg[] = [...messages, { role: "user", content }];
+    setMessages(next);
+    setDraft("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/support/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: next.slice(-14) }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (body.capped) { setCapped(true); return; }
+      if (body.disabled) { setDead(true); return; }
+      if (!res.ok || !body.reply) {
+        setMessages([...next, { role: "assistant", content: `Sorry, I could not reply just now. Please call or WhatsApp ${SITE.phoneDisplay}.` }]);
+        return;
+      }
+      setMessages([...next, { role: "assistant", content: body.reply }]);
+    } catch {
+      setMessages([...next, { role: "assistant", content: `Sorry, I could not reply just now. Please call or WhatsApp ${SITE.phoneDisplay}.` }]);
+    } finally { setBusy(false); }
+  }
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} aria-label="Open support chat"
+        className="fixed bottom-20 right-4 z-[45] rounded-full bg-primary-dark px-5 py-3 text-sm font-semibold text-white shadow-lg sm:bottom-6">
+        Ask us
+      </button>
+    );
+  }
+
+  return (
+    <div role="dialog" aria-label="Support chat"
+      className="fixed inset-x-0 bottom-0 z-[65] flex h-[80vh] flex-col rounded-t-3xl border border-line bg-white shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:h-[540px] sm:w-[380px] sm:rounded-3xl">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <div>
+          <p className="font-extrabold">Pickloo support</p>
+          <p className="text-xs text-charcoal/60">Usually replies in seconds</p>
+        </div>
+        <button type="button" onClick={() => setOpen(false)} aria-label="Close support chat"
+          className="min-h-11 min-w-11 rounded-full border border-charcoal/20 text-lg">×</button>
+      </div>
+
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+        {dead ? (
+          <p className="text-sm">
+            Chat is unavailable right now. Call or WhatsApp{" "}
+            <a className="font-semibold underline" href={SITE.phoneHref}>{SITE.phoneDisplay}</a>{" "}
+            or email <a className="font-semibold underline" href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+          </p>
+        ) : messages.length === 0 ? (
+          <div className="space-y-2">
+            <p className="text-sm text-charcoal/70">Ask about a jar, a delivery area or your order.</p>
+            {OPENERS.map((o) => (
+              <button key={o} type="button" onClick={() => send(o)}
+                className="block w-full rounded-2xl border border-line px-4 py-2.5 text-left text-sm hover:border-primary-dark">
+                {o}
+              </button>
+            ))}
+          </div>
+        ) : messages.map((m, i) => (
+          <p key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm ${m.role === "user" ? "ml-auto bg-primary-dark text-white" : "bg-warm"}`}>
+            {m.content}
+          </p>
+        ))}
+        {busy && <p className="text-xs text-charcoal/55">Typing…</p>}
+        {capped && (
+          <p className="text-sm">
+            This chat has reached its limit. Start a new chat, or call{" "}
+            <a className="font-semibold underline" href={SITE.phoneHref}>{SITE.phoneDisplay}</a>.
+          </p>
+        )}
+        <div ref={endRef} />
+      </div>
+
+      {!dead && (
+        <form className="flex items-end gap-2 border-t border-line p-3"
+          onSubmit={(e) => { e.preventDefault(); send(draft); }}>
+          <label className="sr-only" htmlFor="support-input">Your message</label>
+          <textarea id="support-input" rows={1} value={draft} maxLength={600}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(draft); } }}
+            placeholder="Type your question"
+            className="max-h-28 flex-1 resize-none rounded-2xl border border-charcoal/20 px-4 py-3 text-sm" />
+          <button type="submit" disabled={busy || !draft.trim()}
+            className="min-h-11 rounded-full bg-primary-dark px-4 text-sm font-semibold text-white disabled:opacity-60">
+            Send
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}

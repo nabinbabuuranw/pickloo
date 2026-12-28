@@ -30,7 +30,7 @@ export const FAQS: { question: string; answer: string }[] = [
   {
     question: "What are the delivery areas and charges?",
     answer:
-      "Delivery charge is confirmed by phone after you order, unless your district shows a fee at checkout.",
+      "We deliver to areas across Nepal, each with its own fee shown at checkout once you pick your district and area. Some areas have free delivery above a set order value. See the Delivery Areas page for the full list. If your area is not listed, call us and we will arrange something.",
   },
   {
     question: "What are the ingredients, allergens and shelf life?",

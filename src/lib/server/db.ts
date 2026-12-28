@@ -623,6 +623,22 @@ ALTER TABLE order_items ADD COLUMN IF NOT EXISTS preorder_allocated_at TIMESTAMP
 CREATE INDEX IF NOT EXISTS order_items_preorder_idx
   ON order_items (preorder_allocated, preorder_dispatch_date)
   WHERE is_preorder;
+
+-- Support assistant budget and unanswered questions (2026-12-28).
+-- One usage row per day; gaps are redacted questions it handed off.
+CREATE TABLE IF NOT EXISTS ai_usage (
+  day DATE PRIMARY KEY,
+  requests INTEGER NOT NULL DEFAULT 0,
+  input_chars BIGINT NOT NULL DEFAULT 0,
+  output_chars BIGINT NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS ai_gaps (
+  id BIGSERIAL PRIMARY KEY,
+  question TEXT NOT NULL,
+  reason TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ai_gaps_created_idx ON ai_gaps (created_at DESC);
 `;
 
 async function seedCatalogue(): Promise<void> {
