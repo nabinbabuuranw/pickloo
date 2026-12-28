@@ -11,6 +11,7 @@ import { useAddToCartAction } from "./use-add-to-cart-action";
 import { storefrontStockLabel } from "@/lib/stock";
 import { formatPreorderDate } from "@/lib/preorder";
 import { useLiveStock } from "./live-refresh";
+import { useFlyToCart } from "./motion/fly-to-cart";
 
 export function ProductDetailActions({ product }: { product: Product }) {
   const { addToCart, toggleWishlist, isWishlisted, cartDrawerOpen } = useStore();
@@ -19,6 +20,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
   const [stockMessage, setStockMessage] = useState("");
   const [shareMessage, setShareMessage] = useState("");
   const wishlisted = isWishlisted(product.id);
+  const { fly, layer: flyLayer } = useFlyToCart();
   const live = useLiveStock(product.slug, {
     stock: product.stock ?? null,
     lowStockThreshold: product.lowStockThreshold,
@@ -30,7 +32,9 @@ export function ProductDetailActions({ product }: { product: Product }) {
     useAddToCartAction(product, quantity, live.stock, live);
 
   function onActivate() {
-    if (activate() === "checkout") router.push("/checkout");
+    const result = activate();
+    if (result === "added") fly(document.querySelector<HTMLElement>("[data-product-image]"));
+    if (result === "checkout") router.push("/checkout");
   }
 
   async function share() {
@@ -51,6 +55,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
 
   return (
     <div>
+      {flyLayer}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center border border-charcoal/20 rounded-full bg-white" aria-label="Quantity">
           <button

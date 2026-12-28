@@ -109,3 +109,28 @@ describe("site-wide motion scroll both ways", () => {
     expect(page).toContain("RitualRow");
   });
 });
+
+describe("motion spec invariants (worth-adding pass)", () => {
+  it("reveal never starts at zero opacity; viewport reveals once, early", async () => {
+    const { VIEWPORT, DUR, EASE_OUT } = await import("@/lib/motion");
+    expect(MOTION.revealFromOpacity).toBeGreaterThan(0.3);
+    expect(MOTION.revealFromOpacity).toBeLessThan(1);
+    expect(VIEWPORT.once).toBe(true);
+    expect(VIEWPORT.amount).toBeLessThanOrEqual(0.1);
+    // Legacy set differs deliberately; merging must be a conscious decision.
+    expect(DUR.base).toBe(0.28);
+    expect(MOTION.revealDurationS).toBe(0.36);
+    expect(EASE_OUT).toHaveLength(4);
+  });
+  it("fly-to-cart is transform/opacity only, reduced/offscreen-safe, tap-through", () => {
+    const src = readFileSync("src/components/motion/fly-to-cart.tsx", "utf8");
+    expect(src).toContain("useReducedMotion");
+    expect(src).toContain("pointer-events-none");
+    expect(src).toContain("data-cart-target");
+    expect(src).not.toMatch(/animate=\{\{[^}]*\b(left|top|width|height):/);
+    const header = readFileSync("src/components/header.tsx", "utf8");
+    expect(header).toContain("data-cart-target");
+    const gallery = readFileSync("src/components/product-gallery.tsx", "utf8");
+    expect(gallery).toContain("data-product-image");
+  });
+});

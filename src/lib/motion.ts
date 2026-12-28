@@ -77,6 +77,12 @@ export function productViewTransitionName(slug: string): string {
   return `product-image-${safe || "item"}`;
 }
 
+/**
+ * LEGACY token set. Kept only because src/components/scroll-reveal.tsx uses it.
+ * New work uses MOTION above. Deliberately NOT merged: scroll-reveal uses
+ * DUR.base (0.28s) while MOTION.revealDurationS is 0.36s, so merging would
+ * silently retime every reveal — an owner visual decision, not a cleanup.
+ */
 export const DUR = { fast: 0.16, base: 0.28, slow: 0.44 } as const;
 export const DIST = { xs: 4, sm: 8, soft: 12, md: 14, lg: 24 } as const;
 export const STAGGER = { step: 0.055, max: 0.28 } as const;

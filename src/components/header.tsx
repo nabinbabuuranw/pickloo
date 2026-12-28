@@ -171,6 +171,7 @@ export function Header() {
             </Link>
             <Link
               href="/cart"
+              data-cart-target
               className="relative px-2 py-2 text-sm font-medium hover:text-primary-dark"
               aria-label={`Cart, ${hydrated ? itemCount : 0} item${hydrated && itemCount === 1 ? "" : "s"}`}
             >
@@ -244,7 +245,7 @@ export function Header() {
           const active = item.href==="/" ? pathname==="/" : pathname.startsWith(item.href);
           const count = hydrated ? itemCount : 0;
           return (
-            <Link key={item.href} href={item.href}
+            <Link key={item.href} href={item.href} {...(item.href === "/cart" ? { "data-cart-target": true } : {})}
               aria-current={active ? "page" : undefined}
               aria-label={item.href === "/cart" ? `Cart, ${count} item${count === 1 ? "" : "s"}` : item.label}
               className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none ${active ? "font-extrabold text-primary-dark" : "font-semibold text-charcoal/60"}`}>

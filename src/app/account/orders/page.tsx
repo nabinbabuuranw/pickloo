@@ -7,6 +7,27 @@ import { Card, DashboardShell, Skeleton } from "@/components/dashboard";
 import { OrderRow } from "@/components/order-ui";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS } from "@/lib/demo-db";
 import { inputClass } from "@/components/ui";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { DUR, EASE } from "@/lib/motion";
+
+/** Order rows fade/collapse out when cancelled or filtered away. Height is
+ *  the one layout property allowed here: the row is leaving the document. */
+function OrderRows({ orders }: { orders: { id: string }[] }) {
+  const reduced = useReducedMotion();
+  return (
+    <div className="space-y-3">
+      <AnimatePresence initial={false}>
+        {orders.map((o) => (
+          <motion.div key={o.id} layout={!reduced} className="overflow-hidden"
+            exit={reduced ? undefined : { opacity: 0, height: 0 }}
+            transition={{ duration: DUR.base, ease: EASE.out }}>
+            <OrderRow order={o as never} href={`/account/orders/${o.id}`} />
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 function DemoOrdersPage() {
   const { db, hydrated } = useDemo();
@@ -24,7 +45,7 @@ function DemoOrdersPage() {
             </select></label>
           {mine.length === 0
             ? <p className="text-charcoal/65 py-8 text-center">No demo orders with this status.</p>
-            : <div className="space-y-3">{mine.map((o) => <OrderRow key={o.id} order={o} href={`/account/orders/${o.id}`} />)}</div>}
+            : <OrderRows orders={mine} />}
         </Card>
       )}
     </DashboardShell>
@@ -58,7 +79,7 @@ function RealOrdersPage() {
           : orders === null ? <Skeleton />
           : mine.length === 0
             ? <p className="text-charcoal/65 py-8 text-center">No orders with this status yet.</p>
-            : <div className="space-y-3">{mine.map((o) => <OrderRow key={o.id} order={o} href={`/account/orders/${o.id}`} />)}</div>}
+            : <OrderRows orders={mine} />}
       </Card>
     </DashboardShell>
   );
