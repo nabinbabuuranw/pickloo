@@ -165,10 +165,11 @@ export default async function HomePage() {
         <section className={sectionClass} aria-labelledby="pinned-offers-heading">
           <SectionHeading id="pinned-offers-heading" eyebrow="Offers"
             title="Pinned Offers" href="/offers" />
-          <div className="mt-6 grid gap-5 md:grid-cols-3">
+          <ScrollStagger className="mt-6 grid gap-5 md:grid-cols-3">
             {pinnedOffers.map((offer) => (
-              <div key={offer.id}
-                className="cine-card bg-white rounded-[2rem] border border-line shadow-card p-6">
+              <ScrollStaggerItem key={offer.id} className="h-full">
+              <div
+                className="cine-card h-full bg-white rounded-[2rem] border border-line shadow-card p-6">
                 <h3 className="font-extrabold text-charcoal">{offer.title}</h3>
                 {offer.body && (
                   <p className="mt-2 text-sm text-charcoal/70">{offer.body}</p>)}
@@ -177,9 +178,9 @@ export default async function HomePage() {
                     className={`${primaryButton} inline-block mt-4 px-5 py-2 text-sm`}>
                     View product →
                   </Link>)}
-              </div>
+              </div></ScrollStaggerItem>
             ))}
-          </div>
+          </ScrollStagger>
         </section>
       )}
 
@@ -213,11 +214,11 @@ export default async function HomePage() {
           note="Signature chicken pickle, made in Inaruwa."
           href="/categories"
         />
-        <div className="mt-6 grid gap-5 md:grid-cols-2">
+        <ScrollStagger className="mt-6 grid gap-5 md:grid-cols-2">
           {CATEGORIES.map((category) => (
+            <ScrollStaggerItem key={category.slug} className="h-full">
             <div
-              key={category.slug}
-              className="cine-card bg-white rounded-[2rem] border border-line shadow-card hover:border-primary-dark/50 p-6 sm:p-8 flex flex-col gap-5 sm:flex-row sm:items-center"
+              className="cine-card h-full bg-white rounded-[2rem] border border-line shadow-card hover:border-primary-dark/50 p-6 sm:p-8 flex flex-col gap-5 sm:flex-row sm:items-center"
             >
               <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-2xl bg-warm sm:aspect-auto sm:h-36 sm:w-48">
                 <FadeImage src="/images/pickloo/size-lineup.jpg" alt="Pickloo chicken pickle jars in a size lineup" fill sizes="192px" className="object-cover" />
@@ -241,6 +242,7 @@ export default async function HomePage() {
                 </Link>
               </div>
             </div>
+            </ScrollStaggerItem>
           ))}
           <div className="rounded-3xl border border-dashed border-charcoal/25 p-6 sm:p-8 flex flex-col justify-center text-charcoal/60">
             <p className="font-bold text-charcoal">More categories coming</p>
@@ -249,7 +251,7 @@ export default async function HomePage() {
               invented, nothing listed early.
             </p>
           </div>
-        </div>
+        </ScrollStagger>
       </section>
 
       {/* Size ritual — the three jars as a journey, not cards */}
@@ -368,7 +370,7 @@ export default async function HomePage() {
 
       {/* Newsletter + support */}
       <section className={`${sectionClass} grid gap-5 lg:grid-cols-2`}>
-        <ScrollReveal variant="left"><div className="cine-card bg-charcoal-deep text-white rounded-3xl p-8">
+        <ScrollReveal variant="left" className="min-w-0"><div className="cine-card h-full bg-charcoal-deep text-white rounded-3xl p-8">
           <h2 className="text-2xl font-extrabold">Join Our Newsletter</h2>
           <p className="mt-2 text-white/80 text-sm">
 Get updates on new products and store news from Pickloo.
@@ -377,7 +379,7 @@ Get updates on new products and store news from Pickloo.
             <NewsletterForm />
           </div>
         </div></ScrollReveal>
-        <ScrollReveal variant="right" index={1}><div className="cine-card bg-white rounded-[2rem] border border-line shadow-card p-8">
+        <ScrollReveal variant="right" index={1} className="min-w-0"><div className="cine-card h-full bg-white rounded-[2rem] border border-line shadow-card p-8">
           <h2 className="text-2xl font-extrabold text-charcoal">Customer Support</h2>
           <p className="mt-2 text-charcoal/70 text-sm">
             Questions about Pickloo or an order? Call us at{" "}
