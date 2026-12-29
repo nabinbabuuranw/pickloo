@@ -43,6 +43,22 @@ describe("draggable support button", () => {
     expect(hook).toContain("localStorage.removeItem(STORAGE_KEY)");
   });
 
+  it("height-only resize (URL bar collapse) never moves the bubble; width/orientation reclamp", () => {
+    // Guard: unchanged width returns early, so scrolling cannot drift it.
+    expect(hook).toContain("let lastWidth = window.innerWidth;");
+    expect(hook).toContain("if (!force && window.innerWidth === lastWidth) return;");
+    expect(hook).toContain("lastWidth = window.innerWidth;");
+    // Mount + orientation force a clamp (product reserve before paint).
+    expect(hook).toContain("reclamp(true);");
+    expect(hook).toContain("const onOrientationChange = () => reclamp(true);");
+    // Resize listener wrapped so the event object is not passed as force.
+    expect(hook).toContain("const onResize = () => reclamp();");
+    expect(hook).toContain('window.addEventListener("resize", onResize);');
+    expect(hook).not.toContain('window.addEventListener("resize", reclamp)');
+    // No scroll listener compensating for a fixed element.
+    expect(hook).not.toContain('addEventListener("scroll"');
+  });
+
   it("safe-area exposed to JS once; reduced motion kills snap transition", () => {
     expect(globals).toContain(":root { --safe-bottom: env(safe-area-inset-bottom, 0px); }");
     expect(hook).toContain('getPropertyValue("--safe-bottom")');

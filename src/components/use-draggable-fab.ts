@@ -20,7 +20,8 @@ interface Point { x: number; y: number }
  *   nothing re-renders; React state is set once, on release
  * - the position is stored as a viewport fraction, so rotation and a different
  *   phone restore something sensible instead of a pixel position off screen
- * - clamped on every restore/resize so it can never rest off screen, under
+ * - clamped on restore, width resize and rotation (never on a height-only
+ *   URL-bar resize) so it can never rest off screen, under
  *   the bottom nav, or (on product pages) under the sticky add-to-cart bar
  */
 export function useDraggableFab(reserveBottom: number) {
@@ -68,16 +69,28 @@ export function useDraggableFab(reserveBottom: number) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep it on screen when the viewport or the bottom reserve changes:
-  // rotation, resize, keyboard, navigating to/from a product page.
+  // Keep it on screen when the viewport width or the bottom reserve changes:
+  // rotation, a genuine width resize, navigating to/from a product page.
+  // A height-only resize is the phone URL bar collapsing/expanding while
+  // scrolling — reclamping then would drag the bubble up and down with the
+  // scroll, so it must be ignored. Mount and orientation always clamp
+  // (force), so the product-page reserve applies before first paint.
   useEffect(() => {
-    const reclamp = () => { if (posRef.current) commit(clamp(posRef.current)); };
-    reclamp();
-    window.addEventListener("resize", reclamp);
-    window.addEventListener("orientationchange", reclamp);
+    let lastWidth = window.innerWidth;
+    const reclamp = (force = false) => {
+      if (!force && window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
+      if (posRef.current) commit(clamp(posRef.current));
+    };
+    reclamp(true);
+    // Wrapped in arrows so the event object is never passed as `force`.
+    const onResize = () => reclamp();
+    const onOrientationChange = () => reclamp(true);
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onOrientationChange);
     return () => {
-      window.removeEventListener("resize", reclamp);
-      window.removeEventListener("orientationchange", reclamp);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onOrientationChange);
     };
   }, [clamp, commit]);
 
