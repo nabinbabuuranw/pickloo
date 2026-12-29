@@ -223,6 +223,23 @@ details[open] .faq-answer { grid-template-rows: 1fr; }
 ::view-transition-new(.page-fade) { animation: 460ms cubic-bezier(.22,1,.36,1) both page-fade-in; }
 @media (prefers-reduced-motion: reduce) { .faq-answer { transition: none; } .press:active { transform: none; } }
 
+/* ===== Product image motion (2026-12-29) =====
+   Pointer-gated hover: the same (hover:hover) and (pointer:fine) gate as
+   the .cine-* block, so a phone never gets a stuck :hover zoom. Values
+   mirror src/lib/motion.ts; keep them in sync. Transform only: no width,
+   height, filter or box-shadow here. */
+.card-image-zoom { transform-origin: 50% 50%; }
+.thumb-lift { transform-origin: 50% 50%; }
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .card-image-zoom { transform: scale(1.07); }      /* MOTION.cardImageHoverScale */
+  .thumb-lift:hover { transform: translateY(-4px) scale(1.05); } /* DIST.xs */
+}
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .card-image-zoom,
+  .thumb-lift:hover,
+  .thumb-lift:active { transform: none !important; }
+}
+
 /* Shimmer sweep (transform-only) shared by image + page skeletons.
    .shimmer first (base), .skeleton after (absolute image-box variant) so
    positioning wins. Reduced motion: flat tint, no sweep. */

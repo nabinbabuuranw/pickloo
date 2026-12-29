@@ -101,7 +101,7 @@ export function ProductCard({
                   alt={productAlt(product)}
                   fill
                   sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 33vw"
-                  className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} group-hover:scale-[1.07] transition-transform duration-700 ease-out`}
+                  className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} card-image-zoom`}
                 />
               </span>
             </ViewTransition>
@@ -111,7 +111,7 @@ export function ProductCard({
               alt={productAlt(product)}
               fill
               sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 33vw"
-              className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} group-hover:scale-[1.07] transition-transform duration-700 ease-out`}
+              className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} card-image-zoom`}
             />
           )}
         </Link>

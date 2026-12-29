@@ -16,10 +16,27 @@ export function ProductGallery({ product }: { product: Product }) {
   const reduced = useReducedMotion();
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [selected, setSelected] = useState(0);
+  const [shown, setShown] = useState<number[]>([0]);
+  const [direction, setDirection] = useState(1);
   const current = product.gallery[selected] ?? product.gallery[0];
   const [zooming, setZooming] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
   const closeRef = useRef<HTMLButtonElement>(null);
+
+  function selectPhoto(i: number) {
+    if (i === selected) return;
+    setDirection(i > selected ? 1 : -1);
+    setSelected(i);
+    setShown((prev) => (prev.includes(i) ? prev : [...prev, i]));
+  }
+
+  // Jar-size switch is a navigation to another product page: always land
+  // on the new product's first photo (packshot), not the old thumbnail index.
+  useEffect(() => {
+    setSelected(0);
+    setShown([0]);
+    setDirection(1);
+  }, [product.slug]);
 
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -60,19 +77,39 @@ export function ProductGallery({ product }: { product: Product }) {
             transformOrigin: origin,
           }}
         >
-          <motion.span
-            key={current.src}
-            className="absolute inset-0 block"
-            initial={reduced ? { opacity: 1, scale: 1, filter: "blur(0px)" } : { opacity: 0, scale: 1.06, filter: "blur(8px)" }}
-            animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-            transition={reduced ? { duration: 0 } : { duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <ViewTransition name={productViewTransitionName(product.slug)}>
-              <span data-product-image className="absolute inset-0 block">
-                <ProtectedImage src={current.src} alt={current.alt} fill priority sizes="(max-width: 1024px) 90vw, 600px" className={isPackshot(current.src) ? "object-contain" : "object-cover"} />
-              </span>
-            </ViewTransition>
-          </motion.span>
+          <ViewTransition name={productViewTransitionName(product.slug)}>
+            <span className="absolute inset-0 block">
+              {shown.map((i) => {
+                const img = product.gallery[i] ?? product.gallery[0];
+                const active = i === selected;
+                return (
+                  <motion.span
+                    key={`${i}-${img.src}`}
+                    className="absolute inset-0 block"
+                    aria-hidden={active ? undefined : true}
+                    style={{ pointerEvents: active ? "auto" : "none", zIndex: active ? 2 : 1 }}
+                    initial={i === 0 ? false : { opacity: 0, x: reduced ? 0 : direction * MOTION.pageRisePx }}
+                    animate={{
+                      opacity: active ? 1 : 0,
+                      x: reduced ? 0 : active ? 0 : -direction * MOTION.pageRisePx,
+                    }}
+                    transition={motionTransition(MOTION.crossfadeDurationS, reduced)}
+                  >
+                    <span data-product-image={active || undefined} className="absolute inset-0 block">
+                      <ProtectedImage
+                        src={img.src}
+                        alt={active ? img.alt : ""}
+                        fill
+                        priority={i === 0}
+                        sizes="(max-width: 1024px) 90vw, 600px"
+                        className={isPackshot(img.src) ? "object-contain" : "object-cover"}
+                      />
+                    </span>
+                  </motion.span>
+                );
+              })}
+            </span>
+          </ViewTransition>
         </span>
       </button>
       <p className="text-center text-xs text-charcoal/45 mt-2 px-6">
@@ -80,9 +117,9 @@ export function ProductGallery({ product }: { product: Product }) {
       </p>
       <div className="mt-4 flex flex-wrap justify-center gap-3 px-4" aria-label="Product photos">
         {product.gallery.map((img, i) => (
-          <button key={img.src} type="button" onClick={() => setSelected(i)} aria-pressed={selected === i}
+          <button key={img.src} type="button" onClick={() => selectPhoto(i)} aria-pressed={selected === i}
             aria-label={`Show photo ${i + 1}: ${img.alt}`}
-            className={`relative h-16 w-20 overflow-hidden rounded-2xl transition-transform duration-300 hover:-translate-y-1 hover:scale-105 motion-reduce:transition-none motion-reduce:hover:transform-none ${isPackshot(img.src) ? "bg-white" : ""} border ${selected === i ? "border-primary-dark ring-1 ring-primary-dark" : "border-line hover:border-primary-dark"}`}>
+            className={`thumb-lift relative h-16 w-20 overflow-hidden rounded-2xl transition-transform duration-300 active:scale-95 motion-reduce:transition-none motion-reduce:active:transform-none ${isPackshot(img.src) ? "bg-white" : ""} border ${selected === i ? "border-primary-dark ring-1 ring-primary-dark" : "border-line hover:border-primary-dark"}`}>
             <ProtectedImage src={img.src} alt="" fill sizes="80px" className={isPackshot(img.src) ? "object-contain" : "object-cover"} />
           </button>
         ))}
