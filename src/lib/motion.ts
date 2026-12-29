@@ -6,15 +6,15 @@
  */
 export const MOTION = {
   /** Hero fade+rise distance (px) and per-item stagger (s). */
-  heroRisePx: 12,
-  heroStaggerS: 0.08,
-  heroDurationS: 0.3,
+  heroRisePx: 44,
+  heroStaggerS: 0.13,
+  heroDurationS: 0.9,
   /** Product card hover lift (px), tap scale, image hover scale. */
-  cardHoverLiftPx: 2,
+  cardHoverLiftPx: 8,
   cardTapScale: 0.985,
   /** Add-to-cart / Buy Now press scale (mobile hover equivalent). */
   buttonTapScale: 0.97,
-  cardImageHoverScale: 1.03,
+  cardImageHoverScale: 1.07,
   /** Cart badge pop keyframes: 1 -> 1.2 -> 1. */
   badgePopKeyframes: [1, 1.2, 1] as const,
   badgePopDurationS: 0.24,
@@ -35,12 +35,16 @@ export const MOTION = {
   bottomNavActiveScale: 1.1,
   bottomNavDurationS: 0.15,
   /** Professional upgrade: page entrance + scroll reveal + stagger. */
-  pageRisePx: 8,
-  pageDurationS: 0.28,
-  revealRisePx: 24,
-  revealDurationS: 0.5,
-  staggerStepS: 0.07,
-  staggerMaxDelayS: 0.32,
+  pageRisePx: 18,
+  pageDurationS: 0.45,
+  revealRisePx: 40,
+  revealDurationS: 0.8,
+  staggerStepS: 0.1,
+  staggerMaxDelayS: 0.45,
+  /** Cinematic reveal: soft-focus settle + slight scale (filter/transform only). */
+  revealBlurPx: 7,
+  revealFromScale: 0.965,
+  heroBlurPx: 10,
 } as const;
 
 /** Stagger delay for item i, capped so long grids never feel slow. */

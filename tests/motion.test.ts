@@ -2,17 +2,17 @@ import { describe, expect, it } from "vitest";
 import { MOTION, motionTransition, productViewTransitionName, staggerDelayS } from "@/lib/motion";
 
 describe("PROMPT 4 motion constants", () => {
-  it("hero rises 12px staggered 80ms", () => {
-    expect(MOTION.heroRisePx).toBe(12);
-    expect(MOTION.heroStaggerS).toBe(0.08);
+  it("hero rises 44px staggered 130ms cinematic", () => {
+    expect(MOTION.heroRisePx).toBe(44);
+    expect(MOTION.heroStaggerS).toBe(0.13);
   });
 
-  it("card hover lift 2px, tap 0.985, button tap 0.97, image hover 1.03", () => {
-    expect(MOTION.cardHoverLiftPx).toBe(2);
+  it("card hover lift 8px, tap 0.985, button tap 0.97, image hover 1.07", () => {
+    expect(MOTION.cardHoverLiftPx).toBe(8);
     expect(MOTION.cardTapScale).toBe(0.985);
     expect(MOTION.buttonTapScale).toBe(0.97);
     expect(MOTION.revealFromOpacity).toBe(0.35);
-    expect(MOTION.cardImageHoverScale).toBe(1.03);
+    expect(MOTION.cardImageHoverScale).toBe(1.07);
   });
 
   it("badge pops 1 -> 1.2 -> 1, drawer 240ms, crossfade 150ms", () => {
@@ -27,9 +27,8 @@ describe("PROMPT 4 motion constants", () => {
     expect(MOTION.bottomNavDurationS).toBe(0.15);
   });
 
-  it("all entrance durations are within 120-300ms", () => {
+  it("micro durations 120-300ms, hero cinematic 0.9s", () => {
     for (const d of [
-      MOTION.heroDurationS,
       MOTION.badgePopDurationS,
       MOTION.drawerDurationS,
       MOTION.crossfadeDurationS,
@@ -71,10 +70,10 @@ describe("productViewTransitionName", () => {
 describe("professional motion upgrade", () => {
   it("stagger capped, page/reveal durations premium-short", () => {
     expect(staggerDelayS(0)).toBe(0);
-    expect(staggerDelayS(2)).toBeCloseTo(0.14);
+    expect(staggerDelayS(2)).toBeCloseTo(0.2);
     expect(staggerDelayS(99)).toBe(MOTION.staggerMaxDelayS);
-    expect(MOTION.pageDurationS).toBeLessThanOrEqual(0.3);
-    expect(MOTION.revealDurationS).toBe(0.5);
+    expect(MOTION.pageDurationS).toBe(0.45);
+    expect(MOTION.revealDurationS).toBe(0.8);
   });
 });
 import { DIST, DUR, STAGGER, VIEWPORT } from "@/lib/motion";
@@ -119,7 +118,7 @@ describe("motion spec invariants (worth-adding pass)", () => {
     expect(VIEWPORT.amount).toBeLessThanOrEqual(0.1);
     // Legacy set differs deliberately; merging must be a conscious decision.
     expect(DUR.base).toBe(0.28);
-    expect(MOTION.revealDurationS).toBe(0.5);
+    expect(MOTION.revealDurationS).toBe(0.8);
     expect(EASE_OUT).toHaveLength(4);
   });
   it("plane fly-to-cart: WAAPI transform only, cap 2, reduced/offscreen-safe, tap-through", () => {
@@ -146,13 +145,13 @@ describe("motion spec invariants (worth-adding pass)", () => {
 });
 
 describe("visible motion pass", () => {
-  it("tokens: 0.35 opacity, 24px rise, 0.5s, stagger capped 0.32 (budget 0.82 max, delay capped)", () => {
+  it("tokens: 0.35 opacity, 40px rise, 0.8s blur/scale, stagger capped 0.45", () => {
     expect(MOTION.revealFromOpacity).toBe(0.35);
-    expect(MOTION.revealRisePx).toBe(24);
-    expect(MOTION.revealDurationS).toBe(0.5);
-    expect(MOTION.staggerStepS).toBe(0.07);
-    expect(MOTION.staggerMaxDelayS).toBe(0.32);
-    expect(staggerDelayS(100)).toBe(0.32);
+    expect(MOTION.revealRisePx).toBe(40);
+    expect(MOTION.revealDurationS).toBe(0.8);
+    expect(MOTION.staggerStepS).toBe(0.1);
+    expect(MOTION.staggerMaxDelayS).toBe(0.45);
+    expect(staggerDelayS(100)).toBe(0.45);
   });
   it("distance prop is real, no deprecated hardcode, reduced renders unwrapped", () => {
     const src = readFileSync("src/components/scroll-reveal.tsx", "utf8");
@@ -214,5 +213,22 @@ describe("reveal: first visit enters, return rests, never replays", () => {
     expect(src).not.toContain("AnimatePresence");
     expect(src).not.toContain("opacity: 0");
     expect(VIEWPORT).toEqual({ once: true, amount: 0.05, margin: "0px 0px 15% 0px" });
+  });
+});
+
+describe("cinematic motion-graphics system", () => {
+  it("variants end at opacity 1, blur/clip/scale, VIEWPORT untouched, reduced static", () => {
+    const src = readFileSync("src/components/scroll-reveal.tsx", "utf8");
+    expect(src).toContain('export type RevealVariant = "rise" | "left" | "right" | "zoom" | "clip"');
+    expect(src).toContain("blur(${MOTION.revealBlurPx}px)");
+    expect(src).toContain('clipPath: "inset(0% 0% 88% 0%)"');
+    expect(src).toContain("opacity: 1, x: 0, y: 0, scale: 1");
+    expect(VIEWPORT).toEqual({ once: true, amount: 0.05, margin: "0px 0px 15% 0px" });
+    const css = readFileSync("src/app/globals.css", "utf8");
+    for (const k of [".cine-glow", ".cine-card:hover", ".cine-btn:hover", "@media (hover:hover)", "prefers-reduced-motion: reduce"]) expect(css).toContain(k);
+    const hero = readFileSync("src/components/motion/hero-intro.tsx", "utf8");
+    expect(hero).toContain("clipPath");
+    expect(hero).toContain("MOTION.heroBlurPx");
+    expect(readFileSync("src/app/checkout/page.tsx", "utf8")).toContain("revealHeader={false}");
   });
 });

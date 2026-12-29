@@ -35,28 +35,29 @@ function SectionHeading({
   linkLabel?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
+    <ScrollReveal variant="clip"><div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-dark">{eyebrow}</p>
         <h2 id={id} className="mt-2 text-3xl sm:text-4xl font-bold text-charcoal">
           {title}
         </h2>
-        {note && <p className="mt-1.5 text-sm text-charcoal/60 max-w-2xl">{note}</p>}
+        <span aria-hidden="true" className="cine-heading-line" />
+        {note && <p className="mt-3 text-sm text-charcoal/60 max-w-2xl">{note}</p>}
       </div>
       {href && (
         <Link href={href} className="shrink-0 text-sm font-semibold text-primary-dark hover:underline">
           {linkLabel}
         </Link>
       )}
-    </div>
+    </div></ScrollReveal>
   );
 }
 
 const sectionClass = "mx-auto max-w-7xl px-4 sm:px-6 mt-16 sm:mt-24";
 const primaryButton =
-  "rounded-full bg-primary-dark text-white font-semibold hover:bg-primary-darker transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark";
+  "cine-btn rounded-full bg-primary-dark text-white font-semibold hover:bg-primary-darker transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark";
 const outlineButton =
-  "rounded-full border border-secondary-dark text-secondary-dark font-semibold hover:bg-secondary-dark hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-dark";
+  "cine-btn rounded-full border border-secondary-dark text-secondary-dark font-semibold hover:bg-secondary-dark hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-dark";
 
 export const metadata = pageMetadata({
   title: "Chicken Pickle from Inaruwa, Nepal",
@@ -78,6 +79,7 @@ export default async function HomePage() {
       {/* Hero — asymmetric editorial: oversized type, offset arch jar,
           vertical label, terraced-arc motif (original identity). */}
       <section className="relative overflow-hidden bg-charcoal-deep text-white">
+        <div aria-hidden="true" className="cine-glow -left-24 top-10 h-80 w-80 bg-primary/60" /><div aria-hidden="true" className="cine-glow -right-16 bottom-16 h-96 w-96 bg-secondary/50" style={{animationDelay:"-4s"}} />
         <TerraceMotif className="pointer-events-none absolute -bottom-6 left-1/2 w-[140%] max-w-none -translate-x-1/2 text-primary/35" />
         <p aria-hidden="true" className="vertical-label absolute right-4 top-24 hidden text-[11px] font-bold uppercase text-white/40 lg:block">Inaruwa · Sunsari · Nepal</p>
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-12 lg:pb-28 lg:pt-20">
@@ -106,7 +108,7 @@ export default async function HomePage() {
             </HeroIntro>
           </div>
           <div className="relative lg:col-span-5 lg:-mt-4">
-            <div className="relative mx-auto aspect-[4/3] max-w-lg overflow-hidden rounded-[2rem] bg-label-black lg:rotate-2">
+            <ScrollReveal variant="zoom"><div className="cine-float relative mx-auto aspect-[4/3] max-w-lg overflow-hidden rounded-[2rem] bg-label-black shadow-dialog ring-1 ring-gold/40">
               <ScrollParallax className="h-full w-full"><FadeImage
                 src="/images/pickloo/hero-three-jars.jpg"
                 alt="Three Pickloo chicken pickle jars with maroon cloth covers, twine and wooden spoons"
@@ -117,7 +119,7 @@ export default async function HomePage() {
               /></ScrollParallax>
               <LogoMark className="absolute left-4 top-4 h-14 w-14 ring-2 ring-gold/70" />
               <span className="absolute right-4 top-5 rotate-6 rounded-full bg-maroon px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">Chicken Pickle</span>
-            </div>
+            </div></ScrollReveal>
             <div className="mx-auto mt-5 flex max-w-sm items-center justify-between gap-3 text-sm">
               {PRODUCTS.map((p) => (
                 <Link key={p.id} href={`/products/${p.slug}`} className="rounded-full border border-white/25 px-4 py-2 font-bold transition-colors hover:border-primary-light hover:text-primary-light">{p.weightGrams}g</Link>
@@ -141,7 +143,7 @@ export default async function HomePage() {
       </section>
 
       {/* Trust strip — only verified facts */}
-      <ScrollReveal><section aria-label="About Pickloo" className="mx-auto max-w-7xl px-4 sm:px-6 mt-8">
+      <ScrollReveal variant="zoom"><section aria-label="About Pickloo" className="mx-auto max-w-7xl px-4 sm:px-6 mt-8">
         <div className="bg-white rounded-[2rem] border border-line shadow-card grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-charcoal/10">
           {[
             { title: "Signature Chicken Pickle", text: "Spicy, masala-daar flavour" },
@@ -165,7 +167,7 @@ export default async function HomePage() {
           <div className="mt-6 grid gap-5 md:grid-cols-3">
             {pinnedOffers.map((offer) => (
               <div key={offer.id}
-                className="bg-white rounded-[2rem] border border-line shadow-card p-6">
+                className="cine-card bg-white rounded-[2rem] border border-line shadow-card p-6">
                 <h3 className="font-extrabold text-charcoal">{offer.title}</h3>
                 {offer.body && (
                   <p className="mt-2 text-sm text-charcoal/70">{offer.body}</p>)}
@@ -214,7 +216,7 @@ export default async function HomePage() {
           {CATEGORIES.map((category) => (
             <div
               key={category.slug}
-              className="bg-white rounded-[2rem] border border-line shadow-card hover:border-primary-dark/50 transition-colors p-6 sm:p-8 flex flex-col gap-5 sm:flex-row sm:items-center"
+              className="cine-card bg-white rounded-[2rem] border border-line shadow-card hover:border-primary-dark/50 p-6 sm:p-8 flex flex-col gap-5 sm:flex-row sm:items-center"
             >
               <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-2xl bg-warm sm:aspect-auto sm:h-36 sm:w-48">
                 <FadeImage src="/images/pickloo/size-lineup.jpg" alt="Pickloo chicken pickle jars in a size lineup" fill sizes="192px" className="object-cover" />
@@ -250,7 +252,7 @@ export default async function HomePage() {
       </section>
 
       {/* Size ritual — the three jars as a journey, not cards */}
-      <ScrollReveal><section className={sectionClass} aria-labelledby="ritual-heading">
+      <ScrollReveal variant="left"><section className={sectionClass} aria-labelledby="ritual-heading">
         <Eyebrow>Choose your jar</Eyebrow>
         <h2 id="ritual-heading" className="mt-2 text-3xl font-bold text-charcoal sm:text-4xl">One flavour. Three rituals.</h2>
         <RitualRow
@@ -269,7 +271,7 @@ export default async function HomePage() {
       </section></ScrollReveal>
 
       {/* Pairing — verified serving copy only */}
-      <ScrollReveal><section className="mt-16 bg-secondary-dark text-white sm:mt-24" aria-labelledby="pairing-heading">
+      <ScrollReveal variant="clip"><section className="mt-16 bg-secondary-dark text-white sm:mt-24" aria-labelledby="pairing-heading">
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
           <div className="lg:col-span-5">
             <Eyebrow light>On the plate</Eyebrow>
@@ -309,7 +311,7 @@ export default async function HomePage() {
       <PromoBanner />
 
       {/* Editorial story split */}
-      <ScrollReveal><section className={`${sectionClass} relative overflow-hidden rounded-[2rem] bg-charcoal-deep text-white`}>
+      <ScrollReveal variant="right"><section className={`${sectionClass} relative overflow-hidden rounded-[2rem] bg-charcoal-deep text-white`}>
         <TerraceMotif className="pointer-events-none absolute -bottom-4 right-0 w-2/3 text-secondary/40" />
         <div className="relative grid gap-10 p-8 sm:p-12 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -352,7 +354,7 @@ export default async function HomePage() {
         />
         <ScrollStagger className="mt-6 grid gap-3 lg:grid-cols-2 items-start">
           {FAQS.slice(0, 6).map((faq) => (
-            <ScrollStaggerItem key={faq.question}><details className="bg-white rounded-2xl border border-line px-6 py-4 group">
+            <ScrollStaggerItem key={faq.question}><details className="cine-card bg-white rounded-2xl border border-line px-6 py-4 group">
               <summary className="font-bold text-charcoal cursor-pointer list-none flex justify-between gap-4">
                 {faq.question}
                 <span aria-hidden="true" className="text-primary-dark group-open:rotate-45 transition-transform">+</span>
@@ -365,7 +367,7 @@ export default async function HomePage() {
 
       {/* Newsletter + support */}
       <section className={`${sectionClass} grid gap-5 lg:grid-cols-2`}>
-        <div className="bg-charcoal-deep text-white rounded-3xl p-8">
+        <ScrollReveal variant="left"><div className="cine-card bg-charcoal-deep text-white rounded-3xl p-8">
           <h2 className="text-2xl font-extrabold">Join Our Newsletter</h2>
           <p className="mt-2 text-white/80 text-sm">
 Get updates on new products and store news from Pickloo.
@@ -373,8 +375,8 @@ Get updates on new products and store news from Pickloo.
           <div className="mt-5">
             <NewsletterForm />
           </div>
-        </div>
-        <div className="bg-white rounded-[2rem] border border-line shadow-card p-8">
+        </div></ScrollReveal>
+        <ScrollReveal variant="right" index={1}><div className="cine-card bg-white rounded-[2rem] border border-line shadow-card p-8">
           <h2 className="text-2xl font-extrabold text-charcoal">Customer Support</h2>
           <p className="mt-2 text-charcoal/70 text-sm">
             Questions about Pickloo or an order? Call us at{" "}
@@ -391,7 +393,7 @@ or send a message through the contact page.
               Read the FAQ
             </Link>
           </div>
-        </div>
+        </div></ScrollReveal>
       </section>
     </main>
   );

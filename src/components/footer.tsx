@@ -78,12 +78,12 @@ export async function Footer() {
           </p>
         </div>
         {COLUMNS.map((col, i) => (
-          <ScrollReveal key={col.title} index={i}><nav aria-label={col.title}>
+          <ScrollReveal key={col.title} index={i} variant={i % 2 ? "right" : "left"}><nav aria-label={col.title}>
             <h2 className="font-sans text-xs font-bold uppercase tracking-[0.22em] mb-4 text-primary-light">{col.title}</h2>
             <ul className="space-y-2 text-sm text-white/80">
               {col.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="hover:text-primary-light underline-offset-2 hover:underline">
+                  <Link href={link.href} className="cine-link hover:text-primary-light underline-offset-2 hover:underline">
                     {link.label}
                   </Link>
                 </li>

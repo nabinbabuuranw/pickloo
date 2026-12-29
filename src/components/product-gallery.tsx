@@ -39,7 +39,7 @@ export function ProductGallery({ product }: { product: Product }) {
   }
 
   return (
-    <div className="relative overflow-hidden bg-white rounded-[2rem] border border-line pb-6">
+    <div className="cine-card relative overflow-hidden bg-white rounded-[2rem] border border-line pb-6">
       <span className="absolute top-5 left-5 z-10 bg-maroon text-white text-xs font-semibold rounded-full px-3 py-1">
         {product.weightGrams}g jar
       </span>
@@ -63,9 +63,9 @@ export function ProductGallery({ product }: { product: Product }) {
           <motion.span
             key={current.src}
             className="absolute inset-0 block"
-            initial={{ opacity: reduced ? 1 : 0 }}
-            animate={{ opacity: 1 }}
-            transition={motionTransition(MOTION.crossfadeDurationS, reduced)}
+            initial={reduced ? { opacity: 1, scale: 1, filter: "blur(0px)" } : { opacity: 0, scale: 1.06, filter: "blur(8px)" }}
+            animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+            transition={reduced ? { duration: 0 } : { duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           >
             <ViewTransition name={productViewTransitionName(product.slug)}>
               <span data-product-image className="absolute inset-0 block">
@@ -82,7 +82,7 @@ export function ProductGallery({ product }: { product: Product }) {
         {product.gallery.map((img, i) => (
           <button key={img.src} type="button" onClick={() => setSelected(i)} aria-pressed={selected === i}
             aria-label={`Show photo ${i + 1}: ${img.alt}`}
-            className={`relative h-16 w-20 overflow-hidden rounded-2xl ${isPackshot(img.src) ? "bg-white" : ""} border ${selected === i ? "border-primary-dark ring-1 ring-primary-dark" : "border-line hover:border-primary-dark"}`}>
+            className={`relative h-16 w-20 overflow-hidden rounded-2xl transition-transform duration-300 hover:-translate-y-1 hover:scale-105 motion-reduce:transition-none motion-reduce:hover:transform-none ${isPackshot(img.src) ? "bg-white" : ""} border ${selected === i ? "border-primary-dark ring-1 ring-primary-dark" : "border-line hover:border-primary-dark"}`}>
             <ProtectedImage src={img.src} alt="" fill sizes="80px" className={isPackshot(img.src) ? "object-contain" : "object-cover"} />
           </button>
         ))}

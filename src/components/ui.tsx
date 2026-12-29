@@ -26,7 +26,7 @@ export function PageShell({
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16">
       {revealHeader
-        ? <ScrollReveal distance={MOTION.pageRisePx}>{header}</ScrollReveal>
+        ? <ScrollReveal variant="clip" distance={MOTION.pageRisePx}>{header}</ScrollReveal>
         : header}
       <div className="mt-8">{children}</div>
     </main>

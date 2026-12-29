@@ -76,7 +76,7 @@ export function ProductCard({
       whileHover={canHover && !reduced ? { y: -MOTION.cardHoverLiftPx } : undefined}
       whileTap={reduced ? undefined : { scale: MOTION.cardTapScale }}
       transition={motionTransition(0.2, reduced)}
-      className={`group bg-white rounded-[1.75rem] border border-line shadow-card hover:border-primary-dark/40 hover:shadow-dialog transition-[border-color,box-shadow] duration-300 p-4 flex ${layout === "list" ? "flex-row gap-4" : "flex-col"}`}
+      className={`cine-card group bg-white rounded-[1.75rem] border border-line shadow-card hover:border-primary-dark/40 hover:shadow-dialog transition-[border-color,box-shadow] duration-300 p-4 flex ${layout === "list" ? "flex-row gap-4" : "flex-col"}`}
     >
       <div ref={imageRef} className={`relative ${isPackshot(product.image) ? "bg-white" : "bg-warm-deep"} rounded-2xl overflow-hidden ${layout === "list" ? "w-40 sm:w-56 shrink-0 self-start aspect-[4/3]" : "aspect-[4/3]"}`}>
         <span className="absolute top-3 right-3 z-10 grid h-11 w-11 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-center text-[10px] font-extrabold leading-tight text-white ring-2 ring-secondary">{product.weightGrams}<span className="-mt-1">g</span></span>
@@ -101,7 +101,7 @@ export function ProductCard({
                   alt={productAlt(product)}
                   fill
                   sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 33vw"
-                  className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} group-hover:scale-[1.03]`}
+                  className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} group-hover:scale-[1.07] transition-transform duration-700 ease-out`}
                 />
               </span>
             </ViewTransition>
@@ -111,7 +111,7 @@ export function ProductCard({
               alt={productAlt(product)}
               fill
               sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 33vw"
-              className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} group-hover:scale-[1.03]`}
+              className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} group-hover:scale-[1.07] transition-transform duration-700 ease-out`}
             />
           )}
         </Link>
@@ -164,7 +164,7 @@ export function ProductCard({
           type="button"
           disabled={outOfStock}
           onClick={handleAdd}
-          className="press flex-1 h-11 rounded-full bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
+          className="cine-btn press flex-1 h-11 rounded-full bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
         >
           <AddToCartLabel added={added} outOfStock={outOfStock} preorder={isPreorder} />
         </button>
@@ -189,7 +189,7 @@ export function ProductCard({
             if (!r.ok) { setStockMessage(r.message ?? ""); return; }
             router.push("/checkout");
           }}
-          className="press h-10 rounded-full border border-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-primary-dark text-sm font-semibold hover:bg-primary-dark hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
+          className="cine-btn press h-10 rounded-full border border-primary-dark disabled:opacity-50 disabled:cursor-not-allowed text-primary-dark text-sm font-semibold hover:bg-primary-dark hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
         >
           {isPreorder ? "Pre-order Now" : "Buy Now"}
         </button>

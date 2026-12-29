@@ -29,7 +29,7 @@ export async function PolicyPage({
     <PageShell title={title} intro={intro}>
       <div className="max-w-3xl space-y-6">
         {published ? (
-          <ScrollReveal><section className="bg-white rounded-[2rem] border border-line shadow-card p-8">
+          <ScrollReveal variant="left"><section className="cine-card bg-white rounded-[2rem] border border-line shadow-card p-8">
             {contentParagraphs(published.body).map((paragraph) => (
               <p key={paragraph} className="mt-3 text-sm leading-relaxed text-charcoal/75 first:mt-0">
                 {paragraph}
@@ -37,7 +37,7 @@ export async function PolicyPage({
             ))}
           </section></ScrollReveal>
         ) : sections.map((section, i) => (
-          <ScrollReveal key={section.heading} index={i}><section className="bg-white rounded-[2rem] border border-line shadow-card p-8">
+          <ScrollReveal key={section.heading} index={i} variant={i % 2 ? "right" : "left"}><section className="cine-card bg-white rounded-[2rem] border border-line shadow-card p-8">
             <h2 className="text-lg font-extrabold text-charcoal">{section.heading}</h2>
             {section.body.map((paragraph) => (
               <p key={paragraph} className="mt-3 text-sm leading-relaxed text-charcoal/75">
@@ -46,7 +46,7 @@ export async function PolicyPage({
             ))}
           </section></ScrollReveal>
         ))}
-        <ScrollReveal><section className="bg-white rounded-[2rem] border border-line shadow-card p-8">
+        <ScrollReveal variant="left"><section className="cine-card bg-white rounded-[2rem] border border-line shadow-card p-8">
           <h2 className="text-lg font-extrabold text-charcoal">Contact Pickloo</h2>
           <p className="mt-3 text-sm text-charcoal/70">
             Call{" "}

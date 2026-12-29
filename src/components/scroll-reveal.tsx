@@ -82,17 +82,28 @@ const AlreadySeen = createContext(false);
  * target plays the entrance from `initial` on mount, first screen included,
  * without depending on the viewport trigger.
  */
-const REVEALED = { opacity: 1, y: 0 } as const;
+const REVEALED = { opacity: 1, x: 0, y: 0, scale: 1, rotate: 0, filter: "blur(0px)", clipPath: "inset(0% 0% 0% 0%)" } as const;
 
-export function ScrollReveal({ children, index = 0, className = "", distance = MOTION.revealRisePx }: {
-  children: ReactNode; index?: number; className?: string; distance?: number;
+/** Cinematic entrance flavours; every one ends at REVEALED (opacity 1). */
+export type RevealVariant = "rise" | "left" | "right" | "zoom" | "clip";
+function revealInitial(variant: RevealVariant, distance: number) {
+  const base = { opacity: MOTION.revealFromOpacity, x: 0, y: distance, scale: MOTION.revealFromScale, rotate: 0, filter: `blur(${MOTION.revealBlurPx}px)`, clipPath: "inset(0% 0% 0% 0%)" };
+  if (variant === "left") return { ...base, x: -distance, y: 0 };
+  if (variant === "right") return { ...base, x: distance, y: 0 };
+  if (variant === "zoom") return { ...base, y: distance / 2, scale: 0.92, rotate: -0.6 };
+  if (variant === "clip") return { ...base, y: distance / 2, scale: 1, clipPath: "inset(0% 0% 88% 0%)" };
+  return base;
+}
+
+export function ScrollReveal({ children, index = 0, className = "", distance = MOTION.revealRisePx, variant = "rise" }: {
+  children: ReactNode; index?: number; className?: string; distance?: number; variant?: RevealVariant;
 }) {
   const reduced = useReducedMotion();
   const [ref, mode] = useMountMode();
   if (reduced) return <div className={className}>{children}</div>;
   return (
     <motion.div ref={ref} data-motion="" className={className}
-      initial={{ opacity: MOTION.revealFromOpacity, y: distance }}
+      initial={revealInitial(variant, distance)}
       animate={mode === "scroll" ? undefined : REVEALED}
       whileInView={REVEALED} viewport={VIEWPORT}
       transition={mode === "rest"
@@ -126,7 +137,7 @@ export function ScrollStaggerItem({ children, className = "" }: { children: Reac
   if (reduced) return <div className={className}>{children}</div>;
   return (
     <motion.div data-motion="" className={className}
-      variants={{ hidden: { opacity: MOTION.revealFromOpacity, y: MOTION.revealRisePx },
+      variants={{ hidden: { opacity: MOTION.revealFromOpacity, x: 0, y: MOTION.revealRisePx, scale: MOTION.revealFromScale, rotate: 0, filter: `blur(${MOTION.revealBlurPx}px)`, clipPath: "inset(0% 0% 0% 0%)" },
         show: { ...REVEALED, transition: { duration: alreadySeen ? 0 : MOTION.revealDurationS, ease: EASE.out } } }}>
       {children}
     </motion.div>

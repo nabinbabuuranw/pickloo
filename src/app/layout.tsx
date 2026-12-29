@@ -89,7 +89,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body className="min-h-screen flex flex-col">
         <ScrollProgress />
-        <noscript><style>{`[data-motion]{opacity:1!important;transform:none!important}`}</style></noscript>
+        <noscript><style>{`[data-motion]{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}`}</style></noscript>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}

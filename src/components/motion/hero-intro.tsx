@@ -2,13 +2,12 @@
 
 import { Children, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { MOTION, motionTransition } from "@/lib/motion";
+import { EASE, MOTION } from "@/lib/motion";
 
 /**
- * Hero heading/sub/buttons entrance: fade + rise 12px, staggered 80ms,
- * once on mount. Small client leaf — children are server-rendered JSX
- * passed through unchanged (no copy/layout change; each child gets a
- * plain block wrapper). Reduced motion: no offset, instant opacity.
+ * Cinematic hero choreography: each block rises 44px out of a clip mask,
+ * de-blurring and settling from scale .97, staggered 130ms. Ends at
+ * opacity 1 / no transform / no filter. Reduced motion: final state.
  */
 export function HeroIntro({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
@@ -16,9 +15,11 @@ export function HeroIntro({ children }: { children: ReactNode }) {
     <>
       {Children.map(children, (child, i) => (
         <motion.div
-          initial={reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: MOTION.heroRisePx }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={motionTransition(MOTION.heroDurationS, reduced, i * MOTION.heroStaggerS)}
+          data-motion=""
+          initial={reduced ? { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", clipPath: "inset(0% 0% -12% 0%)" }
+            : { opacity: 0, y: MOTION.heroRisePx, scale: 0.97, filter: `blur(${MOTION.heroBlurPx}px)`, clipPath: "inset(0% 0% 92% 0%)" }}
+          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)", clipPath: "inset(0% 0% -12% 0%)" }}
+          transition={reduced ? { duration: 0 } : { duration: MOTION.heroDurationS, ease: EASE.out, delay: 0.08 + i * MOTION.heroStaggerS }}
         >
           {child}
         </motion.div>
