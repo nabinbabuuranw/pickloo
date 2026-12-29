@@ -6,6 +6,7 @@ import { SITE } from "@/lib/site";
 import { dbConfigured } from "@/lib/server/db";
 import { listDeliveryAreas } from "@/lib/server/delivery-areas";
 import type { DeliveryArea } from "@/lib/delivery";
+import { DELIVERY_PROMISE_ZONES, PROMISE_SENTENCE, zoneForDistrict } from "@/lib/delivery-promise";
 
 export const dynamic = "force-dynamic";
 
@@ -42,8 +43,20 @@ export default async function DeliveryPage() {
   return (
     <PageShell
       title="Delivery Areas & Fees"
-      intro="Delivery charge by area. Choose your district and area at checkout — the fee below is added to your order total."
+      intro={`${PROMISE_SENTENCE} Delivery charge by area — choose your district and area at checkout and the fee below is added to your order total.`}
     >
+      <div className="mb-8 grid gap-3 sm:grid-cols-3">
+        {DELIVERY_PROMISE_ZONES.map((zone) => (
+          <div key={zone.id} className="rounded-2xl border border-line bg-white p-4">
+            <p className="text-sm font-extrabold text-charcoal">{zone.name}</p>
+            <p className="mt-1 text-sm font-semibold text-primary-dark">{zone.cell}</p>
+            <p className="mt-1 text-xs text-charcoal/60">
+              {zone.districts.length} district{zone.districts.length === 1 ? "" : "s"}
+              {zone.days === null ? " · we confirm the date on the confirmation call" : ""}
+            </p>
+          </div>
+        ))}
+      </div>
       {districts.length === 0 ? (
         <PendingNotice>
           <strong>Delivery areas are being set up.</strong> Right now the
@@ -94,7 +107,7 @@ export default async function DeliveryPage() {
                           {area.etaDays !== null
                             ? area.etaDays === 0 ? "Same day"
                               : `${area.etaDays} day${area.etaDays === 1 ? "" : "s"}`
-                            : "Confirmed by phone"}
+                            : zoneForDistrict(area.district).cell}
                         </td>
                         <td className="px-5 py-3">
                           {area.codAllowed ? "Available" : "Pay online"}

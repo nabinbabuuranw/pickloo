@@ -18,6 +18,7 @@ import { RitualRow } from "@/components/ritual-row";
 import { Marquee } from "@/components/marquee";
 import { AutoRow } from "@/components/auto-row";
 import { HeroIntro } from "@/components/motion/hero-intro";
+import { containerClass } from "@/lib/layout";
 
 function SectionHeading({
   id,
@@ -53,7 +54,7 @@ function SectionHeading({
   );
 }
 
-const sectionClass = "mx-auto max-w-7xl px-4 sm:px-6 mt-16 sm:mt-24";
+const sectionClass = containerClass("mt-16 sm:mt-24");
 const primaryButton =
   "cine-btn rounded-full bg-primary-dark text-white font-semibold hover:bg-primary-darker transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark";
 const outlineButton =
@@ -82,7 +83,7 @@ export default async function HomePage() {
         <div aria-hidden="true" className="cine-glow -left-24 top-10 h-80 w-80 bg-primary/60" /><div aria-hidden="true" className="cine-glow -right-16 bottom-16 h-96 w-96 bg-secondary/50" style={{animationDelay:"-4s"}} />
         <TerraceMotif className="pointer-events-none absolute -bottom-6 left-1/2 w-[140%] max-w-none -translate-x-1/2 text-primary/35" />
         <p aria-hidden="true" className="vertical-label absolute right-4 top-24 hidden text-[11px] font-bold uppercase text-white/40 lg:block">Inaruwa · Sunsari · Nepal</p>
-        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-12 lg:pb-28 lg:pt-20">
+        <div className={containerClass("relative grid gap-10 pb-20 pt-14 lg:grid-cols-12 lg:pb-28 lg:pt-20")}>
           <div className="min-w-0 lg:col-span-7">
             <Eyebrow light>Made in Nepal · {SITE.location}</Eyebrow>
             <HeroIntro>
@@ -143,7 +144,7 @@ export default async function HomePage() {
       </section>
 
       {/* Trust strip — only verified facts */}
-      <ScrollReveal variant="zoom"><section aria-label="About Pickloo" className="mx-auto max-w-7xl px-4 sm:px-6 mt-8">
+      <ScrollReveal variant="zoom"><section aria-label="About Pickloo" className={containerClass("mt-8")}>
         <div className="bg-white rounded-[2rem] border border-line shadow-card grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-charcoal/10">
           {[
             { title: "Signature Chicken Pickle", text: "Spicy, masala-daar flavour" },
@@ -272,7 +273,7 @@ export default async function HomePage() {
 
       {/* Pairing — verified serving copy only */}
       <ScrollReveal variant="clip"><section className="mt-16 bg-secondary-dark text-white sm:mt-24" aria-labelledby="pairing-heading">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
+        <div className={containerClass("grid gap-8 py-14 lg:grid-cols-12 lg:py-20")}>
           <div className="lg:col-span-5">
             <Eyebrow light>On the plate</Eyebrow>
             <h2 id="pairing-heading" className="mt-3 text-4xl font-bold leading-tight sm:text-5xl">Made for the meals<br /><span className="italic text-primary-light">you already love.</span></h2>

@@ -16,6 +16,7 @@ import { CartIcon } from "@/components/cart-icon";
 import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
 import { cartPreorderSummary, formatPreorderDate, PREORDER_MAX_QUANTITY } from "@/lib/preorder";
 import { ScrollReveal } from "@/components/scroll-reveal";
+import { DeliveryPromise } from "@/components/delivery-promise";
 
 export default function CartPage() {
   const { lines, subtotalPaisa, updateQuantity, removeFromCart, clearCart, hydrated,
@@ -158,6 +159,7 @@ export default function CartPage() {
                 <dd className="font-extrabold text-primary-dark">{formatNpr(totals.totalPaisa)}</dd>
               </div>
             </dl>
+            <DeliveryPromise className="mt-4" />
             <div className="mt-4">
               <label htmlFor="cart-coupon" className="block text-sm font-semibold mb-1.5">Coupon code</label>
               <div className="flex gap-2">

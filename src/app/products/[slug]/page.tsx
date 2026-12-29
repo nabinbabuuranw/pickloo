@@ -17,6 +17,7 @@ import { PendingNotice } from "@/components/ui";
 import { storefrontStockLabel } from "@/lib/stock";
 import { purchaseState } from "@/lib/preorder";
 import { Marquee } from "@/components/marquee";
+import { containerClass } from "@/lib/layout";
 
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ slug: p.slug }));
@@ -109,7 +110,7 @@ export default async function ProductPage({
   };
 
   return (
-    <main className="mx-auto max-w-7xl px-4 sm:px-6 py-10 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-10">
+    <main className={containerClass("py-10 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-10")}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}

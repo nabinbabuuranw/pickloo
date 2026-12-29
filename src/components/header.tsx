@@ -12,6 +12,7 @@ import dynamic from "next/dynamic";
 import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition } from "@/lib/motion";
 import { CartIcon } from "./cart-icon";
+import { pageContainer } from "@/lib/layout";
 
 // Lazy-load Clerk UI out of the storefront initial bundle.
 const HeaderAuth = dynamic(() => import("./header-auth"), { ssr: false });
@@ -143,7 +144,7 @@ export function Header() {
       <p aria-live="polite" className="sr-only">
         {hydrated && itemCount > 0 ? `${itemCount} item${itemCount === 1 ? "" : "s"} in your cart` : ""}
       </p>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <div className={pageContainer}>
         <div className="flex items-center gap-3 sm:gap-6 py-3">
           <Link href="/" className="shrink-0 leading-none" aria-label="PICKLOO home">
 <Wordmark />

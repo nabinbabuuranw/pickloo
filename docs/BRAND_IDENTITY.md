@@ -15,7 +15,8 @@ On 2026-12-27 the owner supplied the real brand/product images. These
   (black rounded frame, CSS-cropped; screen-reader text "Pickloo").
 - **Crown mark:** gold crown on black circle
   (`public/images/pickloo/crown.jpg`), used via `LogoMark` and as the
-  favicon (`src/app/icon.jpg`).
+  favicon (`public/favicon.ico` and `public/icon.svg`, both generated
+  from crown.jpg by `npm run icons`).
 - **Packaging:** "ICONIQUE" above the wordmark, red "CHICKEN", tagline
   "WE MAKE EVERYDAY FOOD EXCITING" on black labels; maroon cloth jar
   covers with twine and a wooden spoon.

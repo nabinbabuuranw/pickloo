@@ -4,6 +4,7 @@ import { useDemo } from "./demo-provider";
 import { useBackend } from "./use-backend";
 import { activeBanner } from "@/lib/demo-db";
 import { SITE } from "@/lib/site";
+import { containerClass } from "@/lib/layout";
 
 const primaryButton =
   "rounded-full bg-primary-dark text-white font-semibold hover:bg-primary-darker transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark";
@@ -22,7 +23,7 @@ export function PromoBanner() {
   const subtitle = banner?.subtitle ??
     `Signature chicken pickle from ${SITE.location}. Questions? Call ${SITE.phoneDisplay}.`;
   return (
-    <section className="mx-auto max-w-7xl px-4 sm:px-6 mt-16 sm:mt-24" aria-label="Pickloo announcement">
+    <section className={containerClass("mt-16 sm:mt-24")} aria-label="Pickloo announcement">
       <div className="bg-charcoal-deep text-white rounded-[2rem] px-6 py-10 sm:py-12 sm:px-12 grid gap-6 md:grid-cols-[1fr_auto] items-center">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-light">

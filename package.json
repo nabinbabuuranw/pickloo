@@ -29,7 +29,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "blur": "node scripts/build-blur.mjs",
-    "watermark": "node scripts/watermark.mjs"
+    "watermark": "node scripts/watermark.mjs",
+    "icons": "node scripts/build-icons.mjs"
   },
   "version": "0.1.0"
 }

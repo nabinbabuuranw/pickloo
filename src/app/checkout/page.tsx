@@ -34,6 +34,7 @@ import {
 import {
   NEPAL_PROVINCE_DISTRICTS, NEPAL_PROVINCES_LIST,
 } from "@/lib/nepal-districts";
+import { DeliveryPromise } from "@/components/delivery-promise";
 
 export default function CheckoutPage() {
   const { lines, subtotalPaisa, hydrated, couponCode, setCouponCode, clearCart, stockById } = useStore();
@@ -471,6 +472,7 @@ export default function CheckoutPage() {
                     aria-invalid={Boolean(errors.district)} aria-describedby={errors.district ? "district-error" : undefined} />
                 )}
               </Field>
+              {district ? <DeliveryPromise district={district} className="mt-2" /> : null}
               {areasActive && (
                 <Field label="Delivery area (required)" htmlFor="deliveryArea" error={errors.deliveryArea}
                   hint={district && districtAreas.length > 0

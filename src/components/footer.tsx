@@ -5,6 +5,7 @@ import { ScrollReveal } from "./scroll-reveal";
 import {
   getPublishedContent, getStoreSettings,
 } from "@/lib/server/storefront-content";
+import { containerClass } from "@/lib/layout";
 
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
@@ -49,7 +50,7 @@ export async function Footer() {
   const email = settings?.email || SITE.email;
   return (
     <footer className="bg-charcoal-deep text-white mt-20 border-t-4 border-primary">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 py-14 sm:py-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
+      <div className={containerClass("py-14 sm:py-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-5")}>
         <div className="lg:col-span-2">
           <Wordmark tone="light" className="text-3xl" />
           <p className="mt-1 text-white/80 text-sm">{SITE.tagline}</p>
@@ -97,7 +98,7 @@ export async function Footer() {
         <p className="text-center font-extrabold leading-none tracking-tight text-white/10 text-[18vw] lg:text-[11rem] -mb-[0.22em]">PICKLOO</p>
       </div>
       <div className="border-t border-white/15">
-        <p className="mx-auto max-w-7xl px-4 sm:px-6 py-4 text-xs text-white/60">
+        <p className={containerClass("py-4 text-xs text-white/60")}>
           © 2026 PICKLOO, Inaruwa-1, Sunsari, Nepal. Made with love in Nepal.
           Website Developer:{" "}
           <a href="https://nabinbabuuranw.com.np" target="_blank" rel="noopener noreferrer"

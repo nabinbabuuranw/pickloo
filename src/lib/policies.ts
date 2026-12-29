@@ -1,4 +1,10 @@
 /** Policy text as data, so the pages and the support assistant read one source. */
+import { PROMISE_SENTENCE } from "./delivery-promise";
+
+/** OWNER: how long a customer has to report a problem after delivery. */
+export const RETURN_WINDOW_HOURS = 48;
+/** OWNER: working days from the confirmation call to a replacement or refund. */
+export const REFUND_WORKING_DAYS = 5;
 export interface PolicySection { heading: string; body: string[] }
 export interface PolicyDoc { title: string; intro: string; sections: PolicySection[] }
 
@@ -8,6 +14,7 @@ export const POLICIES: Record<"shipping" | "returns" | "privacy" | "terms", Poli
     intro: "How Pickloo orders are delivered.",
     sections: [
       { heading: "Cash on Delivery", body: ["Pickloo orders are paid in cash when your jars arrive. No online payment is needed to place an order."] },
+      { heading: "Delivery time", body: [PROMISE_SENTENCE] },
       { heading: "Delivery charge", body: ["Where a delivery area fee applies, it is shown at checkout for your district and area and added to your order total. See the Delivery Areas & Fees page (/delivery) for the full list, including free-delivery thresholds. Where no area fee applies yet, the delivery charge is confirmed by phone after you place your order, before dispatch."] },
       { heading: "Order confirmation", body: ["After you order, we call the phone number you gave to confirm your delivery details and the delivery charge. Please keep that phone reachable."] },
       { heading: "Tracking your order", body: ["Use the Track Order page with your order ID (for example PKL-123456) and the phone number from your order to see its status."] },
@@ -17,8 +24,9 @@ export const POLICIES: Record<"shipping" | "returns" | "privacy" | "terms", Poli
     title: "Returns & Refunds",
     intro: "If something is wrong with your order, talk to us.",
     sections: [
-      { heading: "Damaged or wrong items", body: ["If your jar arrives damaged or you receive the wrong item, contact us as soon as you can with your order ID and a description of the problem. We will help sort it out."] },
+      { heading: "Damaged or wrong items", body: [`If your jar arrives damaged or you receive the wrong item, tell us within ${RETURN_WINDOW_HOURS} hours of delivery with your order ID and a description of the problem. The ${RETURN_WINDOW_HOURS} hours start when the jar is handed to you, not when it is dispatched.`] },
       { heading: "Before you pay", body: ["Pickloo orders are Cash on Delivery. If something is clearly wrong when your order arrives, tell the delivery person and contact us before paying."] },
+      { heading: "What happens next", body: [`We reply within 2 working days of your message to agree whether this is a replacement or a refund. A replacement or refund is completed within ${REFUND_WORKING_DAYS} working days of that call. We refund by the method we agree with you on the call.`] },
     ],
   },
   privacy: {

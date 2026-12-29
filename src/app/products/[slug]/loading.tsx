@@ -1,8 +1,9 @@
 import { Skeleton, SkeletonText } from "@/components/skeleton";
+import { containerClass } from "@/lib/layout";
 
 export default function ProductLoading() {
   return (
-    <main className="mx-auto max-w-7xl px-4 sm:px-6 py-10" aria-busy="true">
+    <main className={containerClass("py-10")} aria-busy="true">
       <Skeleton className="h-4 w-56 max-w-full rounded-full" />
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
         <div>

@@ -12,6 +12,7 @@ import { storefrontStockLabel } from "@/lib/stock";
 import { formatPreorderDate } from "@/lib/preorder";
 import { useLiveStock } from "./live-refresh";
 import { flyToCart } from "./motion/fly-to-cart";
+import { DeliveryPromise } from "./delivery-promise";
 
 export function ProductDetailActions({ product }: { product: Product }) {
   const { addToCart, toggleWishlist, isWishlisted, cartDrawerOpen } = useStore();
@@ -106,6 +107,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
           {isPreorder ? "Pre-order Now" : "Buy Now"}
         </button>
       </div>
+      <DeliveryPromise className="mt-3" />
       {isPreorder && (
         <p className="mt-3 text-sm font-bold text-secondary-dark">
           <span className="rounded-full bg-secondary-dark px-2.5 py-1 text-xs font-bold text-white">{purchase.badge}</span>{" "}

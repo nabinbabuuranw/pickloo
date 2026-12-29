@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import { Header } from "@/components/header";
@@ -22,8 +22,19 @@ export const metadata: Metadata = {
   },
   description: SITE.description,
   icons: {
-    icon: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
+    // Measured on Next 16.5.3: src/app/favicon.ico suppresses the
+    // icon.svg file-convention link, so all three are named explicitly.
+    // Files: public/favicon.ico (16/32/48), public/icon.svg (dark-mode
+    // gold ring), public/apple-touch-icon.png (180) — npm run icons.
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  other: {
+    "msapplication-TileColor": "#0a0a0a",
+    "msapplication-config": "/browserconfig.xml",
   },
   openGraph: {
     type: "website",
@@ -41,6 +52,10 @@ export const metadata: Metadata = {
     images: [SITE.ogImage],
   },
   robots: { index: true, follow: true },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
 };
 
 const organizationJsonLd = {

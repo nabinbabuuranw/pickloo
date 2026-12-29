@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { containerClass } from "@/lib/layout";
 
 export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
   return (
-    <main className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
+    <main className={containerClass("py-16")}>
       <div className="mx-auto max-w-xl text-center rounded-[2rem] border border-line bg-white px-6 py-16 shadow-card">
         <span aria-hidden="true" className="mx-auto mb-5 block h-1.5 w-14 rounded-full bg-primary" />
         <h1 className="text-3xl font-bold text-charcoal">Something went wrong</h1>

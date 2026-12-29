@@ -63,6 +63,22 @@
 
 html {
   scroll-behavior: smooth;
+  /* No horizontal overflow, ever: the fixed bottom nav is laid out to the
+     window width and is ~18px wider than the layout viewport, which made
+     every page pannable sideways. clip (not hidden) keeps the sticky
+     header working and does not create a scroll container. */
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
+/* Both elements are required. html alone does not clamp scrollWidth in
+   Chromium; html + body together does (measured). */
+html,
+body {
+  overflow-x: clip;
 }
 
 body {
