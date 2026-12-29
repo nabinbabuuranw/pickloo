@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES, PRODUCTS, type Product } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { ProductCard } from "./product-card";
@@ -8,6 +8,7 @@ import { ScrollStagger, ScrollStaggerItem } from "./scroll-reveal";
 import { EmptyState, inputClass } from "./ui";
 import { useStore } from "./store-provider";
 import type { SortId } from "@/lib/shop-sort";
+import { useScrollFlag } from "./use-scroll-flag";
 
 const PAGE_SIZE = 6;
 
@@ -40,6 +41,17 @@ export function ShopBrowser({
   const [showWishlistOnly, setShowWishlistOnly] = useState(wishlistOnly);
   // Mobile: filters collapsed by default so products are not below the fold.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterBarRef = useRef<HTMLDivElement>(null);
+  // "Stuck" means the bar has reached its own sticky offset, which is the
+  // resolved --header-h. Comparing the bar's rect to that offset is exact and
+  // needs no hard-coded header height and no sentinel element.
+  const readStuck = useCallback(() => {
+    const el = filterBarRef.current;
+    if (!el) return false;
+    const offset = parseFloat(getComputedStyle(el).top) || 0;
+    return el.getBoundingClientRect().top <= offset + 0.5;
+  }, []);
+  const filterBarStuck = useScrollFlag(readStuck);
 
   const inStockCount = products.filter((p) => p.stock != null && p.stock > 0).length;
   const results = useMemo(() => {
@@ -89,17 +101,25 @@ export function ShopBrowser({
     (showWishlistOnly ? 1 : 0);
   return (
     <div>
-      <button
-        type="button"
-        aria-expanded={filtersOpen}
-        aria-controls="shop-filters"
-        onClick={() => setFiltersOpen((open) => !open)}
-        className="mb-4 flex min-h-11 w-full items-center justify-between rounded-full border border-charcoal/25 bg-white px-5 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary-dark md:hidden"
+      <div
+        ref={filterBarRef}
+        data-stuck={filterBarStuck ? "true" : undefined}
+        className={`sticky top-[var(--header-h,68px)] z-30 -mx-4 mb-4 px-4 pt-2 pb-1 transition-[background-color,box-shadow] duration-200 sm:-mx-6 sm:px-6 md:hidden ${
+          filterBarStuck ? "bg-warm shadow-[0_6px_16px_rgb(37_37_37/0.08)]" : "bg-transparent"
+        }`}
       >
-        <span>Filters{activeFilterCount ? ` (${activeFilterCount} active)` : ""}</span>
-        <span aria-hidden="true">{filtersOpen ? "▴" : "▾"}</span>
-      </button>
-      <div id="shop-filters" className={`bg-white rounded-[2rem] border border-line shadow-card p-5 gap-4 md:grid md:grid-cols-2 xl:grid-cols-6 ${filtersOpen ? "grid" : "hidden"}`}>
+        <button
+          type="button"
+          aria-expanded={filtersOpen}
+          aria-controls="shop-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+          className="flex min-h-11 w-full items-center justify-between rounded-full border border-charcoal/25 bg-white px-5 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-primary-dark"
+        >
+          <span>Filters{activeFilterCount ? ` (${activeFilterCount} active)` : ""}</span>
+          <span aria-hidden="true">{filtersOpen ? "▴" : "▾"}</span>
+        </button>
+      </div>
+      <div id="shop-filters" className={`bg-white rounded-[2rem] border border-line shadow-card p-5 gap-4 md:grid md:grid-cols-2 xl:grid-cols-6 ${filtersOpen ? "grid motion-fade-rise" : "hidden"}`}>
         <div className="xl:col-span-2">
           <label htmlFor="shop-search" className="block text-sm font-semibold mb-1.5">Search</label>
           <input
@@ -205,7 +225,7 @@ export function ShopBrowser({
       </div>
 
       {results.length === 0 ? (
-        <div className="mt-4">
+        <div className="mt-4 motion-fade-rise">
           <EmptyState
             title="No products match"
             message="Try a different search, category or price range."

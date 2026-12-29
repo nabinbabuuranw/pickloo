@@ -274,6 +274,11 @@ details[open] .faq-answer { grid-template-rows: 1fr; }
 @keyframes cine-float { from { transform:translateY(0) rotate(2deg); } to { transform:translateY(-10px) rotate(1.2deg); } }
 .cine-card { position:relative; transition:transform 420ms cubic-bezier(.22,1,.36,1), box-shadow 420ms cubic-bezier(.22,1,.36,1), border-color 300ms ease; }
 .cine-card::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; background:linear-gradient(115deg,transparent 32%,rgb(255 255 255/.38) 50%,transparent 68%); transform:translateX(-130%); transition:transform 750ms cubic-bezier(.22,1,.36,1); }
+/* Whole-card keyboard focus: the card lights up when focus is on any control
+   inside it. Colour and ring only, no movement, so it can never be confused
+   with the hover lift that already exists (whileHover in product-card.tsx and
+   .cine-card:hover below). */
+.cine-card:focus-within { border-color: var(--color-primary-dark); box-shadow: 0 0 0 3px rgb(194 46 22 / 0.25), var(--shadow-card); }
 .cine-btn { position:relative; overflow:hidden; isolation:isolate; transition:transform 300ms cubic-bezier(.22,1,.36,1), background-color 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 300ms ease; }
 .cine-btn::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(115deg,transparent 30%,rgb(255 255 255/.35) 50%,transparent 70%); transform:translateX(-130%); transition:transform 650ms cubic-bezier(.22,1,.36,1); }
 .cine-btn:active { transform:scale(.97); }

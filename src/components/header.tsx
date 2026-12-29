@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useStore } from "./store-provider";
 import { SITE } from "@/lib/site";
 import { PRODUCTS } from "@/lib/products";
@@ -13,6 +13,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition } from "@/lib/motion";
 import { CartIcon } from "./cart-icon";
 import { pageContainer } from "@/lib/layout";
+import { useScrollFlag } from "./use-scroll-flag";
 
 // Lazy-load Clerk UI out of the storefront initial bundle.
 const HeaderAuth = dynamic(() => import("./header-auth"), { ssr: false });
@@ -128,6 +129,22 @@ export function Header() {
   const reduced = useReducedMotion();
   const { itemCount, wishlist, hydrated } = useStore();
   const pathname = usePathname();
+  const headerRef = useRef<HTMLElement>(null);
+  // One boolean for "the page has left the top". setState only runs when the
+  // value actually flips, so scrolling does not re-render the header.
+  const scrolled = useScrollFlag(useCallback(() => window.scrollY > 8, []));
+  // Publish the live header height so the shop's sticky filter bar can sit
+  // exactly under it. Measured 68px at 390px wide today; the variable keeps
+  // the two in sync if the header ever changes height.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty("--header-h", `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   // Clerk UI chunk loads only for visitors with a session cookie;
   // signed-out storefront visitors never download it. Re-checked on
@@ -138,7 +155,15 @@ export function Header() {
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-line shadow-[0_1px_0_rgb(37_37_37/0.04)]">
+    <header
+      ref={headerRef}
+      data-scrolled={scrolled ? "true" : undefined}
+      className={`sticky top-0 z-40 bg-white border-b transition-[box-shadow,border-color] duration-200 ${
+        scrolled
+          ? "border-charcoal/15 shadow-[0_8px_24px_rgb(37_37_37/0.10)]"
+          : "border-line shadow-[0_1px_0_rgb(37_37_37/0.04)]"
+      }`}
+    >
       {/* Live region present from first render: the real add-to-cart
           confirmation for screen readers, plane or no plane. */}
       <p aria-live="polite" className="sr-only">
