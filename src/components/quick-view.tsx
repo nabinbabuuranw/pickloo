@@ -7,7 +7,7 @@ import { isPackshot, type Product, productAlt } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { useStore } from "./store-provider";
 import { motion, useReducedMotion } from "motion/react";
-import { MOTION, motionTransition } from "@/lib/motion";
+import { DIST, MOTION, motionTransition } from "@/lib/motion";
 import { ProtectedImage } from "./protected-image";
 import { AddToCartButton } from "./add-to-cart-button";
 import { useAddToCartAction } from "./use-add-to-cart-action";
@@ -56,8 +56,8 @@ export function QuickView({
       transition={motionTransition(MOTION.crossfadeDurationS, reduced)}
     >
       <motion.div
-        initial={{ opacity: reduced ? 1 : 0 }}
-        animate={{ opacity: 1 }}
+        initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : DIST.soft }}
+        animate={{ opacity: 1, y: 0 }}
         transition={motionTransition(MOTION.crossfadeDurationS, reduced)}
         role="dialog"
         aria-modal="true"

@@ -4,6 +4,9 @@ import Link from "next/link";
 import { maxQuantityForStock } from "@/lib/stock";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatNpr } from "@/lib/money";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { MOTION, motionTransition } from "@/lib/motion";
+import { MoneyValue } from "@/components/motion/money-value";
 import { PRODUCTS } from "@/lib/products";
 import {
   NEPAL_PROVINCES,
@@ -544,7 +547,7 @@ export default function CheckoutPage() {
                   return (
                   <label
                     key={method.id}
-                    className={`flex min-h-14 items-center gap-3 rounded-xl border border-charcoal/20 px-4 py-3 text-left text-sm font-medium has-checked:border-primary-dark has-checked:bg-primary-dark/5 ${available ? "cursor-pointer" : "cursor-not-allowed opacity-60 grayscale"}`}
+                    className={`flex min-h-14 items-center gap-3 rounded-xl border border-charcoal/20 px-4 py-3 text-left text-sm font-medium has-checked:border-primary-dark has-checked:bg-primary-dark/5 transition-[background-color,border-color] duration-150 ${available ? "cursor-pointer" : "cursor-not-allowed opacity-60 grayscale"}`}
                   >
                     <input
                       type="radio"
@@ -576,7 +579,7 @@ export default function CheckoutPage() {
                       {method.label}
                       {!available && (
                         <span className="ml-2 rounded-full bg-charcoal/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide">
-                          {hasPreorder ? "Not for pre-orders" : "Coming soon"}
+                          {hasPreorder ? "Not for pre-orders" : "Not available yet"}
                         </span>
                       )}
                     </span>
@@ -595,6 +598,12 @@ export default function CheckoutPage() {
                   : demo ? "No payment is taken in this demo."
                   : "Pay in cash when your order arrives."}
               </p>
+              {!hasPreorder && gateways.length === 0 && real && (
+                <p className="mt-1 text-xs text-charcoal/55">
+                  Online payment is not switched on yet. Pay cash when your order arrives, or call{" "}
+                  <a href={SITE.phoneHref} className="font-semibold underline">{SITE.phoneDisplay}</a>.
+                </p>
+              )}
             </fieldset>
           </div>
 
@@ -621,13 +630,13 @@ export default function CheckoutPage() {
                     )}
                     {over && <span className="block text-xs font-bold text-primary-dark">Over limit — max {max}. Reduce quantity in cart; nothing was changed for you.</span>}
                   </span>
-                  <span className="font-semibold shrink-0">{formatNpr(line.lineTotalPaisa)}</span>
+                  <span className="font-semibold shrink-0"><MoneyValue paisa={line.lineTotalPaisa} /></span>
                 </li>
                 );
               })}
             </ul>
             <dl className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between"><dt className="text-charcoal/65">Subtotal</dt><dd className="font-semibold">{formatNpr(subtotalPaisa)}</dd></div>
+              <div className="flex justify-between"><dt className="text-charcoal/65">Subtotal</dt><dd className="font-semibold"><MoneyValue paisa={subtotalPaisa} /></dd></div>
               <div className="flex justify-between"><dt className="text-charcoal/65">Delivery charge</dt><dd>{
                 deliveryPreview && selectedArea
                   ? deliveryPreview.status === "charged" ? formatNpr(deliveryPreview.feePaisa)
@@ -680,7 +689,7 @@ export default function CheckoutPage() {
                 </div>
               )}
               <div className="border-t border-line pt-3 flex justify-between font-bold">
-                <dt>{deliveryPreview?.status === "charged" ? "Total (incl. delivery)" : "Total (before delivery)"}</dt><dd className="text-primary-dark">{formatNpr(totals.totalPaisa + (deliveryPreview?.feePaisa ?? 0))}</dd>
+                <dt>{deliveryPreview?.status === "charged" ? "Total (incl. delivery)" : "Total (before delivery)"}</dt><dd className="text-primary-dark"><MoneyValue paisa={totals.totalPaisa + (deliveryPreview?.feePaisa ?? 0)} /></dd>
               </div>
             </dl>
             <div className="mt-4">
@@ -726,9 +735,9 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={placing || backend.loading}
-              className="mt-5 w-full rounded-full bg-primary-dark text-white font-semibold py-3 hover:bg-primary-darker disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
+              className="mt-5 w-full rounded-full bg-primary-dark text-white font-semibold py-3 transition-[background-color,opacity] duration-200 hover:bg-primary-darker disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
             >
-              {checkoutSubmitLabel({ status: backend.status, isProduction, placing, payMethod, loading: backend.loading })}
+              <SubmitLabel label={checkoutSubmitLabel({ status: backend.status, isProduction, placing, payMethod, loading: backend.loading })} />
             </button>
             <p className="mt-3 text-xs text-center text-charcoal/55">
               {real
@@ -747,5 +756,19 @@ export default function CheckoutPage() {
         </form>
       )}
     </PageShell>
+  );
+}
+
+/** Submit label crossfade 0.15s; fixed 24px line so button height never changes. */
+function SubmitLabel({ label }: { label: string }) {
+  const reduced = useReducedMotion();
+  return (
+    <span className="relative block h-6">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span key={label} className="absolute inset-0 flex items-center justify-center"
+          initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: reduced ? 1 : 0 }}
+          transition={motionTransition(MOTION.crossfadeDurationS, reduced)}>{label}</motion.span>
+      </AnimatePresence>
+    </span>
   );
 }

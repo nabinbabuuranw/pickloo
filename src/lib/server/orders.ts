@@ -449,3 +449,14 @@ export async function updateOrderStatus(
   if (!order) throw new Error("Order not found");
   return order;
 }
+
+/** Orders a customer is waiting on: same set /admin/orders triage opens
+ *  (pending + confirmed). Fails to 0, never throws. */
+export async function ordersNeedingAction(): Promise<number> {
+  try {
+    const rows = await query(
+      "SELECT count(*)::int AS n FROM orders WHERE status IN ('pending','confirmed')",
+    );
+    return Number(rows[0]?.n ?? 0);
+  } catch { return 0; }
+}

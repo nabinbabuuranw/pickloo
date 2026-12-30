@@ -13,10 +13,13 @@ import { formatPreorderDate } from "@/lib/preorder";
 import { useLiveStock } from "./live-refresh";
 import { flyToCart } from "./motion/fly-to-cart";
 import { DeliveryPromise } from "./delivery-promise";
+import { motion, useReducedMotion } from "motion/react";
+import { MOTION, motionTransition } from "@/lib/motion";
 
 export function ProductDetailActions({ product }: { product: Product }) {
   const { addToCart, toggleWishlist, isWishlisted, cartDrawerOpen } = useStore();
   const router = useRouter();
+  const reduced = useReducedMotion();
   const [quantity, setQuantity] = useState(1);
   const [stockMessage, setStockMessage] = useState("");
   const [shareMessage, setShareMessage] = useState("");
@@ -119,7 +122,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
         </p>
       )}
       {stockLabel && !outOfStock && !isPreorder && stockLabel !== "In stock" && (
-        <p className="mt-3 text-sm font-bold text-warning">{stockLabel}{stockLabel.startsWith("Only") ? " — order soon." : " — limit 10 per order."}</p>
+        <motion.p key={stockLabel} initial={reduced ? false : { opacity: 0.5 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)} className="mt-3 text-sm font-bold text-warning">{stockLabel}{stockLabel.startsWith("Only") ? " — order soon." : " — limit 10 per order."}</motion.p>
       )}
       {(stockMessage || message) && <p role="alert" className="mt-2 text-sm font-semibold text-primary-dark">{stockMessage || message}</p>}
       <p aria-live="polite" className="sr-only">
@@ -149,7 +152,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
           Share Product
         </button>
         {shareMessage && (
-          <span className="self-center text-sm text-charcoal/60" role="status">{shareMessage}</span>
+          <span className="self-center text-sm text-charcoal/60 motion-fade-rise" role="status">{shareMessage}</span>
         )}
       </div>
       {/* Sticky mobile add-to-cart bar */}

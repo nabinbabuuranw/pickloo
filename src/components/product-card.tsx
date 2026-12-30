@@ -21,12 +21,15 @@ export function ProductCard({
   product,
   layout = "grid",
   sharedImageTransition = false,
+  eagerImage = false,
 }: {
   product: Product;
   layout?: "grid" | "list";
   /** Opt-in only where each product renders once per page (duplicate
    *  view-transition names make the browser skip the transition). */
   sharedImageTransition?: boolean;
+  /** First card in a grid: LCP element, do not lazy-load it. */
+  eagerImage?: boolean;
 }) {
   const reduced = useReducedMotion();
   const canHover = useCanHover();
@@ -81,7 +84,7 @@ export function ProductCard({
       <div ref={imageRef} className={`relative ${isPackshot(product.image) ? "bg-white" : "bg-warm-deep"} rounded-2xl overflow-hidden ${layout === "list" ? "w-40 sm:w-56 shrink-0 self-start aspect-[4/3]" : "aspect-[4/3]"}`}>
         <span className="absolute top-3 right-3 z-10 grid h-11 w-11 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-center text-[10px] font-extrabold leading-tight text-white ring-2 ring-secondary">{product.weightGrams}<span className="-mt-1">g</span></span>
         {stockLabel && (
-          <span className={`absolute bottom-3 left-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : isPreorder ? "bg-secondary-dark text-white" : stockLabel === "In stock" ? "bg-secondary-soft text-secondary-dark border border-secondary-dark/30" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</span>
+          <motion.span key={stockLabel} initial={reduced ? false : { opacity: 0.5 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)} className={`absolute bottom-3 left-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : isPreorder ? "bg-secondary-dark text-white" : stockLabel === "In stock" ? "bg-secondary-soft text-secondary-dark border border-secondary-dark/30" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</motion.span>
         )}
         <button
           type="button"
@@ -100,6 +103,7 @@ export function ProductCard({
                   src={product.image}
                   alt={productAlt(product)}
                   fill
+                  priority={eagerImage}
                   sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 33vw"
                   className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} card-image-zoom`}
                 />
@@ -110,6 +114,7 @@ export function ProductCard({
               src={product.image}
               alt={productAlt(product)}
               fill
+              priority={eagerImage}
               sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 33vw"
               className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} card-image-zoom`}
             />

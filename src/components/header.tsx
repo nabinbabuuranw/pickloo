@@ -284,9 +284,9 @@ export function Header() {
               <motion.span className="relative block h-6 w-6 shrink-0" animate={{ scale: active && !reduced ? MOTION.bottomNavActiveScale : 1 }} transition={motionTransition(MOTION.bottomNavDurationS, reduced)}>
                 <BottomNavIcon name={item.label} active={active} />
                 {item.href === "/cart" && count > 0 && (
-                  <span aria-hidden="true" data-cart-badge className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-dark px-1 text-[10px] font-extrabold leading-none text-white">
+                  <motion.span key={count} aria-hidden="true" data-cart-badge initial={{ scale: 1 }} animate={{ scale: reduced ? 1 : [...MOTION.badgePopKeyframes] }} transition={motionTransition(MOTION.badgePopDurationS, reduced)} className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-dark px-1 text-[10px] font-extrabold leading-none text-white">
                     {Math.min(count, 99)}
-                  </span>
+                  </motion.span>
                 )}
               </motion.span>
               <span>{item.label}</span>

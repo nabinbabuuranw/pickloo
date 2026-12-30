@@ -9,6 +9,8 @@ import { EmptyState, inputClass } from "./ui";
 import { useStore } from "./store-provider";
 import type { SortId } from "@/lib/shop-sort";
 import { useScrollFlag } from "./use-scroll-flag";
+import { motion, useReducedMotion } from "motion/react";
+import { MOTION, motionTransition } from "@/lib/motion";
 
 const PAGE_SIZE = 6;
 
@@ -41,6 +43,9 @@ export function ShopBrowser({
   const [showWishlistOnly, setShowWishlistOnly] = useState(wishlistOnly);
   // Mobile: filters collapsed by default so products are not below the fold.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const reduced = useReducedMotion();
+  // Committed filters only; search excluded so grid never re-enters while typing.
+  const commitKey = `${category}|${availability}|${sort}|${minPrice}|${maxPrice}|${showWishlistOnly}`;
   const filterBarRef = useRef<HTMLDivElement>(null);
   // "Stuck" means the bar has reached its own sticky offset, which is the
   // resolved --header-h. Comparing the bar's rect to that offset is exact and
@@ -216,7 +221,7 @@ export function ShopBrowser({
               type="button"
               aria-pressed={layout === mode}
               onClick={() => setLayout(mode)}
-              className={`px-4 py-2 text-sm font-semibold capitalize focus-visible:outline-2 focus-visible:outline-primary-dark ${layout === mode ? "bg-charcoal text-white" : "bg-white hover:text-primary-dark"}`}
+              className={`px-4 py-2 text-sm font-semibold capitalize transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-dark ${layout === mode ? "bg-charcoal text-white" : "bg-white hover:text-primary-dark"}`}
             >
               {mode}
             </button>
@@ -227,19 +232,23 @@ export function ShopBrowser({
       {results.length === 0 ? (
         <div className="mt-4 motion-fade-rise">
           <EmptyState
-            title="No products match"
-            message="Try a different search, category or price range."
+            title={availability === "in-stock" && inStockCount === 0 ? "Stock is not confirmed yet" : "No products match"}
+            message={availability === "in-stock" && inStockCount === 0
+              ? "We count stock by hand, so no jar is marked in stock yet. Everything in the range is still orderable, and we confirm availability by phone before dispatch."
+              : "Try a different search, category or price range."}
             actionHref="/shop"
-            actionLabel="Browse all products"
+            actionLabel={availability === "in-stock" && inStockCount === 0 ? "Show all jars" : "Browse all products"}
           />
         </div>
       ) : (
         <>
+          <motion.div key={commitKey} initial={reduced ? false : { opacity: 0.7 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)}>
           <ScrollStagger className={layout === "grid" ? "mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "mt-4 grid gap-5"}>
-            {visible.map((product) => (
-              <ScrollStaggerItem key={product.id}><ProductCard product={product} layout={layout} sharedImageTransition /></ScrollStaggerItem>
+            {visible.map((product, i) => (
+              <ScrollStaggerItem key={product.id}><ProductCard product={product} layout={layout} sharedImageTransition eagerImage={i === 0} /></ScrollStaggerItem>
             ))}
           </ScrollStagger>
+          </motion.div>
           {visibleCount < results.length && (
             <div className="mt-8 text-center">
               <button

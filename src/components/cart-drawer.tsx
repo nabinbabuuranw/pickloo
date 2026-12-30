@@ -12,6 +12,8 @@ import { maxQuantityForStock } from "@/lib/stock";
 import { cartPreorderSummary, formatPreorderDate, PREORDER_MAX_QUANTITY } from "@/lib/preorder";
 import { useStore } from "./store-provider";
 import { CartIcon } from "./cart-icon";
+import { QuantityValue } from "./motion/page-enter";
+import { MoneyValue } from "./motion/money-value";
 
 /** Mobile cart drawer: header / scrollable list / summary footer. */
 export function CartDrawer() {
@@ -137,7 +139,7 @@ export function CartDrawer() {
                             {line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each
                           </p>
                           {stock != null && stock > 0 && stock <= 10 && (
-                            <p className="mt-0.5 text-xs font-bold text-warning">Only {stock} left</p>
+                            <motion.p key={stock} initial={reduced ? false : { opacity: 0.5 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)} className="mt-0.5 text-xs font-bold text-warning">Only {stock} left</motion.p>
                           )}
                           {over && (
                             <p role="alert" className="mt-0.5 text-xs font-bold text-primary-dark">
@@ -149,7 +151,7 @@ export function CartDrawer() {
                               <button type="button" aria-label={`Decrease quantity of ${line.name}`}
                                 className="grid h-11 w-11 place-items-center rounded-l-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
                                 onClick={() => updateQuantity(line.productId, line.quantity - 1)}>−</button>
-                              <span className="w-8 text-center text-sm font-semibold" aria-live="polite">{line.quantity}</span>
+                              <QuantityValue value={line.quantity} className="w-8 text-center text-sm font-semibold" />
                               <button type="button" aria-label={`Increase quantity of ${line.name}`}
                                 disabled={line.quantity >= max}
                                 className="grid h-11 w-11 place-items-center rounded-r-full hover:bg-warm disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-primary-dark"
@@ -162,7 +164,7 @@ export function CartDrawer() {
                           </div>
                         </div>
                         <span className="shrink-0 text-sm font-extrabold text-charcoal">
-                          {formatNpr(line.lineTotalPaisa)}
+                          <MoneyValue paisa={line.lineTotalPaisa} />
                         </span>
                       </li>
                     );
@@ -177,7 +179,7 @@ export function CartDrawer() {
                   <dl className="space-y-1.5 text-sm">
                     <div className="flex justify-between">
                       <dt className="text-charcoal/65">Items</dt>
-                      <dd className="font-semibold">{formatNpr(subtotalPaisa)}</dd>
+                      <dd className="font-semibold"><MoneyValue paisa={subtotalPaisa} /></dd>
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-charcoal/65">Delivery</dt>
@@ -185,7 +187,7 @@ export function CartDrawer() {
                     </div>
                     <div className="flex justify-between border-t border-line pt-2 text-base">
                       <dt className="font-bold">Total</dt>
-                      <dd className="font-extrabold text-primary-dark">{formatNpr(subtotalPaisa)}</dd>
+                      <dd className="font-extrabold text-primary-dark"><MoneyValue paisa={subtotalPaisa} /></dd>
                     </div>
                   </dl>
                   <Link href="/checkout" onClick={closeCartDrawer}

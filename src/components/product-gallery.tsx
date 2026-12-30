@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ViewTransition, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { MOTION, motionTransition, productViewTransitionName } from "@/lib/motion";
+import { DIST, MOTION, motionTransition, productViewTransitionName } from "@/lib/motion";
 import { ProtectedImage } from "./protected-image";
 import { PRODUCTS, isPackshot, type Product } from "@/lib/products";
 
@@ -119,7 +119,7 @@ export function ProductGallery({ product }: { product: Product }) {
         {product.gallery.map((img, i) => (
           <button key={img.src} type="button" onClick={() => selectPhoto(i)} aria-pressed={selected === i}
             aria-label={`Show photo ${i + 1}: ${img.alt}`}
-            className={`thumb-lift relative h-16 w-20 overflow-hidden rounded-2xl transition-transform duration-300 active:scale-95 motion-reduce:transition-none motion-reduce:active:transform-none ${isPackshot(img.src) ? "bg-white" : ""} border ${selected === i ? "border-primary-dark ring-1 ring-primary-dark" : "border-line hover:border-primary-dark"}`}>
+            className={`thumb-lift relative h-16 w-20 overflow-hidden rounded-2xl transition-[transform,border-color,box-shadow] duration-300 active:scale-95 motion-reduce:transition-none motion-reduce:active:transform-none ${isPackshot(img.src) ? "bg-white" : ""} border ${selected === i ? "border-primary-dark ring-1 ring-primary-dark" : "border-line hover:border-primary-dark"}`}>
             <ProtectedImage src={img.src} alt="" fill sizes="80px" className={isPackshot(img.src) ? "object-contain" : "object-cover"} />
           </button>
         ))}
@@ -133,15 +133,17 @@ export function ProductGallery({ product }: { product: Product }) {
       </div>
 
       {lightboxOpen && (
-        <div
+        <motion.div
           role="dialog"
           aria-modal="true"
           aria-label={`${product.name} enlarged photo`}
           className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal-deep/80 p-4"
+          initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)}
           onClick={() => setLightboxOpen(false)}
         >
-          <div
+          <motion.div
             className="relative bg-white rounded-[2rem] max-w-lg w-full py-10 px-6"
+            initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : DIST.soft }} animate={{ opacity: 1, y: 0 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)}
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -160,8 +162,8 @@ export function ProductGallery({ product }: { product: Product }) {
               {product.name} · {product.weightGrams}g
             </p>
             <p className="text-center text-xs text-charcoal/50 mt-1">{current.alt}</p>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
     </div>
   );

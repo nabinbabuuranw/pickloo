@@ -7,6 +7,7 @@ import { PRODUCTS } from "@/lib/products";
 import { getProductById } from "@/lib/products";
 import { useState } from "react";
 import { QuantityValue } from "@/components/motion/page-enter";
+import { MoneyValue } from "@/components/motion/money-value";
 import { useStore } from "@/components/store-provider";
 import { useDemo } from "@/components/demo-provider";
 import { useBackend } from "@/components/use-backend";
@@ -38,13 +39,13 @@ export default function CartPage() {
           Loading your cart…
         </div>
       ) : lines.length === 0 ? (
-        <EmptyState
+        <div className="motion-fade-rise"><EmptyState
           icon={<CartIcon className="mx-auto mb-5 h-14 w-14 text-charcoal/50" />}
           title="Your cart is empty"
           message="Add a jar of Pickloo chicken pickle to get started."
           actionHref="/shop"
           actionLabel="Browse Products"
-        />
+        /></div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-4">
@@ -123,7 +124,7 @@ export default function CartPage() {
                       </button>
                     </div>
                   </div>
-                  <p className="font-extrabold text-charcoal shrink-0">{formatNpr(line.lineTotalPaisa)}</p>
+                  <p className="font-extrabold text-charcoal shrink-0"><MoneyValue paisa={line.lineTotalPaisa} /></p>
                 </article>
               );
             })}
@@ -142,7 +143,7 @@ export default function CartPage() {
             <dl className="mt-4 space-y-2.5 text-sm">
               <div className="flex justify-between">
                 <dt className="text-charcoal/65">Subtotal</dt>
-                <dd className="font-semibold">{formatNpr(subtotalPaisa)}</dd>
+                <dd className="font-semibold"><MoneyValue paisa={subtotalPaisa} /></dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-charcoal/65">Delivery charge</dt>
@@ -156,7 +157,7 @@ export default function CartPage() {
               )}
               <div className="border-t border-line pt-3 flex justify-between text-base">
                 <dt className="font-bold">Total (before delivery)</dt>
-                <dd className="font-extrabold text-primary-dark">{formatNpr(totals.totalPaisa)}</dd>
+                <dd className="font-extrabold text-primary-dark"><MoneyValue paisa={totals.totalPaisa} /></dd>
               </div>
             </dl>
             <DeliveryPromise className="mt-4" />

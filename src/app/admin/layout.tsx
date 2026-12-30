@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { adminGuardDecision } from "@/lib/admin-guard";
 import { clerkServerConfigured } from "@/lib/server/auth";
 import { getActor } from "@/lib/server/rbac";
+import { dbConfigured } from "@/lib/server/db";
+import { ordersNeedingAction } from "@/lib/server/orders";
+import { ownerEmailConfigured } from "@/lib/server/notifications";
 
 /**
  * Server-side admin guard (defence in depth with proxy.ts, which
@@ -44,5 +47,24 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       </main>
     );
   }
-  return <>{children}</>;
+  const waiting = dbConfigured ? await ordersNeedingAction() : 0;
+  const emailOn = ownerEmailConfigured();
+  return (
+    <>
+      {waiting > 0 && (
+        <div role="status" className="border-b border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p className="mx-auto max-w-7xl font-semibold">
+            {waiting} order{waiting === 1 ? "" : "s"} waiting to be confirmed.{" "}
+            <a href="/admin/orders" className="underline">Open orders</a>
+          </p>
+          {!emailOn && (
+            <p className="mx-auto mt-1 max-w-7xl text-xs">
+              Email alerts are off, so this banner is the alert. It clears when an order leaves pending and confirmed.
+            </p>
+          )}
+        </div>
+      )}
+      {children}
+    </>
+  );
 }

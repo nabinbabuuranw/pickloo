@@ -11,7 +11,7 @@ describe("prompt14 payment logos", () => {
   });
   it("unconfigured gateways greyscale 60% + coming soon + disabled", () => {
     expect(checkout).toContain("opacity-60 grayscale");
-    expect(checkout).toContain("Coming soon");
+    expect(checkout).toContain("Not available yet");
     expect(checkout).toContain("disabled={!available}");
     expect(checkout).toContain("gateways.includes(method.id)");
   });
