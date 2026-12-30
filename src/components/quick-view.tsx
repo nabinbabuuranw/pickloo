@@ -13,6 +13,7 @@ import { AddToCartButton } from "./add-to-cart-button";
 import { useAddToCartAction } from "./use-add-to-cart-action";
 import { storefrontStockLabel } from "@/lib/stock";
 import { flyToCart } from "./motion/fly-to-cart";
+import { MoneyValue } from "./motion/money-value";
 
 export function QuickView({
   product,
@@ -88,7 +89,7 @@ export function QuickView({
             <h2 className="text-xl font-extrabold text-charcoal">{product.name}</h2>
             <p className="text-sm text-charcoal/65">{product.weightGrams}g · Chicken Pickle</p>
             <p className="mt-3">
-<span className="text-2xl font-extrabold text-charcoal">{formatNpr(product.pricePaisa)}</span>
+<span className="text-2xl font-extrabold text-charcoal"><MoneyValue paisa={product.pricePaisa} /></span>
             </p>
             <p className="text-xs text-charcoal/50">
             </p>

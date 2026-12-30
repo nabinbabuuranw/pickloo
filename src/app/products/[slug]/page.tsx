@@ -18,6 +18,7 @@ import { storefrontStockLabel } from "@/lib/stock";
 import { purchaseState } from "@/lib/preorder";
 import { Marquee } from "@/components/marquee";
 import { containerClass } from "@/lib/layout";
+import { MoneyValue } from "@/components/motion/money-value";
 
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ slug: p.slug }));
@@ -152,7 +153,7 @@ export default async function ProductPage({
           </h1>
           <p className="mt-1 text-charcoal/65">Net weight: {product.weightGrams}g</p>
           <p className="mt-4">
-            <span className="text-3xl font-extrabold text-primary-dark">{formatNpr(product.pricePaisa)}</span>
+            <span className="text-3xl font-extrabold text-primary-dark"><MoneyValue paisa={product.pricePaisa} rollKey="product-price" /></span>
           </p>
           {(() => {
             const purchase = purchaseState({

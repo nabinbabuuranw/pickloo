@@ -12,6 +12,7 @@ import { storefrontStockLabel } from "@/lib/stock";
 import { formatPreorderDate } from "@/lib/preorder";
 import { useLiveStock } from "./live-refresh";
 import { flyToCart } from "./motion/fly-to-cart";
+import { MoneyValue } from "./motion/money-value";
 import { DeliveryPromise } from "./delivery-promise";
 import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition } from "@/lib/motion";
@@ -159,7 +160,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
       <div ref={stickyRef} className={`fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 lg:hidden ${cartDrawerOpen ? "hidden" : ""} bg-white shadow-dialog border-t border-line px-4 py-3 flex items-center gap-3`}>
         <div className="min-w-0">
           <p className="truncate text-sm font-bold">{product.name} {product.weightGrams}g</p>
-          <p className="text-sm font-extrabold text-primary-dark">{formatNpr(product.pricePaisa)}</p>
+          <p className="text-sm font-extrabold text-primary-dark"><MoneyValue paisa={product.pricePaisa} rollKey="product-price-sticky" /></p>
         </div>
         <div ref={stickyButtonRef} className="ml-auto shrink-0">
           <AddToCartButton
