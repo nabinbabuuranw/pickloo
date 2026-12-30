@@ -127,11 +127,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <ClerkProvider appearance={clerkAppearance} signInUrl="/login" signUpUrl="/register">
             <DemoProvider>
               <StoreProvider>
+                <div data-page-shell className="flex flex-1 flex-col">
                 {nyPhase !== "off" && <NewYearBar phase={nyPhase} initialLabel={countdownLabel()} />}
                 {nyPhase !== "off" && <NewYearWish />}
                 <Header />
                 <div className="flex-1"><PageTransition>{children}</PageTransition></div>
                 <Footer />
+                </div>
                 <CartDrawer />
                 <SupportChat />
               </StoreProvider>
@@ -140,11 +142,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         ) : (
           <DemoProvider>
             <StoreProvider>
+              <div data-page-shell className="flex flex-1 flex-col">
               {nyPhase !== "off" && <NewYearBar phase={nyPhase} initialLabel={countdownLabel()} />}
               {nyPhase !== "off" && <NewYearWish />}
               <Header />
               <div className="flex-1"><PageTransition>{children}</PageTransition></div>
                 <Footer />
+              </div>
                 <CartDrawer />
                 <SupportChat />
             </StoreProvider>

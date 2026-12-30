@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { foodInfoRows, type Product } from "@/lib/products";
 import { SITE } from "@/lib/site";
+import { useSlidingPill } from "@/components/motion/sliding-pill";
 
 const TABS = ["Description", "Specifications", "Ingredients & Storage", "Delivery & Returns"] as const;
 
@@ -15,6 +16,7 @@ const TABS = ["Description", "Specifications", "Ingredients & Storage", "Deliver
 export function ProductTabs({ product }: { product: Product }) {
   const [active, setActive] = useState(0);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const { containerRef, setItemRef, pill } = useSlidingPill(active, "bg-charcoal");
 
   function onKeyDown(e: React.KeyboardEvent) {
     let next: number | null = null;
@@ -29,21 +31,22 @@ export function ProductTabs({ product }: { product: Product }) {
 
   return (
     <section className="mt-14" aria-label="Product information">
-      <div role="tablist" aria-label="Product details" className="flex flex-wrap gap-2" onKeyDown={onKeyDown}>
+      <div ref={(el) => { containerRef.current = el; }} role="tablist" aria-label="Product details" className="relative flex flex-wrap gap-2" onKeyDown={onKeyDown}>
+        {pill}
         {TABS.map((label, i) => (
           <button
             key={label}
-            ref={(el) => { tabRefs.current[i] = el; }}
+            ref={(el) => { tabRefs.current[i] = el; setItemRef(i)(el); }}
             role="tab"
             id={`product-tab-${i}`}
             aria-selected={active === i}
             aria-controls={`product-panel-${i}`}
             tabIndex={active === i ? 0 : -1}
             onClick={() => setActive(i)}
-            className={`rounded-full px-5 py-2.5 text-sm font-semibold border transition focus-visible:outline-2 focus-visible:outline-primary-dark ${
+            className={`relative z-10 min-h-11 rounded-full px-5 py-2.5 text-sm font-semibold border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-dark ${
               active === i
-                ? "bg-charcoal text-white border-charcoal"
-                : "bg-white text-charcoal border-charcoal/20 hover:border-primary-dark hover:text-primary-dark"
+                ? "text-white border-transparent"
+                : "text-charcoal border-charcoal/20 hover:border-primary-dark hover:text-primary-dark"
             }`}
           >
             {label}

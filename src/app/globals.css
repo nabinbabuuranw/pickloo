@@ -372,3 +372,17 @@ html[data-ny-dismissed="1"] [data-new-year-bar] { display: none; }
 .wish-caret { animation: wish-caret 0.9s steps(1) infinite; }
 @keyframes wish-caret { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .wish-caret { animation: none; } }
+
+/* Cart sheet: page behind scales to 0.92 around the viewport centre while
+   the drawer overlay dims it. Transform only, no layout shift; the fixed
+   mobile nav hides instead of jumping to the shell's bottom edge. */
+[data-page-shell] {
+  transform-origin: 50% var(--cart-origin-y, 50vh);
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-cart-open="1"] body { background-color: #171717; }
+html[data-cart-open="1"] [data-page-shell] { transform: scale(0.92); }
+html[data-cart-open="1"] nav[aria-label="Mobile quick navigation"] { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-cart-open="1"] [data-page-shell] { transform: none; }
+}

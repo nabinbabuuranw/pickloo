@@ -29,6 +29,12 @@ export function CartDrawer() {
   useEffect(() => {
     if (!cartDrawerOpen) return;
     returnFocusRef.current = document.activeElement as HTMLElement | null;
+    // Page behind scales to 0.92 around the viewport centre (globals.css);
+    // the drawer's own overlay dims it. Restored in cleanup below.
+    document.documentElement.style.setProperty(
+      "--cart-origin-y", `${window.scrollY + window.innerHeight / 2}px`,
+    );
+    document.documentElement.dataset.cartOpen = "1";
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
@@ -51,6 +57,7 @@ export function CartDrawer() {
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
+      delete document.documentElement.dataset.cartOpen;
       document.body.style.overflow = prevOverflow;
       returnFocusRef.current?.focus?.();
     };
@@ -73,7 +80,7 @@ export function CartDrawer() {
             role="dialog"
             aria-modal="true"
             aria-label="Your Cart"
-            className="absolute inset-y-0 right-0 flex h-[100dvh] w-full max-w-sm flex-col bg-white shadow-dialog"
+            className="absolute bottom-3 right-3 top-3 flex w-[min(92vw,24rem)] flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-dialog"
             initial={{ x: reduced ? 0 : "100%" }}
             animate={{ x: 0 }}
             exit={{ x: reduced ? 0 : "100%" }}

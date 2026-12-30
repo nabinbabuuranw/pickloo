@@ -11,6 +11,7 @@ import type { SortId } from "@/lib/shop-sort";
 import { useScrollFlag } from "./use-scroll-flag";
 import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition } from "@/lib/motion";
+import { useSlidingPill } from "@/components/motion/sliding-pill";
 
 const PAGE_SIZE = 6;
 
@@ -57,6 +58,7 @@ export function ShopBrowser({
     return el.getBoundingClientRect().top <= offset + 0.5;
   }, []);
   const filterBarStuck = useScrollFlag(readStuck);
+  const layoutPill = useSlidingPill(layout === "grid" ? 0 : 1, "bg-charcoal");
 
   const inStockCount = products.filter((p) => p.stock != null && p.stock > 0).length;
   const results = useMemo(() => {
@@ -214,14 +216,16 @@ export function ShopBrowser({
             Clear all filters
           </button>
         )}
-        <div className="ml-auto flex rounded-full border border-charcoal/20 overflow-hidden" role="group" aria-label="Layout">
-          {(["grid", "list"] as const).map((mode) => (
+        <div ref={(el) => { layoutPill.containerRef.current = el; }} className="relative ml-auto flex rounded-full border border-charcoal/20 bg-white" role="group" aria-label="Layout">
+          {layoutPill.pill}
+          {(["grid", "list"] as const).map((mode, modeIndex) => (
             <button
               key={mode}
+              ref={layoutPill.setItemRef(modeIndex)}
               type="button"
               aria-pressed={layout === mode}
               onClick={() => setLayout(mode)}
-              className={`min-h-11 px-4 py-2 text-sm font-semibold capitalize transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-dark ${layout === mode ? "bg-charcoal text-white" : "bg-white hover:text-primary-dark"}`}
+              className={`relative z-10 min-h-11 rounded-full px-4 py-2 text-sm font-semibold capitalize transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-dark ${layout === mode ? "text-white" : "hover:text-primary-dark"}`}
             >
               {mode}
             </button>
