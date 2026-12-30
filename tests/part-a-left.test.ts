@@ -11,7 +11,7 @@ describe("Part A leftovers", () => {
     expect(read("src/app/checkout/page.tsx")).not.toContain('"Coming soon"');
     expect(read("src/components/shop-browser.tsx")).toContain("Stock is not confirmed yet");
     expect(read("src/components/shop-browser.tsx")).toContain("eagerImage={i === 0}");
-    expect(read("src/components/product-card.tsx").match(/priority=\{eagerImage\}/g)).toHaveLength(2);
+    expect(read("src/components/product-card.tsx").match(/priority=\{eagerImage\}/g)).toHaveLength(1) // one image call site serves every card now;
   });
   it("migration keeps stock nullable", () => {
     const m = read("migrations/0006_owner_access.sql");

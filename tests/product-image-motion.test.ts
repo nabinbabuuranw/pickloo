@@ -24,7 +24,8 @@ describe("product image motion (2026-12-29)", () => {
 
   it("card + thumbnails: pointer-gated zoom/lift, no stuck touch hover", () => {
     const card = read("src/components/product-card.tsx");
-    expect(card.match(/card-image-zoom/g)?.length).toBe(2);
+    // One image call site now serves every card (morph name is set at tap time).
+    expect(card.match(/card-image-zoom/g)?.length).toBe(1);
     expect(card).not.toContain("group-hover:scale-[1.07]");
     expect(card).toContain("whileTap={reduced ? undefined : { scale: MOTION.cardTapScale }}");
     const gallery = read("src/components/product-gallery.tsx");

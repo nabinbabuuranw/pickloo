@@ -9,6 +9,8 @@ import { SITE } from "@/lib/site";
 import { FAQS } from "@/lib/faqs";
 import { formatNpr } from "@/lib/money";
 import { ProductCard } from "@/components/product-card";
+import { MorphLink } from "@/components/motion/morph-link";
+import { MorphPhoto } from "@/components/motion/morph-photo";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { PromoBanner } from "@/components/promo-banner";
 import { Eyebrow, LogoMark, TerraceMotif } from "@/components/brand";
@@ -264,15 +266,15 @@ export default async function HomePage() {
         <h2 id="ritual-heading" className="mt-2 text-3xl font-bold text-charcoal sm:text-4xl">One flavour. Three rituals.</h2>
         <RitualRow
           items={PRODUCTS.map((p, i) => (
-            <Link key={p.id} href={`/products/${p.slug}`} className={`group relative block text-center ${i === 1 ? "sm:-translate-y-6" : ""}`}>
-              <span className="relative mx-auto block aspect-[4/3] w-full max-w-xs overflow-hidden rounded-2xl bg-white transition-transform duration-300 group-hover:-translate-y-1.5">
+            <MorphLink key={p.id} slug={p.slug} href={`/products/${p.slug}`} data-morph-root className={`group relative block text-center ${i === 1 ? "sm:-translate-y-6" : ""}`}>
+              <MorphPhoto slug={p.slug} className="relative mx-auto block aspect-[4/3] w-full max-w-xs overflow-hidden rounded-2xl bg-white transition-transform duration-300 group-hover:-translate-y-1.5">
                 <FadeImage src={p.image} alt={p.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className="object-contain" />
                 <span className="absolute right-3 top-3 grid h-12 w-12 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-[11px] font-extrabold leading-tight text-white ring-2 ring-secondary">{p.weightGrams}<span className="-mt-1">g</span></span>
-              </span>
+              </MorphPhoto>
               <span className="mt-4 block text-xs font-bold uppercase tracking-[0.2em] text-secondary-dark">{["First taste", "The family jar", "Full chatkara"][i]}</span>
               <span className="mt-1 block text-lg font-extrabold text-charcoal group-hover:text-primary-dark">{p.name}</span>
               <span className="mt-1 block"><span className="font-extrabold">{formatNpr(p.pricePaisa)}</span></span>
-            </Link>
+            </MorphLink>
           ))}
         />
       </section></ScrollReveal>

@@ -7,6 +7,7 @@ import { getCatalogue } from "@/lib/server/catalogue";
 import { formatNpr } from "@/lib/money";
 import { SITE } from "@/lib/site";
 import { ProductGallery } from "@/components/product-gallery";
+import { MorphLink } from "@/components/motion/morph-link";
 import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from "@/components/scroll-reveal";
 import { ProductTabs } from "@/components/product-tabs";
 import { ProductReviews } from "@/components/product-reviews";
@@ -19,6 +20,7 @@ import { purchaseState } from "@/lib/preorder";
 import { Marquee } from "@/components/marquee";
 import { containerClass } from "@/lib/layout";
 import { MoneyValue } from "@/components/motion/money-value";
+import { SizeSnap } from "@/components/size-snap";
 
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ slug: p.slug }));
@@ -111,7 +113,7 @@ export default async function ProductPage({
   };
 
   return (
-    <main className={containerClass("py-10 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-10")}>
+    <main data-morph-root className={containerClass("py-10 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-10")}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
@@ -122,7 +124,7 @@ export default async function ProductPage({
       />
       <nav aria-label="Breadcrumb" className="text-sm text-charcoal/65">
         <Link href="/" className="hover:text-primary-dark">Home</Link> {" / "}
-        <Link href="/shop" className="hover:text-primary-dark">Shop</Link> {" / "}
+        <MorphLink slug={product.slug} href="/shop" className="hover:text-primary-dark">Shop</MorphLink> {" / "}
         <Link href="/categories" className="hover:text-primary-dark">Categories</Link> {" / "}
         <span aria-current="page" className="text-charcoal font-medium">{product.name}</span>
       </nav>
@@ -178,27 +180,15 @@ export default async function ProductPage({
           <ScrollStaggerItem>
           <div className="mt-5">
             <p className="text-sm font-semibold" id="size-label">Jar size</p>
-            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="size-label">
-              {catalogue.map((p) =>
-                p.id === product.id ? (
-                  <span
-                    key={p.id}
-                    aria-current="true"
-                    className="rounded-full bg-charcoal text-white px-5 py-2.5 text-sm font-semibold border border-charcoal"
-                  >
-                    {p.weightGrams}g · {formatNpr(p.pricePaisa)}
-                  </span>
-                ) : (
-                  <Link
-                    key={p.id}
-                    href={`/products/${p.slug}`}
-                    className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold border border-charcoal/20 hover:border-primary-dark hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-primary-dark"
-                  >
-                    {p.weightGrams}g · {formatNpr(p.pricePaisa)}
-                  </Link>
-                ),
-              )}
-            </div>
+            <SizeSnap
+              currentId={product.id}
+              options={catalogue.map((p) => ({
+                id: p.id,
+                slug: p.slug,
+                weightGrams: p.weightGrams,
+                pricePaisa: p.pricePaisa,
+              }))}
+            />
             <p className="mt-1.5 text-xs text-charcoal/50">Each size is its own product page.</p>
           </div>
           <p className="mt-4 text-charcoal/75 leading-relaxed">{product.description}</p>
@@ -280,7 +270,7 @@ export default async function ProductPage({
           </h2>
           <div className="skeleton-crossfade mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((p) => (
-              <ProductCard key={p.id} product={p} sharedImageTransition />
+              <ProductCard key={p.id} product={p} />
             ))}
           </div>
         </section>

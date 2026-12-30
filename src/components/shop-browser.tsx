@@ -249,7 +249,7 @@ export function ShopBrowser({
           <div className="skeleton-crossfade"><motion.div key={commitKey} initial={reduced ? false : { opacity: 0.7 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)}>
           <ScrollStagger className={layout === "grid" ? "mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "mt-4 grid gap-5"}>
             {visible.map((product, i) => (
-              <ScrollStaggerItem key={product.id}><ProductCard product={product} layout={layout} sharedImageTransition eagerImage={i === 0} /></ScrollStaggerItem>
+              <ScrollStaggerItem key={product.id}><ProductCard product={product} layout={layout} eagerImage={i === 0} staticMorph /></ScrollStaggerItem>
             ))}
           </ScrollStagger>
           </motion.div></div>
