@@ -33,7 +33,9 @@ export function NewYearBar({ phase, initialLabel }: { phase: Exclude<NewYearPhas
       <div className="mx-auto flex max-w-7xl items-start gap-2 px-4 py-1.5 sm:px-6">
         <div className="min-w-0 flex-1 py-1.5">
           <p className="text-[13px] font-semibold leading-snug">
-            Happy New Year {NEW_YEAR.label} from Pickloo. Cash on delivery across Nepal.
+            {live === "before"
+              ? `Happy New Year ${NEW_YEAR.label} from Pickloo. Cash on delivery across Nepal.`
+              : "Cash on delivery across Nepal."}
           </p>
           {live === "before" && label && (
             <p className="mt-0.5 text-[12px] font-bold tabular-nums text-brand-yellow" suppressHydrationWarning>

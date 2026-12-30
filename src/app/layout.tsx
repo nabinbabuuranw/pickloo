@@ -14,6 +14,7 @@ import { Marquee } from "@/components/marquee";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkAppearance, clerkConfigured } from "@/lib/clerk";
 import { NewYearBar } from "@/components/new-year-bar";
+import { NewYearWish } from "@/components/new-year-wish";
 import { countdownLabel, newYearPhase } from "@/lib/new-year";
 
 export const metadata: Metadata = {
@@ -128,6 +129,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <DemoProvider>
               <StoreProvider>
                 {nyPhase !== "off" && <NewYearBar phase={nyPhase} initialLabel={countdownLabel()} />}
+                {nyPhase !== "off" && <NewYearWish />}
                 <Header />
                 <div className="flex-1"><PageTransition>{children}</PageTransition></div>
                 <Marquee
@@ -147,6 +149,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <DemoProvider>
             <StoreProvider>
               {nyPhase !== "off" && <NewYearBar phase={nyPhase} initialLabel={countdownLabel()} />}
+              {nyPhase !== "off" && <NewYearWish />}
               <Header />
               <div className="flex-1"><PageTransition>{children}</PageTransition></div>
                 <Marquee

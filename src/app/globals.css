@@ -307,3 +307,58 @@ details[open] .faq-answer { grid-template-rows: 1fr; }
    only CSS it needs, and it exists so a dismissed bar never paints. It expires
    with the window in src/lib/new-year.ts. */
 html[data-ny-dismissed="1"] [data-new-year-bar] { display: none; }
+
+/* New Year 2027 wish toast (1 January only). Transform and opacity only, no
+   veil, no scroll lock, no focus steal. Bottom-left so it never covers the
+   hero CTA (y 642-692 at 390x844), the support button (x 310-374) or the
+   mobile quick nav (y 787-844). Expires with NEW_YEAR.wishEndsAt. */
+[data-new-year-wish] {
+  position: fixed;
+  z-index: 55;
+  left: 0.75rem;
+  right: 5.5rem;
+  bottom: calc(4.5rem + var(--safe-bottom));
+  /* 44px: the close button is h-11, so the card never clips it. */
+  min-height: 2.75rem;
+  animation: ny-wish-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (min-width: 640px) {
+  [data-new-year-wish] { right: auto; width: 21rem; left: 1.5rem; bottom: 1.5rem; }
+}
+[data-new-year-wish][data-leaving="1"] { animation: ny-wish-out 240ms ease-in both; pointer-events: none; }
+
+@keyframes ny-wish-in { from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes ny-wish-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(0, 8px, 0); } }
+
+/* Beat 2: the year pops. */
+[data-ny-year] { display: inline-block; position: relative; animation: ny-year-pop 620ms cubic-bezier(0.2, 0.9, 0.25, 1) 160ms both; }
+@keyframes ny-year-pop { 0% { opacity: 0; transform: scale(0.8); } 60% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+
+/* Beat 3: a gold rule wipes in under the year. */
+[data-ny-year]::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px;
+  background: currentColor; transform-origin: left center;
+  animation: ny-underline 460ms cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+}
+@keyframes ny-underline { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* globals.css already collapses animation durations under reduced motion;
+   the delays are what would leave the year invisible, so they go too. */
+@media (prefers-reduced-motion: reduce) {
+  [data-new-year-wish], [data-new-year-wish] *, [data-new-year-wish]::after { animation-delay: 0s !important; }
+}
+
+/* Shareable New Year wish page. Entrance only: the page is static, so nothing
+   here needs JavaScript, a canvas or a library. */
+.wish-rise { animation: wish-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+[data-wish-step="1"] { animation-delay: 80ms; }
+[data-wish-step="2"] { animation-delay: 160ms; }
+[data-wish-step="3"] { animation-delay: 260ms; }
+[data-wish-step="4"] { animation-delay: 380ms; }
+@keyframes wish-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* globals.css already collapses animation durations under reduced motion;
+   the delays are what would leave the greeting invisible, so they go too. */
+@media (prefers-reduced-motion: reduce) {
+  [data-wish-step] { animation-delay: 0s !important; }
+}

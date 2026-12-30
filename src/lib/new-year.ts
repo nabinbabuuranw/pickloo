@@ -18,6 +18,8 @@ export const NEW_YEAR = {
   midnightAt: "2027-01-01T00:00:00+05:45",
   /** Theme is gone from this moment. 1 to 3 January is the "after" state. */
   endsAt: "2027-01-04T00:00:00+05:45",
+  /** The wish toast shows only on 1 January: from midnight to this instant. */
+  wishEndsAt: "2027-01-02T00:00:00+05:45",
 } as const;
 
 export type NewYearPhase = "off" | "before" | "after";
@@ -27,6 +29,12 @@ export function newYearPhase(nowMs: number = Date.now()): NewYearPhase {
   if (nowMs < Date.parse(NEW_YEAR.midnightAt)) return "before";
   if (nowMs < Date.parse(NEW_YEAR.endsAt)) return "after";
   return "off";
+}
+
+/** "on" only on 1 January, Kathmandu time. Everything else is "off". */
+export function newYearWishPhase(nowMs: number = Date.now()): "on" | "off" {
+  const t = nowMs;
+  return t >= Date.parse(NEW_YEAR.midnightAt) && t < Date.parse(NEW_YEAR.wishEndsAt) ? "on" : "off";
 }
 
 /** Time left to Kathmandu midnight, clamped at zero. Pure, so it can be tested. */
