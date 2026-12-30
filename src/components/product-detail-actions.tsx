@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import type { Product } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { useStore } from "./store-provider";
+import { LiquidHeart } from "./liquid-heart";
 import { AddToCartButton } from "./add-to-cart-button";
 import { useAddToCartAction } from "./use-add-to-cart-action";
 import { storefrontStockLabel } from "@/lib/stock";
@@ -141,8 +142,9 @@ export function ProductDetailActions({ product }: { product: Product }) {
           type="button"
           onClick={() => toggleWishlist(product.id)}
           aria-pressed={wishlisted}
-          className="rounded-full border border-charcoal/25 bg-white px-5 py-2.5 text-sm font-semibold hover:border-primary-dark hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-primary-dark"
+          className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-charcoal/25 bg-white px-5 py-2.5 text-sm font-semibold hover:border-primary-dark hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-primary-dark ${wishlisted ? "text-primary-dark" : ""}`}
         >
+          <LiquidHeart filled={wishlisted} className="h-5 w-5" />
           {wishlisted ? "In Wishlist" : "Add to Wishlist"}
         </button>
         <button

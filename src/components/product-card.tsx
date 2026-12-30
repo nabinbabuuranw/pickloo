@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ViewTransition, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { MOTION, motionTransition, productViewTransitionName } from "@/lib/motion";
+import { MOTION, motionTransition } from "@/lib/motion";
+import { MorphLink } from "./motion/morph-link";
+import { MorphPhoto } from "./motion/morph-photo";
 import { ProtectedImage } from "./protected-image";
 import { AddToCartLabel } from "./motion/add-to-cart-label";
 import { isPackshot, type Product, productAlt } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { QuickView } from "./quick-view";
 import { useStore } from "./store-provider";
+import { LiquidHeart } from "./liquid-heart";
 import { storefrontStockLabel } from "@/lib/stock";
 import { purchaseState } from "@/lib/preorder";
 import { useLiveStock } from "./live-refresh";
@@ -20,14 +23,13 @@ import { flyToCart } from "./motion/fly-to-cart";
 export function ProductCard({
   product,
   layout = "grid",
-  sharedImageTransition = false,
   eagerImage = false,
+  staticMorph = false,
 }: {
   product: Product;
   layout?: "grid" | "list";
-  /** Opt-in only where each product renders once per page (duplicate
-   *  view-transition names make the browser skip the transition). */
-  sharedImageTransition?: boolean;
+  /** Grid where each slug renders once: photo always carries its morph name. */
+  staticMorph?: boolean;
   /** First card in a grid: LCP element, do not lazy-load it. */
   eagerImage?: boolean;
 }) {
@@ -76,6 +78,7 @@ export function ProductCard({
 
   return (
     <motion.article
+      data-morph-root
       whileHover={canHover && !reduced ? { y: -MOTION.cardHoverLiftPx } : undefined}
       whileTap={reduced ? undefined : { scale: MOTION.cardTapScale }}
       transition={motionTransition(0.2, reduced)}
@@ -91,25 +94,12 @@ export function ProductCard({
           onClick={() => toggleWishlist(product.id)}
           aria-pressed={wishlisted}
           aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-          className="absolute top-3 left-3 z-10 w-11 h-11 rounded-full bg-white border border-charcoal/15 text-lg leading-none hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-primary-dark"
+          className={`absolute top-3 left-3 z-10 w-11 h-11 rounded-full bg-white border border-charcoal/15 text-lg leading-none hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-primary-dark ${wishlisted ? "text-primary-dark" : ""}`}
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto h-5 w-5" fill={wishlisted ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.3A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.5 3.3c0 3.9-3.5 7.2-8.5 11.2Z" /></svg>
+          <LiquidHeart filled={wishlisted} className="mx-auto h-5 w-5" />
         </button>
-        <Link href={`/products/${product.slug}`} aria-label={`View ${product.name}`} className="absolute inset-0">
-          {sharedImageTransition ? (
-            <ViewTransition name={productViewTransitionName(product.slug)}>
-              <span className="absolute inset-0 block">
-                <ProtectedImage
-                  src={product.image}
-                  alt={productAlt(product)}
-                  fill
-                  priority={eagerImage}
-                  sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 33vw"
-                  className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} card-image-zoom`}
-                />
-              </span>
-            </ViewTransition>
-          ) : (
+        <MorphLink slug={product.slug} href={`/products/${product.slug}`} aria-label={`View ${product.name}`} className="absolute inset-0">
+          <MorphPhoto slug={product.slug} staticName={staticMorph} className="absolute inset-0 block">
             <ProtectedImage
               src={product.image}
               alt={productAlt(product)}
@@ -118,8 +108,8 @@ export function ProductCard({
               sizes="(max-width: 640px) 85vw, (max-width: 1024px) 50vw, 33vw"
               className={`${isPackshot(product.image) ? "object-contain" : "object-cover"} card-image-zoom`}
             />
-          )}
-        </Link>
+          </MorphPhoto>
+        </MorphLink>
         <button
           type="button"
           onClick={() => setQuickViewOpen(true)}
@@ -133,9 +123,9 @@ export function ProductCard({
       <div className="flex flex-col flex-1 min-w-0">
       <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.18em] text-secondary-dark">Pickloo Family</p>
       <h3 className="mt-1 text-lg font-bold text-charcoal">
-        <Link href={`/products/${product.slug}`} className="hover:text-primary-dark">
+        <MorphLink slug={product.slug} href={`/products/${product.slug}`} className="hover:text-primary-dark">
           {product.name}
-        </Link>
+        </MorphLink>
       </h3>
       <p className="text-sm text-charcoal/65">{product.weightGrams}g · Chicken Pickle</p>
       <p className="mt-2">

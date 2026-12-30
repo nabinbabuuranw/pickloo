@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { isPackshot, type Product, productAlt } from "@/lib/products";
 import { formatNpr } from "@/lib/money";
 import { useStore } from "./store-provider";
+import { LiquidHeart } from "./liquid-heart";
 import { motion, useReducedMotion } from "motion/react";
 import { DIST, MOTION, motionTransition } from "@/lib/motion";
 import { ProtectedImage } from "./protected-image";
@@ -14,6 +15,8 @@ import { useAddToCartAction } from "./use-add-to-cart-action";
 import { storefrontStockLabel } from "@/lib/stock";
 import { flyToCart } from "./motion/fly-to-cart";
 import { MoneyValue } from "./motion/money-value";
+import { MorphLink } from "./motion/morph-link";
+import { MorphPhoto } from "./motion/morph-photo";
 
 export function QuickView({
   product,
@@ -60,6 +63,7 @@ export function QuickView({
         initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : DIST.soft }}
         animate={{ opacity: 1, y: 0 }}
         transition={motionTransition(MOTION.crossfadeDurationS, reduced)}
+        data-morph-root
         role="dialog"
         aria-modal="true"
         aria-label={`Quick view: ${product.name}`}
@@ -80,9 +84,9 @@ export function QuickView({
         </div>
 
         <div className="mt-3 grid gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div ref={imageRef} className={`relative min-w-0 ${isPackshot(product.image) ? "bg-white" : "bg-warm"} rounded-2xl overflow-hidden aspect-[4/3]`}>
+          <div ref={imageRef} className={`relative min-w-0 ${isPackshot(product.image) ? "bg-white" : "bg-warm"} rounded-2xl overflow-hidden aspect-[4/3]`}><MorphPhoto slug={product.slug} className="absolute inset-0 block">
             {stockLabel && (<span className={`absolute top-3 right-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : stockLabel === "In stock" ? "bg-secondary-soft text-secondary-dark border border-secondary-dark/30" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</span>)}
-            <ProtectedImage src={product.image} alt={productAlt(product)} fill sizes="(max-width: 640px) 90vw, 320px" className={isPackshot(product.image) ? "object-contain" : "object-cover"} />
+            <ProtectedImage src={product.image} alt={productAlt(product)} fill sizes="(max-width: 640px) 90vw, 320px" className={isPackshot(product.image) ? "object-contain" : "object-cover"} /></MorphPhoto>
           </div>
 
           <div className="min-w-0">
@@ -141,9 +145,9 @@ export function QuickView({
                 onClick={() => toggleWishlist(product.id)}
                 aria-pressed={wishlisted}
                 aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-                className="w-11 h-11 rounded-full border border-charcoal/20 text-lg hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-primary-dark"
+                className={`w-11 h-11 rounded-full border border-charcoal/20 text-lg hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-primary-dark ${wishlisted ? "text-primary-dark" : ""}`}
               >
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto h-5 w-5" fill={wishlisted ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.3A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.5 3.3c0 3.9-3.5 7.2-8.5 11.2Z" /></svg>
+                <LiquidHeart filled={wishlisted} className="mx-auto h-5 w-5" />
               </button>
             </div>
 
@@ -151,13 +155,13 @@ export function QuickView({
             <p aria-live="polite" className="sr-only">
               {state === "success" ? `${product.name} added to your cart.` : ""}
             </p>
-            <Link
+            <MorphLink
+              slug={product.slug}
               href={`/products/${product.slug}`}
-              onClick={onClose}
               className="mt-3 flex h-11 items-center justify-center rounded-full border border-primary-dark text-primary-dark text-sm font-semibold hover:bg-primary-dark hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
             >
               View Full Details
-            </Link>
+            </MorphLink>
           </div>
         </div>
       </motion.div>
