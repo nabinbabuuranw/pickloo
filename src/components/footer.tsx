@@ -49,7 +49,7 @@ export async function Footer() {
   const phone = settings?.phone || SITE.phoneDisplay;
   const email = settings?.email || SITE.email;
   return (
-    <footer className="bg-charcoal-deep text-white mt-20 border-t-4 border-primary">
+    <footer className="bg-charcoal-deep text-white border-t-4 border-primary">
       <div className={containerClass("py-14 sm:py-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-5")}>
         <div className="lg:col-span-2">
           <Wordmark tone="light" className="text-3xl" />
@@ -95,7 +95,7 @@ export async function Footer() {
       </div>
       <div aria-hidden="true" className="overflow-hidden px-4 select-none">
         <TerraceMotif className="mx-auto w-full max-w-3xl text-primary/50" />
-        <p className="text-center font-extrabold leading-none tracking-tight text-white/10 text-[18vw] lg:text-[11rem] -mb-[0.22em]">PICKLOO</p>
+        <p className="text-center font-extrabold leading-none tracking-tight text-white/10 text-[18vw] lg:text-[11rem]">PICKLOO</p>
       </div>
       <div className="border-t border-white/15">
         <p className={containerClass("py-4 text-xs text-white/60")}>

@@ -10,7 +10,6 @@ import { DemoProvider } from "@/components/demo-provider";
 import { SITE } from "@/lib/site";
 import { PageTransition } from "@/components/page-transition";
 import { ScrollProgress } from "@/components/scroll-progress";
-import { Marquee } from "@/components/marquee";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkAppearance, clerkConfigured } from "@/lib/clerk";
 import { NewYearBar } from "@/components/new-year-bar";
@@ -132,13 +131,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 {nyPhase !== "off" && <NewYearWish />}
                 <Header />
                 <div className="flex-1"><PageTransition>{children}</PageTransition></div>
-                <Marquee
-                  speed={48}
-                  direction="right"
-                  gapRem={2}
-                  className="border-y border-gold/40 bg-label-black py-3.5 text-sm font-black uppercase tracking-[0.2em] text-brand-yellow sm:text-base"
-                  items={["250g", "500g", "1000g", "One flavour, three rituals", "Pickloo Family"]}
-                />
                 <Footer />
                 <CartDrawer />
                 <SupportChat />
@@ -152,13 +144,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               {nyPhase !== "off" && <NewYearWish />}
               <Header />
               <div className="flex-1"><PageTransition>{children}</PageTransition></div>
-                <Marquee
-                  speed={48}
-                  direction="right"
-                  gapRem={2}
-                  className="border-y border-gold/40 bg-label-black py-3.5 text-sm font-black uppercase tracking-[0.2em] text-brand-yellow sm:text-base"
-                  items={["250g", "500g", "1000g", "One flavour, three rituals", "Pickloo Family"]}
-                />
                 <Footer />
                 <CartDrawer />
                 <SupportChat />

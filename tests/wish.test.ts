@@ -17,7 +17,9 @@ describe("wish query string", () => {
   });
 
   it("whitelists the theme", () => {
-    expect(cleanTheme("love")).toBe(WISH_DEFAULTS.theme);
+    expect(cleanTheme("love")).toBe("love");
+    expect(cleanTheme("golden")).toBe("golden");
+    expect(cleanTheme("celebration")).toBe("celebration");
     expect(cleanTheme("chilli")).toBe("chilli");
     expect(cleanTheme(undefined)).toBe(WISH_DEFAULTS.theme);
     expect(WISH_THEMES).toContain(cleanTheme("cream"));
@@ -42,8 +44,9 @@ describe("wish route stays server-side and self-contained", () => {
   const page = readFileSync("src/app/newyear2027/wish/page.tsx", "utf8");
   const og = readFileSync("src/app/newyear2027/wish/og/route.tsx", "utf8");
 
-  it("has no client component and no database", () => {
+  it("page stays server, experience is the client island, no database", () => {
     expect(page).not.toContain('"use client"');
+    expect(page).toContain("WishExperience");
     expect(page).not.toContain("@/lib/server/");
     expect(page).not.toContain("cookies(");
   });
@@ -51,5 +54,18 @@ describe("wish route stays server-side and self-contained", () => {
     expect(og).toContain("width: 1200");
     expect(og).toContain("height: 630");
     expect(og).toContain("cache-control");
+  });
+});
+
+describe("wish experience", () => {
+  const src = readFileSync("src/components/wish-experience.tsx", "utf8");
+  it("gate, canvas, sound-after-click, share and create", () => {
+    expect(src).toContain("Open your surprise");
+    expect(src).toContain("canvasRef");
+    expect(src).toContain("AudioContext");
+    expect(src).toContain("navigator.share");
+    expect(src).toContain("Create your own");
+    expect(src).toContain("Replay");
+    expect(src).not.toContain("autoplay");
   });
 });

@@ -362,3 +362,8 @@ html[data-ny-dismissed="1"] [data-new-year-bar] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   [data-wish-step] { animation-delay: 0s !important; }
 }
+
+/* Wish experience typewriter caret. */
+.wish-caret { animation: wish-caret 0.9s steps(1) infinite; }
+@keyframes wish-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wish-caret { animation: none; } }
