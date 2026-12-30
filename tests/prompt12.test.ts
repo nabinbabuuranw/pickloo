@@ -19,7 +19,7 @@ describe("prompt12 mobile bottom nav icons", () => {
   it("active brand red + heavier/filled, others muted, aria-current", () => {
     expect(header).toContain('aria-current={active ? "page" : undefined}');
     expect(header).toContain("font-extrabold text-primary-dark");
-    expect(header).toContain("text-charcoal/60");
+    expect(header).toContain("text-charcoal/65");
     expect(header).toContain("strokeWidth: active ? 2.5 : 1.8");
   });
   it("cart badge fixed-size, capped 2 digits, no layout shift", () => {

@@ -58,7 +58,7 @@ function DeptShell({ title, module, error, children }: {
           </p>
           <h1 className="mt-1 text-3xl font-extrabold text-charcoal">{title} Dashboard</h1>
           {me?.role && (
-            <p className="mt-1 text-sm text-charcoal/60">
+            <p className="mt-1 text-sm text-charcoal/65">
               {me.email} · {ROLE_LABELS[me.role as keyof typeof ROLE_LABELS] ?? me.role}
               {me.department ? ` · ${me.department}` : ""}
             </p>
@@ -109,7 +109,7 @@ export function NotificationsPanel() {
               <div className="flex gap-2 items-center flex-wrap">
                 <p className="font-bold">{n.title}</p>
                 {!n.is_read && <Badge tone="red">Unread</Badge>}
-                <span className="text-xs text-charcoal/55">{new Date(n.created_at).toLocaleString("en-GB")}</span>
+                <span className="text-xs text-charcoal/65">{new Date(n.created_at).toLocaleString("en-GB")}</span>
               </div>
               {n.body && <p className="text-sm text-charcoal/70 mt-1">{n.body}</p>}
             </li>))}</ul>
@@ -165,7 +165,7 @@ export function SupportDashboard() {
               <ul className="mt-3 space-y-3">{t.messages.map((m: any, i: number) => (
                 <li key={i} className="rounded-2xl px-4 py-3 bg-warm">
                   <p className="text-sm"><strong>{m.author}</strong>{" "}
-                    <span className="text-xs text-charcoal/55">{new Date(m.createdAt).toLocaleString("en-GB")}</span></p>
+                    <span className="text-xs text-charcoal/65">{new Date(m.createdAt).toLocaleString("en-GB")}</span></p>
                   <p className="text-sm mt-1 whitespace-pre-wrap">{m.body}</p>
                 </li>))}</ul>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -258,7 +258,7 @@ export function InventoryDashboard() {
               <li key={m.id} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2">
                 <span>{m.product_slug}: <strong>{m.delta > 0 ? `+${m.delta}` : m.delta}</strong>
                   {m.stock_after !== null ? ` → ${m.stock_after}` : ""} · {m.reason} · {m.actor}</span>
-                <span className="text-charcoal/55">{new Date(m.created_at).toLocaleString("en-GB")}</span>
+                <span className="text-charcoal/65">{new Date(m.created_at).toLocaleString("en-GB")}</span>
               </li>))}</ul>}
         </Card>
       </>)}
@@ -467,7 +467,7 @@ export function RealStaffAdminPage() {
             onChange={(e) => setForm({ ...form, department: e.target.value })} />
           <button className={btnPrimary} type="submit">Add / assign role</button>
         </form>
-        <p className="text-sm text-charcoal/60 mt-3">
+        <p className="text-sm text-charcoal/65 mt-3">
           Dashboards: <Link className="font-semibold text-primary-dark" href="/staff">/staff</Link>{" "}
           <Link className="font-semibold text-primary-dark" href="/support">/support</Link>{" "}
           <Link className="font-semibold text-primary-dark" href="/inventory">/inventory</Link>{" "}

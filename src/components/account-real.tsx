@@ -80,7 +80,7 @@ export function RealPaymentsPage() {
               ))}
             </ul>
           )}
-        <p className="mt-4 text-sm text-charcoal/60">
+        <p className="mt-4 text-sm text-charcoal/65">
           eSewa / Khalti / Fonepay are not connected yet — Cash on Delivery is
           the current payment method.
         </p>

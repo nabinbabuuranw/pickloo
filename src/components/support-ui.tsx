@@ -26,15 +26,15 @@ export function TicketThread({ ticket, showInternal = false }: { ticket: DemoTic
         {ticket.messages.map((m) => (
           <li key={m.id} className={`rounded-2xl px-4 py-3 ${m.authorRole === "customer" ? "bg-warm" : "bg-success-soft border border-secondary/30"}`}>
             <p className="text-sm"><strong>{m.author}</strong>{" "}
-              <span className="text-xs text-charcoal/55">{new Date(m.createdAt).toLocaleString("en-GB")}</span></p>
+              <span className="text-xs text-charcoal/65">{new Date(m.createdAt).toLocaleString("en-GB")}</span></p>
             <p className="text-sm mt-1 whitespace-pre-wrap">{m.body}</p>
-            {m.attachmentName && <p className="text-xs mt-2 text-charcoal/60">📎 {m.attachmentName} (demo: name only, file not stored)</p>}
+            {m.attachmentName && <p className="text-xs mt-2 text-charcoal/65">📎 {m.attachmentName} (demo: name only, file not stored)</p>}
           </li>
         ))}
       </ul>
       {showInternal && ticket.internalNotes.length > 0 && (
         <div className="rounded-2xl border border-dashed border-charcoal/30 px-4 py-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-charcoal/55">Internal notes (staff only, demo)</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-charcoal/65">Internal notes (staff only, demo)</p>
           <ul className="text-sm mt-1.5 space-y-1">{ticket.internalNotes.map((n, i) => <li key={i}>• {n}</li>)}</ul>
         </div>
       )}

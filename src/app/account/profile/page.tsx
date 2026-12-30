@@ -38,7 +38,7 @@ function DemoProfilePage() {
             {msg && <p role="status" className="text-sm text-charcoal/70">{msg}</p>}
           </div>
         </form>
-        <p className="mt-5 text-sm text-charcoal/60">Password change is unavailable until Supabase Auth is connected — no fake password flow is offered.</p>
+        <p className="mt-5 text-sm text-charcoal/65">Password change is unavailable until Supabase Auth is connected — no fake password flow is offered.</p>
       </Card>
     </DashboardShell>
   );
@@ -68,7 +68,7 @@ function RealProfilePage() {
               <dd className="text-charcoal/80">{profile.email || "—"}</dd></div>
           </dl>
         )}
-        <p className="mt-5 text-sm text-charcoal/60">
+        <p className="mt-5 text-sm text-charcoal/65">
           Name, email and password are managed securely through your Pickloo
           account (Clerk) — use the account button in the header to update them.
         </p>

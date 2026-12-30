@@ -66,15 +66,15 @@ function DemoAdminOrdersPage() {
                   <Badge>{formatNpr(selected.totalPaisa)} total (demo)</Badge>
                 </div>
                 <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                  <div><dt className="text-charcoal/55">Customer (demo)</dt><dd className="font-semibold">{selected.customerName} · {selected.phone}</dd></div>
-                  <div><dt className="text-charcoal/55">Address</dt><dd className="font-semibold">{selected.address}, {selected.locality}, {selected.city}, {selected.district}, {selected.province}</dd></div>
-                  <div><dt className="text-charcoal/55">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams}g ×${i.quantity}`).join(", ")}</dd></div>
-                  <div><dt className="text-charcoal/55">Delivery charge</dt><dd className="font-semibold">{selected.deliveryPaisa === null ? "To be confirmed" : formatNpr(selected.deliveryPaisa)}</dd></div>
+                  <div><dt className="text-charcoal/65">Customer (demo)</dt><dd className="font-semibold">{selected.customerName} · {selected.phone}</dd></div>
+                  <div><dt className="text-charcoal/65">Address</dt><dd className="font-semibold">{selected.address}, {selected.locality}, {selected.city}, {selected.district}, {selected.province}</dd></div>
+                  <div><dt className="text-charcoal/65">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams}g ×${i.quantity}`).join(", ")}</dd></div>
+                  <div><dt className="text-charcoal/65">Delivery charge</dt><dd className="font-semibold">{selected.deliveryPaisa === null ? "To be confirmed" : formatNpr(selected.deliveryPaisa)}</dd></div>
                 </dl>
                 {!canWrite && <p className="text-sm text-charcoal/65 mt-4">Demo role “{role}” can read orders but not change them (needs orders:write).</p>}
                 <div className="flex flex-wrap gap-2 mt-5" role="group" aria-label="Change demo order status">
                   {nextOrderStatuses(selected.status).length === 0
-                    ? <p className="text-sm text-charcoal/60">{ORDER_STATUS_LABELS[selected.status]} is a final status — no further changes.</p>
+                    ? <p className="text-sm text-charcoal/65">{ORDER_STATUS_LABELS[selected.status]} is a final status — no further changes.</p>
                     : nextOrderStatuses(selected.status).map((s) => (
                       <button key={s} disabled={!canWrite}
                         className={s === "cancelled" ? btnGhost : btnPrimary}
@@ -86,7 +86,7 @@ function DemoAdminOrdersPage() {
                 <div className="mt-6">
                   <h3 className="font-extrabold mb-2">Internal notes (staff only, demo)</h3>
                   {selected.internalNotes.length === 0
-                    ? <p className="text-sm text-charcoal/60">No internal notes.</p>
+                    ? <p className="text-sm text-charcoal/65">No internal notes.</p>
                     : <ul className="text-sm space-y-1">{selected.internalNotes.map((n, i) => <li key={i}>• {n}</li>)}</ul>}
                   <div className="flex gap-2 mt-3">
                     <label className="sr-only" htmlFor="internal-note">Add internal note</label>
@@ -216,7 +216,7 @@ function RealAdminOrdersPage() {
           <div className="mb-4 space-y-3">
             <PeriodToggle value={period} onChange={(p) => { setPeriod(p); setPage(1); }} label="Orders period" />
             {period === "today" && filter === "triage" && (
-              <p className="text-sm text-charcoal/60">
+              <p className="text-sm text-charcoal/65">
                 Showing today&apos;s pending + confirmed orders. Older waiting
                 orders: switch the period to Last 7 days or All time.
               </p>
@@ -300,14 +300,14 @@ function RealAdminOrdersPage() {
                 </Link>
               </div>
               <dl className="grid gap-2 text-sm sm:grid-cols-2">
-                <div><dt className="text-charcoal/55">Customer</dt><dd className="font-semibold">{selected.customerName} · {selected.phone}</dd></div>
-                <div><dt className="text-charcoal/55">Address</dt><dd className="font-semibold">{selected.address}, {selected.locality}, {selected.city}, {selected.district}, {selected.province}</dd></div>
-                <div><dt className="text-charcoal/55">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams}g ×${i.quantity}${i.stockUnknown ? " (stock unknown at order — not deducted)" : ""}`).join(", ")}</dd></div>
-                <div><dt className="text-charcoal/55">Delivery charge</dt><dd className="font-semibold">{deliveryChargeLabel(selected)}</dd></div>
+                <div><dt className="text-charcoal/65">Customer</dt><dd className="font-semibold">{selected.customerName} · {selected.phone}</dd></div>
+                <div><dt className="text-charcoal/65">Address</dt><dd className="font-semibold">{selected.address}, {selected.locality}, {selected.city}, {selected.district}, {selected.province}</dd></div>
+                <div><dt className="text-charcoal/65">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams}g ×${i.quantity}${i.stockUnknown ? " (stock unknown at order — not deducted)" : ""}`).join(", ")}</dd></div>
+                <div><dt className="text-charcoal/65">Delivery charge</dt><dd className="font-semibold">{deliveryChargeLabel(selected)}</dd></div>
               </dl>
               <div className="flex flex-wrap gap-2 mt-5" role="group" aria-label="Change order status">
                 {nextOrderStatuses(selected.status).length === 0
-                  ? <p className="text-sm text-charcoal/60">{ORDER_STATUS_LABELS[selected.status]} is a final status — no further changes.</p>
+                  ? <p className="text-sm text-charcoal/65">{ORDER_STATUS_LABELS[selected.status]} is a final status — no further changes.</p>
                   : nextOrderStatuses(selected.status).map((s) => (
                     <button key={s} disabled={busy}
                       className={s === "cancelled" ? btnGhost : btnPrimary}
@@ -325,7 +325,7 @@ function RealAdminOrdersPage() {
                         <Badge tone={a.status === "verified" ? "green" : a.status === "pending" || a.status === "initiated" ? "amber" : "red"}>
                           {a.status === "verified" ? "verified paid" : a.status}</Badge>{" "}
                         {formatNpr(a.amount_paisa)}
-                        <span className="block text-xs text-charcoal/60">
+                        <span className="block text-xs text-charcoal/65">
                           Our ref {a.our_reference}
                           {a.provider_reference ? ` · provider ref ${a.provider_reference}` : ""}
                           {" · "}{new Date(a.created_at).toLocaleString("en-GB")}

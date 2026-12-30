@@ -169,7 +169,7 @@ export function RealProductsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-bold">{p.name} {p.weight_grams}g
                       {!p.is_active && <Badge tone="red">Archived</Badge>}</p>
-                    <p className="text-sm text-charcoal/60">
+                    <p className="text-sm text-charcoal/65">
                       {formatNpr(p.price_paisa)}
                       {p.compare_at_paisa ? ` · compare-at ${formatNpr(p.compare_at_paisa)}` : ""}
                       {" · stock: "}{p.stock === null ? "unknown (not tracked)" : p.stock}
@@ -233,7 +233,7 @@ export function RealProductsPage() {
                       </p>
                     )}
                     {Boolean(p.allow_preorder) && p.stock !== null && p.stock > 0 && (
-                      <p className="mt-2 text-xs text-charcoal/60">
+                      <p className="mt-2 text-xs text-charcoal/65">
                         In stock right now, so the button stays “Add to Cart”. It morphs to “Pre-order” only when stock reaches 0.
                       </p>
                     )}
@@ -329,7 +329,7 @@ export function RealCategoriesPage() {
           {data.map((c: any) => (
             <li key={c.slug} className="py-3 flex flex-wrap items-center gap-3">
               <div className="flex-1"><p className="font-bold">{c.name} {!c.is_active && <Badge tone="red">Archived</Badge>}</p>
-                <p className="text-sm text-charcoal/60">{c.slug} · {c.description}</p></div>
+                <p className="text-sm text-charcoal/65">{c.slug} · {c.description}</p></div>
               {c.is_active && (
                 <button className={btnGhost}
                   onClick={() => adminSend("DELETE", `/api/admin/categories/${encodeURIComponent(c.slug)}`).then(load)}>
@@ -382,7 +382,7 @@ export function RealCouponsPage() {
               ))}
             </select>
           </Field>
-          <p className="mt-1 text-xs text-charcoal/55">
+          <p className="mt-1 text-xs text-charcoal/65">
             Preview only: coupons apply storewide; product scope is not stored.
           </p>
         </div>
@@ -390,7 +390,7 @@ export function RealCouponsPage() {
           {data.map((c: any) => (
             <li key={c.code} className="py-3 flex flex-wrap items-center gap-3">
               <div className="flex-1"><p className="font-bold">{c.code} {!c.is_active && <Badge tone="red">Inactive</Badge>}</p>
-                <p className="text-sm text-charcoal/60">
+                <p className="text-sm text-charcoal/65">
                   {c.type === "percent" ? `${c.value}% off` : `${formatNpr(c.value)} off`}
                   {c.min_subtotal_paisa ? ` · min ${formatNpr(c.min_subtotal_paisa)}` : ""}
                   {c.usage_limit ? ` · max ${c.usage_limit} uses` : ""}
@@ -612,7 +612,7 @@ export function RealInboxPage() {
                     aria-pressed={selectedId === t.id}
                     className={`flex-1 min-w-0 text-left rounded-xl focus-visible:outline-2 focus-visible:outline-primary-dark ${selectedId === t.id ? "ring-2 ring-primary-dark px-2 py-1" : ""}`}>
                     <span className="block font-bold">{t.id} — {t.subject}</span>
-                    <span className="block text-sm text-charcoal/60">{t.customer_name} · {t.email} · {t.category} · {t.priority} priority</span>
+                    <span className="block text-sm text-charcoal/65">{t.customer_name} · {t.email} · {t.category} · {t.priority} priority</span>
                   </button>
                   <select aria-label={`Status for ${t.id}`} className={`${inputClass} w-44`} value={t.status}
                     onChange={(e) => adminSend("PATCH", `/api/admin/tickets/${encodeURIComponent(t.id)}`,
@@ -633,7 +633,7 @@ export function RealInboxPage() {
           ) : (
             <div>
               <p className="font-bold">{thread.subject}</p>
-              <p className="text-sm text-charcoal/60">
+              <p className="text-sm text-charcoal/65">
                 {thread.customerName} · {thread.email} · {thread.category}
                 {thread.orderId ? ` · order ${thread.orderId}` : ""}
                 {" · "}{String(thread.status).replace(/_/g, " ")}
@@ -642,7 +642,7 @@ export function RealInboxPage() {
                 {(thread.messages ?? []).map((m: any, i: number) => (
                   <li key={i} className="rounded-2xl border border-charcoal/10 p-3">
                     <p className="text-sm font-semibold">{m.author}
-                      <span className="ml-2 font-normal text-charcoal/55">
+                      <span className="ml-2 font-normal text-charcoal/65">
                         {new Date(m.createdAt).toLocaleString("en-GB")}</span></p>
                     <p className="mt-1 text-sm whitespace-pre-wrap">{m.body}</p>
                   </li>
@@ -668,7 +668,7 @@ export function RealInboxPage() {
               {contact.data.map((m: any) => (
                 <li key={m.id} className="py-3">
                   <p className="font-bold">{m.subject}</p>
-                  <p className="text-sm text-charcoal/60">{m.name} · {m.email}{m.phone ? ` · ${m.phone}` : ""} · {new Date(m.created_at).toLocaleString("en-GB")}</p>
+                  <p className="text-sm text-charcoal/65">{m.name} · {m.email}{m.phone ? ` · ${m.phone}` : ""} · {new Date(m.created_at).toLocaleString("en-GB")}</p>
                   <p className="text-sm mt-1 whitespace-pre-wrap">{m.message}</p>
                 </li>
               ))}
@@ -788,10 +788,10 @@ export function RealAuditPage() {
                   <span><strong>{a.action}</strong> {a.detail} · {a.actor}
                     {a.actor_role ? ` (${a.actor_role})` : ""}
                     {a.entity ? ` · ${a.entity} ${a.entity_id}` : ""}</span>
-                  <span className="text-charcoal/55">{new Date(a.created_at).toLocaleString("en-GB")}</span>
+                  <span className="text-charcoal/65">{new Date(a.created_at).toLocaleString("en-GB")}</span>
                 </div>
                 {(a.before_json || a.after_json) && (
-                  <p className="mt-1 text-xs text-charcoal/60">
+                  <p className="mt-1 text-xs text-charcoal/65">
                     {a.before_json && <>Before: {diffText(a.before_json)} </>}
                     {a.after_json && <>→ After: {diffText(a.after_json)}</>}
                   </p>

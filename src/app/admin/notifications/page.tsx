@@ -22,7 +22,7 @@ function DemoAdminNotificationsPage() {
               <li key={n.id} className={`border rounded-2xl p-4 ${n.read ? "border-charcoal/10" : "border-primary-dark/40 bg-primary-dark/5"}`}>
                 <div className="flex gap-2 items-center flex-wrap"><p className="font-bold">{n.title}</p>
                   {!n.read && <Badge tone="red">Unread</Badge>}
-                  <span className="text-xs text-charcoal/55">{new Date(n.createdAt).toLocaleString("en-GB")}</span></div>
+                  <span className="text-xs text-charcoal/65">{new Date(n.createdAt).toLocaleString("en-GB")}</span></div>
                 <p className="text-sm text-charcoal/70 mt-1">{n.body}</p>
                 {!n.read && <button className={`${btnGhost} mt-3`} onClick={() => update((d) => {
                   d.notifications = d.notifications.map((x) => x.id === n.id ? { ...x, read: true } : x);

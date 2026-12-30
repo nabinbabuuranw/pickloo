@@ -50,7 +50,7 @@ export default async function DeliveryPage() {
           <div key={zone.id} className="rounded-2xl border border-line bg-white p-4">
             <p className="text-sm font-extrabold text-charcoal">{zone.name}</p>
             <p className="mt-1 text-sm font-semibold text-primary-dark">{zone.cell}</p>
-            <p className="mt-1 text-xs text-charcoal/60">
+            <p className="mt-1 text-xs text-charcoal/65">
               {zone.districts.length} district{zone.districts.length === 1 ? "" : "s"}
               {zone.days === null ? " · we confirm the date on the confirmation call" : ""}
             </p>
@@ -78,7 +78,7 @@ export default async function DeliveryPage() {
               <div className="mt-3 overflow-x-auto rounded-[2rem] border border-line bg-white shadow-card">
                 <table className="w-full min-w-[640px] text-left text-sm">
                   <thead>
-                    <tr className="border-b border-line text-charcoal/60">
+                    <tr className="border-b border-line text-charcoal/65">
                       <th className="px-5 py-3 font-semibold">Area</th>
                       <th className="px-5 py-3 font-semibold">Delivery fee</th>
                       <th className="px-5 py-3 font-semibold">Free delivery</th>

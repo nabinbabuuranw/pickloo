@@ -43,7 +43,7 @@ function DemoPromotionsPage() {
                     withAudit(d, role, "promotion.delete", p.title); })}>Delete</button>
                 </div>
               </li>))}</ul>
-            <p className="text-xs text-charcoal/55 mt-4">Activating here does not publish anything on the storefront — real offers need owner confirmation.</p>
+            <p className="text-xs text-charcoal/65 mt-4">Activating here does not publish anything on the storefront — real offers need owner confirmation.</p>
           </Card>
           <Card title="New demo promotion">
             <form onSubmit={submit} className="space-y-4" noValidate>

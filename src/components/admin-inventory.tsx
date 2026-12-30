@@ -235,7 +235,7 @@ export function RealInventoryPage() {
                 <li key={p.slug} className="flex flex-wrap items-center gap-2">
                   <strong>{p.name} {p.weight_grams}g</strong>
                   <Badge tone={STATUS_BADGE[p.status]?.tone ?? "neutral"}>{STATUS_BADGE[p.status]?.label ?? p.status}</Badge>
-                  <span className="text-charcoal/60">{p.stock === null ? "not counted — set the real count below" : `${p.stock} left — top up via Restock below`}</span>
+                  <span className="text-charcoal/65">{p.stock === null ? "not counted — set the real count below" : `${p.stock} left — top up via Restock below`}</span>
                 </li>
               ))}
             </ul>
@@ -306,7 +306,7 @@ export function RealInventoryPage() {
                               p.last_unit_cost_paisa === undefined
                               ? "—" : formatNpr(p.last_unit_cost_paisa)}
                           </p>
-                          <p className="mt-0.5 text-sm text-charcoal/55">
+                          <p className="mt-0.5 text-sm text-charcoal/65">
                             Last movement: {p.last_movement_at
                               ? `${p.last_movement_delta > 0 ? "+" : ""}${p.last_movement_delta} (${p.last_movement_kind}) ${fmtDateTime(p.last_movement_at)}`
                               : "none yet"}
@@ -370,7 +370,7 @@ export function RealInventoryPage() {
                                         {m.order_id ? ` · ${m.order_id}` : ""}
                                         {" · "}{m.actor}
                                       </span>
-                                      <span className="text-charcoal/55">
+                                      <span className="text-charcoal/65">
                                         {fmtDateTime(m.created_at)}
                                       </span>
                                     </li>
@@ -389,7 +389,7 @@ export function RealInventoryPage() {
                                       {r.batch ? ` · batch ${r.batch}` : ""}
                                       {r.expiry_date ? ` · expiry ${fmtDate(r.expiry_date)}` : ""}
                                     </span>
-                                    <span className="text-charcoal/55">
+                                    <span className="text-charcoal/65">
                                       {fmtDate(r.created_at)} · {r.actor}
                                     </span>
                                   </li>
@@ -408,7 +408,7 @@ export function RealInventoryPage() {
             <button className={btnPrimary} disabled={busy} onClick={adjustBulk}>
               Bulk adjust entered rows (shared reason)
             </button>
-            <p className="text-sm text-charcoal/60">
+            <p className="text-sm text-charcoal/65">
               Every change writes a ledger movement with reason + actor.
               Low-stock alerts go to{" "}
               <Link href="/admin/notifications" className="font-semibold text-primary-dark underline">
@@ -469,7 +469,7 @@ export function RealInventoryPage() {
                     {r.batch ? ` · batch ${r.batch}` : ""}
                     {r.expiry_date ? ` · expiry ${fmtDate(r.expiry_date)}` : ""}
                   </span>
-                  <span className="text-charcoal/55">{fmtDate(r.created_at)} · {r.actor}</span>
+                  <span className="text-charcoal/65">{fmtDate(r.created_at)} · {r.actor}</span>
                 </li>
               ))}
             </ul>
@@ -490,7 +490,7 @@ export function RealInventoryPage() {
                       {" · "}{m.kind} · {m.reason}
                       {m.order_id ? ` · ${m.order_id}` : ""} · {m.actor}
                     </span>
-                    <span className="text-charcoal/55">{fmtDateTime(m.created_at)}</span>
+                    <span className="text-charcoal/65">{fmtDateTime(m.created_at)}</span>
                   </li>
                 ))}
               </ul>

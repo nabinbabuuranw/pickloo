@@ -30,7 +30,7 @@ const OPENERS = [
  *  of the real reply lands in the same place and nothing jumps. */
 function TypingDots() {
   return (
-    <p className="max-w-[85%] rounded-2xl bg-warm px-4 py-2.5 text-sm" aria-hidden="true">
+    <p className="max-w-[85%] rounded-2xl rounded-tl-md bg-warm px-4 py-2.5 text-sm leading-relaxed text-charcoal" aria-hidden="true">
       <span className="flex h-5 items-center gap-1">
         {[0, 1, 2].map((i) => (
           <span key={i} className="typing-dot inline-block h-1.5 w-1.5 rounded-full bg-charcoal/45"
@@ -142,7 +142,7 @@ export function SupportChat() {
             ? "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)"
             : "none",
         }}
-        className={`fixed right-4 z-[45] h-16 w-16 overflow-hidden rounded-full bg-white shadow-lg ring-2 ring-brand-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark ${
+        className={`fixed right-4 z-[45] h-16 w-16 overflow-hidden rounded-full bg-white shadow-dialog ring-2 ring-brand-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark ${
           fab.pos ? "" : onProductPage
             ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] lg:bottom-6"
             : "bottom-20 sm:bottom-6"
@@ -154,30 +154,29 @@ export function SupportChat() {
   }
 
   return (
+    <>
+      <button type="button" aria-label="Close support chat" onClick={() => setOpen(false)}
+        className="fixed inset-0 z-[64] bg-charcoal-deep/25 sm:hidden" />
     <div role="dialog" aria-label="Support chat"
-      className="fixed inset-x-0 bottom-0 z-[65] flex h-[80vh] flex-col rounded-t-3xl border border-line bg-white shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:h-[540px] sm:w-[380px] sm:rounded-3xl">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+      className="fixed inset-x-0 bottom-0 z-[65] flex h-[70vh] max-h-[34rem] flex-col rounded-t-[1.75rem] border border-line bg-white shadow-dialog sm:inset-x-auto sm:right-6 sm:bottom-6 sm:h-[540px] sm:w-[380px] sm:rounded-[1.75rem]">
+      <div className="flex items-center justify-between gap-3 rounded-t-[1.75rem] border-b border-line bg-warm px-4 py-3">
         <div className="flex items-center gap-3">
-          <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-line">
+          <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-full bg-warm-deep ring-2 ring-brand-yellow">
             <FadeImage priority src="/images/pickloo/support-avatar.webp" alt="" width={40} height={40}
               className="h-full w-full object-cover" />
           </span>
           <div>
-            <p className="font-extrabold">Pickloo support</p>
-            <p className="text-xs text-charcoal/60">Usually replies in seconds</p>
+            <p className="font-display text-lg font-bold leading-tight text-charcoal">Pickloo support</p>
+            <p className="text-xs text-charcoal/65">Inaruwa-1, Sunsari · replies in a few seconds</p>
           </div>
         </div>
-        <div className="flex items-center gap-1">
-          <button type="button" onClick={fab.reset}
-            className="rounded-full px-2 py-1 text-xs font-semibold text-charcoal/60 hover:text-primary-dark">
-            Reset position
-          </button>
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close support chat"
-            className="min-h-11 min-w-11 rounded-full border border-charcoal/20 text-lg">×</button>
-        </div>
+        <button type="button" onClick={() => setOpen(false)} aria-label="Close support chat"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-charcoal/20 text-charcoal hover:border-primary-dark hover:text-primary-dark">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+        </button>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {dead ? (
           <p className="text-sm">
             Chat is unavailable right now. Call or WhatsApp{" "}
@@ -186,10 +185,11 @@ export function SupportChat() {
           </p>
         ) : messages.length === 0 ? (
           <div className="space-y-2">
-            <p className="text-sm text-charcoal/70">Ask about a jar, a delivery area or your order.</p>
+            <p className="text-sm text-charcoal/65">Ask about a jar, a delivery area or your order.</p>
+            <p className="pt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-primary-dark">Common questions</p>
             {OPENERS.map((o) => (
               <button key={o} type="button" onClick={() => send(o)}
-                className="block w-full rounded-2xl border border-line px-4 py-2.5 text-left text-sm hover:border-primary-dark">
+                className="flex min-h-11 w-full items-center rounded-xl border border-line bg-white px-4 py-2.5 text-left text-sm text-charcoal hover:border-primary-dark hover:bg-warm">
                 {o}
               </button>
             ))}
@@ -198,7 +198,7 @@ export function SupportChat() {
           const isLast = i === messages.length - 1;
           const revealing = isLast && m.role === "assistant" && revealText === m.content && !busy;
           return (
-            <p key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm ${m.role === "user" ? "ml-auto bg-primary-dark text-white" : "bg-warm"}`}>
+            <p key={i} className={`max-w-[85%] whitespace-pre-wrap px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "ml-auto rounded-2xl rounded-br-md bg-primary-dark text-white" : m.content.startsWith("Sorry, I could not") ? "rounded-2xl rounded-tl-md border border-warning-border bg-warning-soft text-warning" : "rounded-2xl rounded-tl-md bg-warm text-charcoal"}`}>
               {revealing ? <Reveal text={m.content} onDone={() => setRevealText("")} /> : m.content}
             </p>
           );
@@ -215,17 +215,17 @@ export function SupportChat() {
       </div>
 
       {busy && draft.trim() && (
-        <p className="px-3 pb-1 text-xs text-charcoal/55">Wait for this reply, then send.</p>
+        <p className="px-3 pb-1 text-xs text-charcoal/65">Wait for this reply, then send.</p>
       )}
       {!dead && (
-        <form className="flex items-end gap-2 border-t border-line p-3"
+        <form className="flex items-end gap-2 rounded-b-none border-t border-line bg-warm p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3"
           onSubmit={(e) => { e.preventDefault(); send(draft); }}>
           <label className="sr-only" htmlFor="support-input">Your message</label>
           <textarea id="support-input" rows={1} value={draft} maxLength={600}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(draft); } }}
-            placeholder="Type your question"
-            className="max-h-28 flex-1 resize-none rounded-2xl border border-charcoal/20 px-4 py-3 text-sm" />
+            placeholder="Ask about a jar, delivery or your order"
+            className="max-h-28 flex-1 resize-none rounded-xl border border-charcoal/20 bg-white px-4 py-3 text-sm placeholder:text-charcoal/65" />
           <button type="submit" disabled={busy || !draft.trim()}
             className="min-h-11 rounded-full bg-primary-dark px-4 text-sm font-semibold text-white disabled:opacity-60">
             Send
@@ -233,5 +233,6 @@ export function SupportChat() {
         </form>
       )}
     </div>
+    </>
   );
 }

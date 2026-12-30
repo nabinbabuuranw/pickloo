@@ -33,7 +33,7 @@ function DemoCustomersPage() {
                   const orders = db.orders.filter((o) => o.customerId === c.id);
                   return (
                     <tr key={c.id} className="border-b border-charcoal/10">
-                      <td className="py-3 font-semibold">{c.fullName}<br /><span className="text-xs font-normal text-charcoal/55">{c.id}</span></td>
+                      <td className="py-3 font-semibold">{c.fullName}<br /><span className="text-xs font-normal text-charcoal/65">{c.id}</span></td>
                       <td>{c.email}<br />{c.phone}</td>
                       <td>{orders.length}</td>
                       <td>{formatNpr(orders.filter((o) => o.status !== "cancelled").reduce((s, o) => s + o.totalPaisa, 0))}</td>
@@ -42,7 +42,7 @@ function DemoCustomersPage() {
                     </tr>); })}
                 </tbody></table></div>
             )}
-            <p className="text-xs text-charcoal/55 mt-4">Staff notes with access restrictions and real customer status arrive with Supabase profiles + RLS. </p>
+            <p className="text-xs text-charcoal/65 mt-4">Staff notes with access restrictions and real customer status arrive with Supabase profiles + RLS. </p>
           </Card>
         </div>
       </PermissionGate>

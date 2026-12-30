@@ -32,7 +32,7 @@ function DemoAdminCategoriesPage() {
               <li key={c.id} className="border border-charcoal/10 rounded-2xl p-4">
                 <div className="flex gap-2 items-center flex-wrap"><p className="font-bold">{c.name}</p>
                   <Badge tone={c.published ? "green" : "amber"}>{c.published ? "Published" : "Unpublished"}</Badge>
-                  <span className="text-xs text-charcoal/55">/{c.slug} · {db.products.filter((p) => p.categoryId === c.id).length} demo product(s)</span></div>
+                  <span className="text-xs text-charcoal/65">/{c.slug} · {db.products.filter((p) => p.categoryId === c.id).length} demo product(s)</span></div>
                 <p className="text-sm text-charcoal/65 mt-1">{c.description}</p>
                 <div className="flex gap-2 mt-3">
                   <button className={btnGhost} onClick={() => update((d) => {

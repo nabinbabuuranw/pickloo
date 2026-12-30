@@ -54,9 +54,9 @@ function DemoAdminProductsPage() {
               <tbody>{db.products.map((p) => (
                 <tr key={p.id} className="border-b border-charcoal/10">
                   <td className="py-3"><strong>{p.name}</strong> {p.weightGrams}g<br />
-                    <span className="text-xs text-charcoal/55">/{p.slug}</span></td>
+                    <span className="text-xs text-charcoal/65">/{p.slug}</span></td>
                   <td>{formatNpr(p.pricePaisa)} <span className="text-charcoal/50 line-through">{formatNpr(p.originalPricePaisa)}</span>
-                    <br /><span className="text-xs text-charcoal/55">{p.pricePaisa} paisa</span></td>
+                    <br /><span className="text-xs text-charcoal/65">{p.pricePaisa} paisa</span></td>
                   <td>{p.stock}</td>
                   <td><Badge tone={p.published ? "green" : "amber"}>{p.published ? "Published (demo)" : "Unpublished"}</Badge></td>
                   <td><div className="flex flex-wrap gap-1.5 py-1">
@@ -70,7 +70,7 @@ function DemoAdminProductsPage() {
                         withAudit(d, role, "product.delete", `Deleted demo product ${p.name}`); }); }}>Delete</button>
                   </div></td>
                 </tr>))}</tbody></table></div>
-            <p className="text-xs text-charcoal/55 mt-4">Image upload needs Supabase Storage + real product photos from the owner; no fake imagery is added here.</p>
+            <p className="text-xs text-charcoal/65 mt-4">Image upload needs Supabase Storage + real product photos from the owner; no fake imagery is added here.</p>
           </Card>
           <Card title={editing ? "Edit demo product" : "New demo product"}>
             <form onSubmit={submit} className="space-y-4" noValidate>

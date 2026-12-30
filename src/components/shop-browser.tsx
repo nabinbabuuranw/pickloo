@@ -204,7 +204,7 @@ export function ShopBrowser({
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <p className="text-sm text-charcoal/60" role="status">
+        <p className="text-sm text-charcoal/65" role="status">
           Showing {visible.length} of {results.length} product{results.length === 1 ? "" : "s"}
           {showWishlistOnly && hydrated && wishlist.length === 0 ? " — your wishlist is empty" : ""}
           {availability === "in-stock" && inStockCount === 0 ? " — stock is not confirmed for any product yet" : ""}
@@ -221,7 +221,7 @@ export function ShopBrowser({
               type="button"
               aria-pressed={layout === mode}
               onClick={() => setLayout(mode)}
-              className={`px-4 py-2 text-sm font-semibold capitalize transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-dark ${layout === mode ? "bg-charcoal text-white" : "bg-white hover:text-primary-dark"}`}
+              className={`min-h-11 px-4 py-2 text-sm font-semibold capitalize transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary-dark ${layout === mode ? "bg-charcoal text-white" : "bg-white hover:text-primary-dark"}`}
             >
               {mode}
             </button>

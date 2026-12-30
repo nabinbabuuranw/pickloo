@@ -113,7 +113,7 @@ function SearchBox({ id, onNavigate }: { id: string; onNavigate?: () => void }) 
               >
                 <span>
                   <span className="font-semibold text-charcoal">{p.name}</span>
-                  <span className="block text-xs text-charcoal/60">{p.weightGrams}g · Chicken Pickle</span>
+                  <span className="block text-xs text-charcoal/65">{p.weightGrams}g · Chicken Pickle</span>
                 </span>
                 <span className="font-bold text-primary-dark">{formatNpr(p.pricePaisa)}</span>
               </Link>
@@ -171,7 +171,7 @@ export function Header() {
       </p>
       <div className={pageContainer}>
         <div className="flex items-center gap-3 sm:gap-6 py-3">
-          <Link href="/" className="shrink-0 leading-none" aria-label="PICKLOO home">
+          <Link href="/" className="flex min-h-11 shrink-0 flex-col justify-center leading-none" aria-label="PICKLOO home">
 <Wordmark />
             <span className="mt-0.5 hidden text-[11px] text-charcoal/70 sm:block">{SITE.tagline}</span>
           </Link>
@@ -190,12 +190,12 @@ export function Header() {
             {clerkConfigured && hasSession && <HeaderAuth />}
             <Link
               href="/shop?wishlist=1"
-              className="relative px-2 py-2 text-sm font-medium hover:text-primary-dark"
+              className="relative grid min-h-11 min-w-11 place-items-center px-2 py-2 text-sm font-medium hover:text-primary-dark"
               aria-label={`Wishlist, ${hydrated ? wishlist.length : 0} item${hydrated && wishlist.length === 1 ? "" : "s"}`}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.3A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.5 3.3c0 3.9-3.5 7.2-8.5 11.2Z" /></svg>
               {hydrated && wishlist.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-primary-dark text-white text-[10px] rounded-full px-1.5 py-0.5">
+                <span className="absolute -top-0.5 -right-0.5 bg-primary-dark text-white text-[11px] rounded-full px-1.5 py-0.5">
                   {wishlist.length}
                 </span>
               )}
@@ -203,7 +203,7 @@ export function Header() {
             <Link
               href="/cart"
               data-cart-target="header"
-              className="relative px-2 py-2 text-sm font-medium hover:text-primary-dark"
+              className="relative grid min-h-11 min-w-11 place-items-center px-2 py-2 text-sm font-medium hover:text-primary-dark"
               aria-label={`Cart, ${hydrated ? itemCount : 0} item${hydrated && itemCount === 1 ? "" : "s"}`}
             >
               <CartIcon />
@@ -214,7 +214,7 @@ export function Header() {
                   initial={{ scale: 1 }}
                   animate={{ scale: reduced ? 1 : [...MOTION.badgePopKeyframes] }}
                   transition={motionTransition(MOTION.badgePopDurationS, reduced)}
-                  className="absolute -top-0.5 -right-0.5 bg-primary-dark text-white text-[10px] rounded-full px-1.5 py-0.5"
+                  className="absolute -top-0.5 -right-0.5 bg-primary-dark text-white text-[11px] rounded-full px-1.5 py-0.5"
                 >
                   {itemCount}
                 </motion.span>
@@ -222,7 +222,7 @@ export function Header() {
             </Link>
             <button
               type="button"
-              className="lg:hidden px-2 py-2 text-xl"
+              className="grid h-11 w-11 place-items-center lg:hidden px-2 py-2 text-xl"
               aria-expanded={menuOpen}
               aria-label="Toggle navigation menu"
               onClick={() => setMenuOpen((open) => !open)}
@@ -280,11 +280,11 @@ export function Header() {
             <Link key={item.href} href={item.href} {...(item.href === "/cart" ? { "data-cart-target": "mobile" } : {})}
               aria-current={active ? "page" : undefined}
               aria-label={item.href === "/cart" ? `Cart, ${count} item${count === 1 ? "" : "s"}` : item.label}
-              className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none ${active ? "font-extrabold text-primary-dark" : "font-semibold text-charcoal/60"}`}>
+              className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none ${active ? "font-extrabold text-primary-dark" : "font-semibold text-charcoal/65"}`}>
               <motion.span className="relative block h-6 w-6 shrink-0" animate={{ scale: active && !reduced ? MOTION.bottomNavActiveScale : 1 }} transition={motionTransition(MOTION.bottomNavDurationS, reduced)}>
                 <BottomNavIcon name={item.label} active={active} />
                 {item.href === "/cart" && count > 0 && (
-                  <motion.span key={count} aria-hidden="true" data-cart-badge initial={{ scale: 1 }} animate={{ scale: reduced ? 1 : [...MOTION.badgePopKeyframes] }} transition={motionTransition(MOTION.badgePopDurationS, reduced)} className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-dark px-1 text-[10px] font-extrabold leading-none text-white">
+                  <motion.span key={count} aria-hidden="true" data-cart-badge initial={{ scale: 1 }} animate={{ scale: reduced ? 1 : [...MOTION.badgePopKeyframes] }} transition={motionTransition(MOTION.badgePopDurationS, reduced)} className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary-dark px-1 text-[11px] font-extrabold leading-none text-white">
                     {Math.min(count, 99)}
                   </motion.span>
                 )}

@@ -24,7 +24,7 @@ function DemoOrderDetailPage() {
           <div className="flex flex-wrap gap-2 items-center">
             <Badge tone={statusTone(order.status)}>{ORDER_STATUS_LABELS[order.status]}</Badge>
             <Badge tone={statusTone(order.paymentStatus)}>COD {order.paymentStatus}</Badge>
-            <span className="text-sm text-charcoal/60">Placed {new Date(order.createdAt).toLocaleString("en-GB")} (demo)</span>
+            <span className="text-sm text-charcoal/65">Placed {new Date(order.createdAt).toLocaleString("en-GB")} (demo)</span>
             {canCustomerCancel(order.status) && (
               <button type="button" className={btnGhost}
                 onClick={() => update((d) => withAudit(requestOrderCancellation(d, order.id, d.profile.id), "customer", "order.cancel_request", order.id))}>
@@ -40,7 +40,7 @@ function DemoOrderDetailPage() {
           </div>
           <div className="grid gap-6 xl:grid-cols-2 items-start">
             <Card title="Status timeline (demo)"><OrderTimeline order={order} />
-              <p className="mt-4 text-sm text-charcoal/60">Delivery charge: {order.deliveryPaisa === null ? "to be confirmed by owner" : "included"}.
+              <p className="mt-4 text-sm text-charcoal/65">Delivery charge: {order.deliveryPaisa === null ? "to be confirmed by owner" : "included"}.
               Track this demo order any time at <Link href="/track-order" className="font-semibold text-primary-dark">Track Order</Link> with ID {order.id}.</p>
             </Card>
             <Invoice order={order} />
@@ -94,7 +94,7 @@ function RealOrderDetailPage() {
           <div className="flex flex-wrap gap-2 items-center">
             <Badge tone={statusTone(order.status)}>{ORDER_STATUS_LABELS[order.status]}</Badge>
             <Badge tone={statusTone(order.paymentStatus)}>COD {order.paymentStatus}</Badge>
-            <span className="text-sm text-charcoal/60">Placed {new Date(order.createdAt).toLocaleString("en-GB")}</span>
+            <span className="text-sm text-charcoal/65">Placed {new Date(order.createdAt).toLocaleString("en-GB")}</span>
             {canCustomerCancel(order.status) && (
               <button type="button" className={btnGhost} disabled={busy} onClick={() => act("cancel")}>
                 Request cancellation
@@ -108,7 +108,7 @@ function RealOrderDetailPage() {
           </div>
           <div className="grid gap-6 xl:grid-cols-2 items-start">
             <Card title="Status timeline"><OrderTimeline order={order} />
-              <p className="mt-4 text-sm text-charcoal/60">Delivery: {deliveryChargeLabel(order)}.
+              <p className="mt-4 text-sm text-charcoal/65">Delivery: {deliveryChargeLabel(order)}.
               Track this order any time at <Link href="/track-order" className="font-semibold text-primary-dark">Track Order</Link> with ID {order.id}.</p>
             </Card>
             <Invoice order={order} real />

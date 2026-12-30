@@ -17,7 +17,7 @@ function DemoSettingsPage() {
         <Card title="Notification preferences (demo)">
           <ul className="space-y-4">{TOGGLES.map(([key, label, hint]) => (
             <li key={key} className="flex items-start justify-between gap-4">
-              <div><p className="font-semibold">{label}</p><p className="text-sm text-charcoal/60">{hint}</p></div>
+              <div><p className="font-semibold">{label}</p><p className="text-sm text-charcoal/65">{hint}</p></div>
               <button type="button" role="switch" aria-checked={db.profile.settings[key]} aria-label={label}
                 onClick={() => update((d) => { d.profile.settings[key] = !d.profile.settings[key]; })}
                 className={`shrink-0 w-12 h-7 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-primary-dark ${db.profile.settings[key] ? "bg-charcoal-deep" : "bg-charcoal/25"}`}>

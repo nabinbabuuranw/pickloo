@@ -89,7 +89,7 @@ export function ContactForm() {
       >
         Send Message
       </button>
-      <p className="text-xs text-charcoal/55">
+      <p className="text-xs text-charcoal/65">
         For a faster reply, use the email or phone shown on this page to reach us directly.
       </p>
     </form>

@@ -104,7 +104,7 @@ export function RealOffersPage({ title = "Offers & pins" }: { title?: string }) 
                       {o.is_pinned && <Badge tone="green">Pinned</Badge>}{" "}
                       {!o.is_active && <Badge tone="red">Inactive</Badge>}</p>
                     {o.body && <p className="text-sm text-charcoal/65">{o.body}</p>}
-                    <p className="text-xs text-charcoal/55">
+                    <p className="text-xs text-charcoal/65">
                       {o.product_slug ? `Links to ${o.product_slug} · ` : ""}sort {o.sort_order}
                     </p>
                   </div>
@@ -203,7 +203,7 @@ export function RealGalleryPage() {
                   </div>
                   <p className="mt-2 text-sm font-semibold">{g.caption || "(no caption)"}{" "}
                     {!g.is_active && <Badge tone="red">Inactive</Badge>}</p>
-                  <p className="truncate text-xs text-charcoal/55">{g.url} · sort {g.sort_order}</p>
+                  <p className="truncate text-xs text-charcoal/65">{g.url} · sort {g.sort_order}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button className={btnGhost} onClick={() => setForm({
                       id: g.id, url: g.url, caption: g.caption,
@@ -289,8 +289,8 @@ export function RealBrandsPage() {
                     <p className="font-bold">{b.name}{" "}
                       {!b.is_active && <Badge tone="red">Inactive</Badge>}</p>
                     {b.tagline && <p className="text-sm text-charcoal/65">{b.tagline}</p>}
-                    {b.description && <p className="text-sm text-charcoal/60">{b.description}</p>}
-                    <p className="text-xs text-charcoal/55">/{b.slug}</p>
+                    {b.description && <p className="text-sm text-charcoal/65">{b.description}</p>}
+                    <p className="text-xs text-charcoal/65">/{b.slug}</p>
                   </div>
                   <button className={btnGhost} onClick={() => setForm({
                     slug: b.slug, name: b.name, tagline: b.tagline,
@@ -389,7 +389,7 @@ export function RealCollectionsPage() {
                     <p className="font-bold">{c.name}{" "}
                       {!c.is_active && <Badge tone="red">Inactive</Badge>}</p>
                     {c.description && <p className="text-sm text-charcoal/65">{c.description}</p>}
-                    <p className="text-xs text-charcoal/55">
+                    <p className="text-xs text-charcoal/65">
                       /{c.slug} · {(c.product_slugs ?? []).length} product(s)
                       {(c.product_slugs ?? []).length
                         ? `: ${c.product_slugs.join(", ")}` : ""}
@@ -595,7 +595,7 @@ export function RealReturnsPage() {
                       <Badge tone={r.status === "completed" ? "green"
                         : r.status === "rejected" ? "red" : "amber"}>{r.status}</Badge></p>
                     <p className="text-sm text-charcoal/65">{r.reason}</p>
-                    <p className="text-xs text-charcoal/55">
+                    <p className="text-xs text-charcoal/65">
                       {r.customer_name} · {r.phone} · order {formatNpr(r.total_paisa)}
                       {" · "}{new Date(r.created_at).toLocaleDateString("en-GB")}
                       {r.note ? ` · ${r.note}` : ""}
@@ -675,7 +675,7 @@ export function RealPaymentsPage() {
                       {p.reference ? ` · ref ${p.reference}` : ""}
                       {p.actor ? ` · by ${p.actor}` : ""}</span>
                     <span className="font-semibold">{formatNpr(p.amount_paisa)}{" "}
-                      <span className="font-normal text-charcoal/55">
+                      <span className="font-normal text-charcoal/65">
                         {new Date(p.created_at).toLocaleString("en-GB")}</span></span>
                   </li>
                 ))}
@@ -740,7 +740,7 @@ export function RealRefundsPage() {
                       <Badge tone={r.status === "processed" ? "green"
                         : r.status === "cancelled" ? "red" : "amber"}>{r.status}</Badge></p>
                     <p className="text-sm text-charcoal/65">{r.reason}</p>
-                    <p className="text-xs text-charcoal/55">
+                    <p className="text-xs text-charcoal/65">
                       {r.gateway ?? "cod"}{r.is_manual ? " · manual refund" : ""}{r.provider_reference ? ` · ref ${r.provider_reference}` : ""} · {r.customer_name} · order total {formatNpr(r.order_total_paisa)}
                       {r.actor ? ` · by ${r.actor}` : ""} ·{" "}
                       {new Date(r.created_at).toLocaleString("en-GB")}
@@ -819,7 +819,7 @@ export function RealNotificationsPage() {
                   <p className={n.is_read ? "font-semibold text-charcoal/70" : "font-bold"}>
                     {n.title} {!n.is_read && <Badge tone="amber">Unread</Badge>}</p>
                   {n.body && <p className="text-sm text-charcoal/65">{n.body}</p>}
-                  <p className="text-xs text-charcoal/55">
+                  <p className="text-xs text-charcoal/65">
                     {new Date(n.created_at).toLocaleString("en-GB")}</p>
                 </div>
                 {!n.is_read && (

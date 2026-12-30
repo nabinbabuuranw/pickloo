@@ -181,7 +181,7 @@ function RealSupportPage() {
                     {t.messages.map((m, i) => (
                       <li key={i} className="rounded-2xl px-4 py-3 bg-warm">
                         <p className="text-sm"><strong>{m.author}</strong>{" "}
-                          <span className="text-xs text-charcoal/55">{new Date(m.createdAt).toLocaleString("en-GB")}</span></p>
+                          <span className="text-xs text-charcoal/65">{new Date(m.createdAt).toLocaleString("en-GB")}</span></p>
                         <p className="text-sm mt-1 whitespace-pre-wrap">{m.body}</p>
                       </li>
                     ))}

@@ -114,7 +114,7 @@ function DemoCouponsPage() {
                         : pickerProducts.map((p: { id?: string; slug?: string; name: string; weightGrams: number }) => <option key={p.slug ?? p.id} value={p.slug ?? p.id}>{p.name} {p.weightGrams}g</option>)}
                     </select></Field>)}
               </div>
-              <p className="text-xs text-charcoal/55">Validation (window, limits, scope) runs as pure logic in cart/checkout now; backend validation arrives with Supabase.</p>
+              <p className="text-xs text-charcoal/65">Validation (window, limits, scope) runs as pure logic in cart/checkout now; backend validation arrives with Supabase.</p>
               <div className="flex gap-3 items-center flex-wrap"><button className={btnPrimary} type="submit">Create coupon</button>
                 {msg && <p role="status" className="text-sm text-charcoal/70">{msg}</p>}</div>
             </form>

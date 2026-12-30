@@ -91,7 +91,7 @@ export function ProductImagesEditor({
         )}
       </div>
       {images.length === 0 && (
-        <p className="text-sm text-charcoal/60">
+        <p className="text-sm text-charcoal/65">
           No uploaded images — the default Pickloo photo is used. Upload one to replace it.
         </p>
       )}

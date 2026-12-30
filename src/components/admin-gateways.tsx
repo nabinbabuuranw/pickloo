@@ -41,7 +41,7 @@ export function PaymentGatewaysCard() {
         marked paid.
       </p>
       {error && <p role="alert" className="mt-3 text-sm font-semibold text-primary-dark">{error}</p>}
-      {gateways === null ? <p className="mt-3 text-sm text-charcoal/60">Loading gateways…</p> : (
+      {gateways === null ? <p className="mt-3 text-sm text-charcoal/65">Loading gateways…</p> : (
         <ul className="mt-4 space-y-4">
           {gateways.map((g) => (
             <li key={g.gateway} className="rounded-2xl border border-line p-4">

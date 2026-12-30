@@ -22,7 +22,7 @@ export default function WishlistPage() {
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-white">
                 <FadeImage src={p.image} alt={p.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className="object-contain" /></div>
               <h2 className="font-extrabold mt-4"><Link href={`/products/${p.slug}`} className="hover:text-primary-dark">{p.name}</Link></h2>
-              <p className="text-sm text-charcoal/60">{p.weightGrams}g · {formatNpr(p.pricePaisa)}</p>
+              <p className="text-sm text-charcoal/65">{p.weightGrams}g · {formatNpr(p.pricePaisa)}</p>
               <div className="flex gap-2 mt-4">
                 <button className={btnPrimary} onClick={() => addToCart(p.id)}>Add to cart</button>
                 <button className={btnGhost} onClick={() => toggleWishlist(p.id)}>Remove</button>

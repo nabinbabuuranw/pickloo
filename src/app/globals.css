@@ -122,7 +122,7 @@ body {
    generous rhythm, solid colour only — no gradients/glass/neon. */
 h1, h2 { font-family: var(--font-display); letter-spacing: -0.01em; }
 h3 { letter-spacing: -0.005em; }
-::placeholder { color: rgb(37 37 37 / 0.45); }
+::placeholder { color: rgb(37 37 37 / 0.65); }
 input, select, textarea { font: inherit; }
 @media (max-width: 1023px) { body { padding-bottom: 4.25rem; } }
 @media print { body { padding-bottom: 0; } }
@@ -268,7 +268,6 @@ details[open] .faq-answer { grid-template-rows: 1fr; }
 /* ===== Cinematic motion-graphics layer (2026-12-29) =====
    Transform/opacity/filter only. Hover effects are desktop-only via
    (hover:hover); reduced motion kills every loop/shine below. */
-.cine-glow { position:absolute; border-radius:9999px; pointer-events:none; filter:blur(70px); opacity:.5; animation:cine-drift 9s ease-in-out infinite alternate; will-change:transform,opacity; }
 @keyframes cine-drift { from { transform:translate3d(-4%,-3%,0) scale(1); opacity:.38; } to { transform:translate3d(5%,4%,0) scale(1.18); opacity:.62; } }
 .cine-float { animation:cine-float 6s ease-in-out infinite alternate; will-change:transform; }
 @keyframes cine-float { from { transform:translateY(0) rotate(2deg); } to { transform:translateY(-10px) rotate(1.2deg); } }
@@ -282,7 +281,7 @@ details[open] .faq-answer { grid-template-rows: 1fr; }
 .cine-btn { position:relative; overflow:hidden; isolation:isolate; transition:transform 300ms cubic-bezier(.22,1,.36,1), background-color 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 300ms ease; }
 .cine-btn::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(115deg,transparent 30%,rgb(255 255 255/.35) 50%,transparent 70%); transform:translateX(-130%); transition:transform 650ms cubic-bezier(.22,1,.36,1); }
 .cine-btn:active { transform:scale(.97); }
-.cine-heading-line { display:block; height:4px; width:72px; margin-top:14px; border-radius:999px; background:linear-gradient(90deg,var(--color-primary),var(--color-brand-yellow),var(--color-secondary)); transform-origin:left; }
+.cine-heading-line { display:block; height:2px; width:48px; margin-top:14px; border-radius:999px; background:var(--color-primary-dark); transform-origin:left; }
 @media (hover:hover) and (pointer:fine) {
   .cine-card:hover { transform:translateY(-8px) rotate(-.35deg) scale(1.008); box-shadow:0 24px 48px rgb(37 37 37/.16); }
   .cine-card:hover::after { transform:translateX(130%); }
@@ -293,7 +292,7 @@ details[open] .faq-answer { grid-template-rows: 1fr; }
 }
 .marquee-track { mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent); }
 @media (prefers-reduced-motion: reduce) {
-  .cine-glow,.cine-float { animation:none !important; }
+  .cine-float { animation:none !important; }
   .cine-card,.cine-btn,.cine-link { transition:none !important; }
   .cine-card:hover,.cine-btn:hover,.cine-btn:active,.cine-link:hover { transform:none !important; }
   .cine-card::after,.cine-btn::after { display:none; }

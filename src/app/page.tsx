@@ -43,7 +43,7 @@ function SectionHeading({
           {title}
         </h2>
         <span aria-hidden="true" className="cine-heading-line" />
-        {note && <p className="mt-3 text-sm text-charcoal/60 max-w-2xl">{note}</p>}
+        {note && <p className="mt-3 text-sm text-charcoal/65 max-w-2xl">{note}</p>}
       </div>
       {href && (
         <Link href={href} className="shrink-0 text-sm font-semibold text-primary-dark hover:underline">
@@ -80,7 +80,6 @@ export default async function HomePage() {
       {/* Hero — asymmetric editorial: oversized type, offset arch jar,
           vertical label, terraced-arc motif (original identity). */}
       <section className="relative overflow-hidden bg-charcoal-deep text-white">
-        <div aria-hidden="true" className="cine-glow -left-24 top-10 h-80 w-80 bg-primary/60" /><div aria-hidden="true" className="cine-glow -right-16 bottom-16 h-96 w-96 bg-secondary/50" style={{animationDelay:"-4s"}} />
         <TerraceMotif className="pointer-events-none absolute -bottom-6 left-1/2 w-[140%] max-w-none -translate-x-1/2 text-primary/35" />
         <p aria-hidden="true" className="vertical-label absolute right-4 top-24 hidden text-[11px] font-bold uppercase text-white/40 lg:block">Inaruwa · Sunsari · Nepal</p>
         <div className={containerClass("relative grid gap-10 pb-20 pt-14 lg:grid-cols-12 lg:pb-28 lg:pt-20")}>
@@ -153,7 +152,7 @@ export default async function HomePage() {
           ].map((item) => (
             <div key={item.title} className="px-6 py-5 text-center">
               <p className="font-bold text-charcoal">{item.title}</p>
-              <p className="text-sm text-charcoal/60 mt-0.5">{item.text}</p>
+              <p className="text-sm text-charcoal/65 mt-0.5">{item.text}</p>
             </div>
           ))}
         </div>
@@ -244,7 +243,7 @@ export default async function HomePage() {
             </div>
             </ScrollStaggerItem>
           ))}
-          <div className="rounded-3xl border border-dashed border-charcoal/25 p-6 sm:p-8 flex flex-col justify-center text-charcoal/60">
+          <div className="rounded-3xl border border-dashed border-charcoal/25 p-6 sm:p-8 flex flex-col justify-center text-charcoal/65">
             <p className="font-bold text-charcoal">More categories coming</p>
             <p className="mt-1.5 text-sm">
               New Pickloo products will appear here once the owner confirms them — nothing

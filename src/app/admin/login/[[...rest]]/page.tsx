@@ -22,7 +22,7 @@ export default function AdminLoginPage() {
       <h1 className="mt-4 text-2xl font-extrabold text-charcoal">
         PICKLOO Admin
       </h1>
-      <p className="mt-1 text-center text-sm text-charcoal/60">
+      <p className="mt-1 text-center text-sm text-charcoal/65">
         Staff only. Sign in with the email the owner assigned your role to.
       </p>
       <div className="mt-6 w-full">
@@ -40,7 +40,7 @@ export default function AdminLoginPage() {
           </p>
         )}
       </div>
-      <p className="mt-5 text-sm text-charcoal/60">
+      <p className="mt-5 text-sm text-charcoal/65">
         Customer?{" "}
         <Link href="/login" className="font-semibold text-primary-dark hover:underline">
           Sign in here

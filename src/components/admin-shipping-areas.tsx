@@ -301,7 +301,7 @@ export function RealDeliveryAreasPage() {
                               {a.active ? "Active" : "Inactive"}
                             </Badge>
                           </p>
-                          <p className="text-sm text-charcoal/60">
+                          <p className="text-sm text-charcoal/65">
                             {a.feePaisa === 0 ? "Free delivery" : formatNpr(a.feePaisa)}
                             {a.freeAbovePaisa !== null && ` · free over ${formatNpr(a.freeAbovePaisa)}`}
                             {a.minOrderPaisa !== null && ` · min order ${formatNpr(a.minOrderPaisa)}`}

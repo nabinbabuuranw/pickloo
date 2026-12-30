@@ -38,7 +38,7 @@ function DemoAnalyticsPage() {
                     <span className="text-xs font-bold">{n}</span>
                     <div className="w-full rounded-t-lg bg-charcoal-deep transition-all"
                       style={{ height: `${Math.max(8, (n / maxDay) * 110)}px` }} />
-                    <span className="text-[10px] text-charcoal/55">{day.slice(5)}</span>
+                    <span className="text-[11px] text-charcoal/65">{day.slice(5)}</span>
                   </div>))}
               </div>
             </Card>
@@ -52,7 +52,7 @@ function DemoAnalyticsPage() {
                       style={{ width: `${Math.max(2, ((r.byStatus[s] ?? 0) / maxStatus) * 100)}%` }} />
                   </div>
                 </li>))}</ul>
-              <p className="text-xs text-charcoal/55 mt-4">CSS/SVG-free bar charts from demo aggregates only. Traffic, conversion and search analytics need a real analytics setup after launch approval.</p>
+              <p className="text-xs text-charcoal/65 mt-4">CSS/SVG-free bar charts from demo aggregates only. Traffic, conversion and search analytics need a real analytics setup after launch approval.</p>
             </Card>
           </div>
         </div>

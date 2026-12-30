@@ -381,7 +381,7 @@ export function StaffDesk() {
           className="h-5 w-5 accent-primary-dark"
         />
         Select all ({orders.length})
-        {me ? <span className="font-normal text-charcoal/55">· {me}</span> : null}
+        {me ? <span className="font-normal text-charcoal/65">· {me}</span> : null}
       </label>
 
       {notice ? (
@@ -411,7 +411,7 @@ export function StaffDesk() {
           </button>
         </div>
       ) : loading && orders.length === 0 ? (
-        <p className="py-10 text-center text-sm text-charcoal/60">One moment</p>
+        <p className="py-10 text-center text-sm text-charcoal/65">One moment</p>
       ) : orders.length === 0 ? (
         <p className="rounded-2xl border border-line bg-warm px-4 py-10 text-center text-sm text-charcoal/65">
           {debouncedSearch
@@ -462,11 +462,11 @@ export function StaffDesk() {
                           <span className="text-base font-extrabold text-charcoal">
                             {order.customerName}
                           </span>
-                          <span className="text-xs font-medium text-charcoal/55">
+                          <span className="text-xs font-medium text-charcoal/65">
                             {ago(order.createdAt, now)}
                           </span>
                         </p>
-                        <p className="mt-0.5 text-xs font-semibold text-charcoal/60">
+                        <p className="mt-0.5 text-xs font-semibold text-charcoal/65">
                           {order.id} · {areaOf(order)}
                         </p>
                         {order.address ? (
@@ -491,7 +491,7 @@ export function StaffDesk() {
                             {order.instructions}
                           </p>
                         ) : null}
-                        <p className="mt-1.5 text-xs font-semibold text-charcoal/60">
+                        <p className="mt-1.5 text-xs font-semibold text-charcoal/65">
                           {order.packing.packedBy
                             ? `Packed by ${order.packing.packedBy === me ? "you" : order.packing.packedBy}`
                             : order.packing.claimedBy
@@ -624,7 +624,7 @@ export function StaffDesk() {
                             </button>
                           ) : null}
                           {!allChecked && order.items.length > 0 && !claimedByOther ? (
-                            <span className="flex min-h-11 items-center py-2.5 text-xs font-medium text-charcoal/60">
+                            <span className="flex min-h-11 items-center py-2.5 text-xs font-medium text-charcoal/65">
                               Tick every jar to finish packing.
                             </span>
                           ) : null}
@@ -642,7 +642,7 @@ export function StaffDesk() {
       {/* Read-only stock */}
       <section className="mt-6 rounded-2xl border border-line bg-warm p-4">
         <h2 className="text-sm font-extrabold uppercase tracking-wide text-charcoal">
-          Stock <span className="font-semibold normal-case text-charcoal/55">(read-only)</span>
+          Stock <span className="font-semibold normal-case text-charcoal/65">(read-only)</span>
         </h2>
         {stockError ? (
           <p className="mt-2 text-sm text-charcoal/65">{stockError}</p>

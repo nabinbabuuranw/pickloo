@@ -170,7 +170,7 @@ export function DashboardShell({ kind, title, children, real = false }: {
             <span className="text-secondary-dark">{isAdmin ? "PICKLOO Admin" : "PICKLOO Account"}</span>
             <span aria-hidden="true" className="text-charcoal/35">/</span>
             <span className="text-primary-dark">{current?.label ?? title}</span>
-            {!real && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[10px] tracking-wider text-warning border border-warning-border">Demo</span>}
+            {!real && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] tracking-wider text-warning border border-warning-border">Demo</span>}
           </nav>
           <h1 className="mt-2 text-3xl font-bold text-charcoal sm:text-4xl">{title}</h1>
         </div>
@@ -213,7 +213,7 @@ export function DashboardShell({ kind, title, children, real = false }: {
             <nav aria-label="Admin" className="admin-nav-scroll max-h-[calc(100vh-220px)] overflow-y-auto p-3">
               {ADMIN_NAV_GROUPS.map((group) => (
                 <div key={group.label} className="mb-4 last:mb-1">
-                  <p className="px-3.5 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/45">
+                  <p className="px-3.5 pb-1.5 pt-1 text-[11px] font-bold uppercase tracking-[0.2em] text-white/45">
                     {group.label}
                   </p>
                   <div className="grid gap-0.5">
@@ -230,7 +230,7 @@ export function DashboardShell({ kind, title, children, real = false }: {
         ) : (
           <nav id="dashboard-nav" aria-label="Account"
             className={`${open ? "block" : "hidden"} rounded-3xl border border-line bg-white p-3 shadow-card lg:sticky lg:top-6 lg:block`}>
-            <div className="px-3.5 pb-3 pt-2"><Wordmark className="text-lg" /><p className="mt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-secondary-dark">{real ? "My account" : "My account · demo"}</p></div>
+            <div className="px-3.5 pb-3 pt-2"><Wordmark className="text-lg" /><p className="mt-1 text-[11px] font-bold uppercase tracking-[0.2em] text-secondary-dark">{real ? "My account" : "My account · demo"}</p></div>
             <div className="grid gap-0.5">{items.map(navLink)}</div>
           </nav>
         )}
@@ -280,9 +280,9 @@ export function Stat({ label, value, hint, accent = "red" }: {
   return (
     <div className="motion-fade-rise relative overflow-hidden rounded-3xl border border-line bg-white p-5 shadow-card">
       <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${bar}`} />
-      <p className="text-xs font-bold uppercase tracking-wide text-charcoal/55">{label}</p>
+      <p className="text-xs font-bold uppercase tracking-wide text-charcoal/65">{label}</p>
       <p className="mt-1.5 text-[1.7rem] font-extrabold leading-tight text-charcoal">{value}</p>
-      {hint && <p className="mt-1 text-xs text-charcoal/55">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-charcoal/65">{hint}</p>}
     </div>
   );
 }

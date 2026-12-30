@@ -28,7 +28,7 @@ export function useLivePoll(load: () => void, intervalMs = 7000) {
 
 export function LiveBadge({ lastUpdated }: { lastUpdated: Date | null }) {
   return (
-    <p className="text-xs font-semibold text-charcoal/55" role="status">
+    <p className="text-xs font-semibold text-charcoal/65" role="status">
       <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-secondary align-middle" aria-hidden="true" />
       Live stock — auto-refreshes
       {lastUpdated ? ` · updated ${lastUpdated.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", second: "2-digit" })}` : ""}

@@ -38,8 +38,8 @@ describe("draggable support button", () => {
     expect(chat).toContain("useDraggableFab(onProductPage ? NAV_AND_BAR : NAV_ONLY)");
     expect(chat).toContain("bottom-[calc(9.5rem+env(safe-area-inset-bottom))] lg:bottom-6");
     expect(chat).toContain('"bottom-20 sm:bottom-6"');
-    expect(chat).toContain("Reset position");
-    expect(chat).toContain("onClick={fab.reset}");
+    expect(chat).not.toContain("Reset position");
+    expect(chat).not.toContain("fab.reset");
     expect(hook).toContain("localStorage.removeItem(STORAGE_KEY)");
   });
 

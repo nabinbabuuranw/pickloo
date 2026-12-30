@@ -78,10 +78,10 @@ function DemoPagesPage() {
                       {p.title}
                       <Badge tone={p.status === "published" ? "green" : "amber"}>{p.status}</Badge>
                     </span>
-                    <span className="block text-xs text-charcoal/55 mt-0.5">/{p.slug}</span>
+                    <span className="block text-xs text-charcoal/65 mt-0.5">/{p.slug}</span>
                   </button>
                 </li>))}</ul>
-              <p className="text-xs text-charcoal/55 mt-4">
+              <p className="text-xs text-charcoal/65 mt-4">
                 Policy pages stay draft until owner-confirmed text exists. Nothing here
                 publishes to the live storefront yet.
               </p>

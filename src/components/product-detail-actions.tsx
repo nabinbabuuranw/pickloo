@@ -152,7 +152,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
           Share Product
         </button>
         {shareMessage && (
-          <span className="self-center text-sm text-charcoal/60 motion-fade-rise" role="status">{shareMessage}</span>
+          <span className="self-center text-sm text-charcoal/65 motion-fade-rise" role="status">{shareMessage}</span>
         )}
       </div>
       {/* Sticky mobile add-to-cart bar */}

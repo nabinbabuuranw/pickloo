@@ -34,6 +34,8 @@ interface StoreContextValue {
   savingsPaisa: number;
   wishlist: string[];
   hydrated: boolean;
+  /** Saved cart could not be read (corrupt/blocked storage). */
+  cartReadError: boolean;
   /** Opens the cart drawer unless opts.openDrawer is false (Buy Now). */
   addToCart: (productId: string, quantity?: number, opts?: {
     openDrawer?: boolean;
@@ -59,12 +61,15 @@ interface StoreContextValue {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-function loadJson<T>(key: string, fallback: T): T {
+function loadJson<T>(key: string, fallback: T): { value: T; error: boolean } {
   try {
     const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    if (!raw) return { value: fallback, error: false };
+    const value = JSON.parse(raw) as T;
+    if (Array.isArray(fallback) && !Array.isArray(value)) return { value: fallback, error: true };
+    return { value, error: false };
   } catch {
-    return fallback;
+    return { value: fallback, error: true };
   }
 }
 
@@ -72,6 +77,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [cartReadError, setCartReadError] = useState(false);
   const [couponCode, setCouponCodeState] = useState("");
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [stockById, setStockById] = useState<Record<string, number | null>>({});
@@ -110,15 +116,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setCartItems(loadJson<CartItem[]>(CART_KEY, []));
-    setWishlist(loadJson<string[]>(WISHLIST_KEY, []));
-    setCouponCodeState(loadJson<string>(COUPON_KEY, ""));
+    const cart = loadJson<CartItem[]>(CART_KEY, []);
+    setCartItems(cart.value);
+    setCartReadError(cart.error);
+    setWishlist(loadJson<string[]>(WISHLIST_KEY, []).value);
+    setCouponCodeState(loadJson<string>(COUPON_KEY, "").value);
     setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (hydrated) window.localStorage.setItem(CART_KEY, JSON.stringify(cartItems));
-  }, [cartItems, hydrated]);
+    if (hydrated && !cartReadError) window.localStorage.setItem(CART_KEY, JSON.stringify(cartItems));
+  }, [cartItems, hydrated, cartReadError]);
 
   useEffect(() => {
     if (hydrated) window.localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlist));
@@ -152,7 +160,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           : stock == null
             ? `Limit ${max} per order while availability is being confirmed — your cart already has ${current}.`
             : `Only ${max} in stock — your cart already has ${current}.` };
-      setCartItems((items) => addItem(items, productId, added, max, {
+      setCartReadError(false);
+    setCartItems((items) => addItem(items, productId, added, max, {
         preorder: isPreorder,
         preorderDispatchDate: opts?.preorderDispatchDate ?? live?.preorderDispatchDate ?? null,
       }));
@@ -185,7 +194,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setCartItems((items) => removeItem(items, productId));
   }, []);
 
-  const clearCart = useCallback(() => setCartItems([]), []);
+  const clearCart = useCallback(() => { setCartReadError(false); setCartItems([]); }, []);
 
   const toggleWishlist = useCallback((productId: string) => {
     setWishlist((list) =>
@@ -212,6 +221,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       savingsPaisa: cartSavingsPaisa(cartItems),
       wishlist,
       hydrated,
+      cartReadError,
       addToCart,
       cartDrawerOpen,
       closeCartDrawer,
@@ -226,7 +236,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       lowStockThresholdById,
       preorderById,
     }),
-    [cartItems, wishlist, hydrated, addToCart, cartDrawerOpen, closeCartDrawer, updateQuantity, removeFromCart, clearCart, toggleWishlist, isWishlisted, couponCode, setCouponCode, stockById, lowStockThresholdById, preorderById],
+    [cartItems, wishlist, hydrated, cartReadError, addToCart, cartDrawerOpen, closeCartDrawer, updateQuantity, removeFromCart, clearCart, toggleWishlist, isWishlisted, couponCode, setCouponCode, stockById, lowStockThresholdById, preorderById],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

@@ -67,7 +67,7 @@ function DemoBannersPage() {
                   </div>
                 </div>
                 {b.subtitle && <p className="text-sm text-charcoal/65 mt-1">{b.subtitle}</p>}
-                {b.ctaText && <p className="text-sm text-charcoal/55 mt-1">CTA: {b.ctaText} → {b.ctaLink}</p>}
+                {b.ctaText && <p className="text-sm text-charcoal/65 mt-1">CTA: {b.ctaText} → {b.ctaLink}</p>}
                 <div className="mt-3 rounded-xl bg-charcoal-deep text-white px-4 py-3" aria-label="Banner preview">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-primary-light">Preview · {b.placement}</p>
                   <p className="font-extrabold mt-0.5">{b.title}</p>

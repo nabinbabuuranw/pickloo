@@ -17,11 +17,12 @@ import { CartIcon } from "@/components/cart-icon";
 import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
 import { cartPreorderSummary, formatPreorderDate, PREORDER_MAX_QUANTITY } from "@/lib/preorder";
 import { ScrollReveal } from "@/components/scroll-reveal";
+import { SkeletonTable } from "@/components/skeleton";
 import { DeliveryPromise } from "@/components/delivery-promise";
 
 export default function CartPage() {
   const { lines, subtotalPaisa, updateQuantity, removeFromCart, clearCart, hydrated,
-    couponCode, setCouponCode, stockById, lowStockThresholdById } = useStore();
+    couponCode, setCouponCode, stockById, lowStockThresholdById, cartReadError } = useStore();
   const { db } = useDemo();
   const backend = useBackend();
   const [couponInput, setCouponInput] = useState(couponCode);
@@ -35,8 +36,18 @@ export default function CartPage() {
   return (
     <PageShell title="Your Cart" intro="Cart is saved on this device.">
       {!hydrated ? (
-        <div className="bg-white rounded-[2rem] border border-line shadow-card p-8 text-charcoal/60" role="status">
-          Loading your cart…
+        <div className="bg-white rounded-[1.75rem] border border-line shadow-card p-8" role="status" aria-label="Loading your cart">
+          <SkeletonTable rows={3} />
+          <span className="sr-only">Loading your cart…</span>
+        </div>
+      ) : cartReadError && lines.length === 0 ? (
+        <div className="rounded-[1.75rem] border border-warning-border bg-warning-soft p-8 text-warning" role="alert">
+          <p className="font-bold">We could not read your saved cart.</p>
+          <p className="mt-1 text-sm">Your saved items were not changed. Reload the page to try again, or browse the shop to start a new cart.</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-full bg-primary-dark px-5 text-sm font-semibold text-white">Reload cart</button>
+            <Link href="/shop" className="inline-flex min-h-11 items-center rounded-full border border-warning px-5 text-sm font-semibold">Browse Products</Link>
+          </div>
         </div>
       ) : lines.length === 0 ? (
         <div className="motion-fade-rise"><EmptyState
@@ -54,7 +65,7 @@ export default function CartPage() {
               return (
                 <article
                   key={line.productId}
-                  className="bg-white rounded-[2rem] border border-line shadow-card p-5 flex gap-5 items-center"
+                  className="bg-white rounded-[1.75rem] border border-line shadow-card p-5 flex gap-5 items-center"
                 >
                   <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-2xl bg-white">
                     {product && <FadeImage src={product.image} alt={product.imageAlt} fill sizes="112px" className="object-contain" />}
@@ -69,7 +80,7 @@ export default function CartPage() {
                         line.name
                       )}
                     </h2>
-                    <p className="text-sm text-charcoal/60">{line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each
+                    <p className="text-sm text-charcoal/65">{line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each
                       {line.isPreorder && (
                         <span className="ml-2 rounded-full bg-secondary-dark px-2 py-0.5 text-[11px] font-bold text-white">Pre-order</span>
                       )}
@@ -98,7 +109,7 @@ export default function CartPage() {
                       <div className="flex items-center border border-charcoal/20 rounded-full" aria-label={`Quantity for ${line.name}`}>
                         <button
                           type="button"
-                          className="w-9 h-10 rounded-l-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
+                          className="w-11 h-11 rounded-l-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
                           aria-label={`Decrease quantity of ${line.name}`}
                           onClick={() => updateQuantity(line.productId, line.quantity - 1)}
                         >
@@ -107,7 +118,7 @@ export default function CartPage() {
                         <QuantityValue value={line.quantity} className="w-8 text-center text-sm font-semibold" />
                         <button
                           type="button"
-                          className="w-9 h-10 rounded-r-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
+                          className="w-11 h-11 rounded-r-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
                           aria-label={`Increase quantity of ${line.name}`}
                           disabled={line.quantity >= (line.isPreorder ? PREORDER_MAX_QUANTITY : maxQuantityForStock(stockById[line.productId]))}
                           onClick={() => updateQuantity(line.productId, line.quantity + 1)}
@@ -128,12 +139,12 @@ export default function CartPage() {
                 </article>
               );
             })}
-            <button type="button" onClick={clearCart} className="text-sm font-medium text-charcoal/60 hover:text-primary-dark hover:underline">
+            <button type="button" onClick={clearCart} className="text-sm font-medium text-charcoal/65 hover:text-primary-dark hover:underline">
               Clear cart
             </button>
           </div>
 
-          <ScrollReveal><aside className="bg-white rounded-[2rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
+          <ScrollReveal><aside className="bg-white rounded-[1.75rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
             <h2 className="text-lg font-extrabold text-charcoal">Order Summary</h2>
             {cartPreorderSummary(lines).copy && (
               <p role="status" className="mt-4 rounded-xl bg-secondary-soft p-3 text-xs font-semibold text-secondary-dark">

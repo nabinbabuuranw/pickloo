@@ -67,7 +67,7 @@ function DemoDeliveryPage() {
               <Field label="Areas covered" htmlFor="areas"><textarea id="areas" rows={3} className={inputClass} value={areas} onChange={(e) => setAreas(e.target.value)} /></Field>
               <button className={btnPrimary} type="submit">Create zone (fee pending)</button>
             </form>
-            <p className="text-xs text-charcoal/55 mt-4">Assigned delivery staff, tracking references and failed-delivery records need real orders + Supabase; demo orders carry status history instead.</p>
+            <p className="text-xs text-charcoal/65 mt-4">Assigned delivery staff, tracking references and failed-delivery records need real orders + Supabase; demo orders carry status history instead.</p>
           </Card>
         </div>
       </PermissionGate>

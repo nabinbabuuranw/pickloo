@@ -86,7 +86,7 @@ export function QuickView({
 
           <div className="min-w-0">
             <h2 className="text-xl font-extrabold text-charcoal">{product.name}</h2>
-            <p className="text-sm text-charcoal/60">{product.weightGrams}g · Chicken Pickle</p>
+            <p className="text-sm text-charcoal/65">{product.weightGrams}g · Chicken Pickle</p>
             <p className="mt-3">
 <span className="text-2xl font-extrabold text-charcoal">{formatNpr(product.pricePaisa)}</span>
             </p>

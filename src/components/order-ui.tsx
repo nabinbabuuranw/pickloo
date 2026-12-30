@@ -48,7 +48,7 @@ export function OrderRow({ order, href }: { order: OrderLike; href: string }) {
     <article className="flex flex-wrap gap-3 items-center justify-between border border-line rounded-2xl px-5 py-4 transition-colors hover:border-secondary/50 hover:bg-warm">
       <div>
         <Link href={href} className="font-extrabold hover:text-primary-dark">{order.id}</Link>
-        <p className="text-sm text-charcoal/60">
+        <p className="text-sm text-charcoal/65">
           {new Date(order.createdAt).toLocaleDateString("en-GB")} · {order.items.reduce((s, i) => s + i.quantity, 0)} item(s) · {order.customerName}
         </p>
       </div>
@@ -94,7 +94,7 @@ export function OrderTimeline({ order }: { order: OrderLike }) {
           <li key={i} className="flex gap-3">
             <span aria-hidden="true" className="mt-1 h-3 w-3 rounded-full bg-secondary ring-4 ring-success-soft shrink-0" />
             <div>
-              <p className="font-semibold">{ORDER_STATUS_LABELS[h.status]} <span className="text-xs font-normal text-charcoal/55">{new Date(h.at).toLocaleString("en-GB")}</span></p>
+              <p className="font-semibold">{ORDER_STATUS_LABELS[h.status]} <span className="text-xs font-normal text-charcoal/65">{new Date(h.at).toLocaleString("en-GB")}</span></p>
               <p className="text-sm text-charcoal/65">{h.note}</p>
             </div>
           </li>

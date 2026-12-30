@@ -225,7 +225,7 @@ describe("cinematic motion-graphics system", () => {
     expect(src).toContain("opacity: 1, x: 0, y: 0, scale: 1");
     expect(VIEWPORT).toEqual({ once: true, amount: 0.05, margin: "0px 0px 15% 0px" });
     const css = readFileSync("src/app/globals.css", "utf8");
-    for (const k of [".cine-glow", ".cine-card:hover", ".cine-btn:hover", "@media (hover:hover)", "prefers-reduced-motion: reduce"]) expect(css).toContain(k);
+    for (const k of [".cine-card:hover", ".cine-btn:hover", "@media (hover:hover)", "prefers-reduced-motion: reduce"]) expect(css).toContain(k);
     const hero = readFileSync("src/components/motion/hero-intro.tsx", "utf8");
     expect(hero).toContain("clipPath");
     expect(hero).toContain("MOTION.heroBlurPx");

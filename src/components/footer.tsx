@@ -84,7 +84,7 @@ export async function Footer() {
             <ul className="space-y-2 text-sm text-white/80">
               {col.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="cine-link hover:text-primary-light underline-offset-2 hover:underline">
+                  <Link href={link.href} className="cine-link inline-block py-1 hover:text-primary-light underline-offset-2 hover:underline">
                     {link.label}
                   </Link>
                 </li>

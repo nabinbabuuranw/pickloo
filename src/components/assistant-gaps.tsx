@@ -21,7 +21,7 @@ export function AssistantGaps() {
         : <ul className="mt-3 space-y-2 text-sm">{data.gaps.map((g: any, i: number) => (
             <li key={i} className="flex flex-wrap justify-between gap-2 border-b border-line pb-2">
               <span>{g.question}</span>
-              <span className="text-charcoal/55">{g.reason} · asked {g.asked}x</span>
+              <span className="text-charcoal/65">{g.reason} · asked {g.asked}x</span>
             </li>))}</ul>}
     </Card>
   );

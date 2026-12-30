@@ -45,7 +45,7 @@ function DemoContentPage() {
               {msg && <p role="status" className="text-sm text-charcoal/70">{msg}</p>}
             </div>
           </form>
-          <p className="text-sm text-charcoal/60 mt-5">Homepage sections, policy pages and blog content stay code-managed until
+          <p className="text-sm text-charcoal/65 mt-5">Homepage sections, policy pages and blog content stay code-managed until
           Supabase content tables + owner-approved copy exist. Unverified claims are never added here.</p>
         </Card>
       </PermissionGate>

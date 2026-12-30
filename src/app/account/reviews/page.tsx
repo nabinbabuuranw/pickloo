@@ -51,7 +51,7 @@ function DemoReviewsPage() {
                 <div className="flex gap-2 items-center flex-wrap"><p className="font-bold">{r.title}</p>
                   <Badge tone={statusTone(r.status)}>{r.status}</Badge>
                   <span className="text-sm" aria-label={`${r.rating} out of 5 stars (demo)`}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span></div>
-                <p className="text-sm text-charcoal/60">{getProductById(r.productId)?.name ?? r.productId}</p>
+                <p className="text-sm text-charcoal/65">{getProductById(r.productId)?.name ?? r.productId}</p>
                 <p className="text-sm mt-1.5">{r.body}</p>
               </li>))}</ul>
           )}

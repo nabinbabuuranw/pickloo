@@ -38,7 +38,7 @@ function DemoRolesPage() {
                     {" · "}<strong>{members.filter((m) => m.active).length}</strong> active demo staff
                   </p>
                   {members.length > 0 && (
-                    <ul className="text-sm text-charcoal/60 mt-2 space-y-0.5">
+                    <ul className="text-sm text-charcoal/65 mt-2 space-y-0.5">
                       {members.map((m) => <li key={m.id}>{m.name}{m.active ? "" : " (inactive)"}</li>)}
                     </ul>)}
                 </Card>
@@ -62,7 +62,7 @@ function DemoRolesPage() {
                   </tr>))}</tbody>
               </table>
             </div>
-            <p className="text-sm text-charcoal/60 mt-4">
+            <p className="text-sm text-charcoal/65 mt-4">
               Assign roles to demo staff on the <Link href="/admin/staff" className="font-semibold text-primary-dark hover:underline">Staff page</Link>.
               In production, roles come from Clerk metadata + staff_assignments and are
               enforced server-side — never granted through public registration.

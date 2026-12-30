@@ -119,7 +119,7 @@ export default async function ProductPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <nav aria-label="Breadcrumb" className="text-sm text-charcoal/60">
+      <nav aria-label="Breadcrumb" className="text-sm text-charcoal/65">
         <Link href="/" className="hover:text-primary-dark">Home</Link> {" / "}
         <Link href="/shop" className="hover:text-primary-dark">Shop</Link> {" / "}
         <Link href="/categories" className="hover:text-primary-dark">Categories</Link> {" / "}
@@ -150,7 +150,7 @@ export default async function ProductPage({
           <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold text-charcoal">
             {product.name} {product.weightGrams}g Chicken Pickle
           </h1>
-          <p className="mt-1 text-charcoal/60">Net weight: {product.weightGrams}g</p>
+          <p className="mt-1 text-charcoal/65">Net weight: {product.weightGrams}g</p>
           <p className="mt-4">
             <span className="text-3xl font-extrabold text-primary-dark">{formatNpr(product.pricePaisa)}</span>
           </p>
@@ -204,28 +204,28 @@ export default async function ProductPage({
 
           <dl className="mt-6 bg-white rounded-2xl border border-line divide-y divide-charcoal/10 text-sm">
             <div className="flex justify-between px-5 py-3">
-              <dt className="text-charcoal/60">Net weight</dt>
+              <dt className="text-charcoal/65">Net weight</dt>
               <dd className="font-medium">{product.food?.netWeight?.trim() || `${product.weightGrams}g`}</dd>
             </div>
             {product.stock != null && (
               <div className="flex justify-between px-5 py-3">
-                <dt className="text-charcoal/60">Availability</dt>
+                <dt className="text-charcoal/65">Availability</dt>
                 <dd className="font-medium">{storefrontStockLabel(product.stock, product.lowStockThreshold) ?? "In stock"}</dd>
               </div>
             )}
             {product.sku?.trim() && (
               <div className="flex justify-between px-5 py-3">
-                <dt className="text-charcoal/60">SKU</dt>
+                <dt className="text-charcoal/65">SKU</dt>
                 <dd className="font-medium">{product.sku}</dd>
               </div>
             )}
             <div className="flex justify-between px-5 py-3">
-              <dt className="text-charcoal/60">Delivery charge</dt>
+              <dt className="text-charcoal/65">Delivery charge</dt>
               <dd className="font-medium text-right">Shown at checkout by district &amp; area · <Link href="/delivery" className="font-semibold text-primary-dark underline">Fees</Link></dd>
             </div>
             {foodRows.filter((r) => r.label !== "Net weight").map((row) => (
               <div key={row.label} className="flex justify-between gap-6 px-5 py-3">
-                <dt className="text-charcoal/60 shrink-0">{row.label}</dt>
+                <dt className="text-charcoal/65 shrink-0">{row.label}</dt>
                 <dd className="font-medium text-right">{row.value}</dd>
               </div>
             ))}

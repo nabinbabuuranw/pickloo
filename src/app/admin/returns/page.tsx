@@ -106,7 +106,7 @@ function DemoReturnsPage() {
                     </p>
                     {rec?.reason && <p className="text-sm text-charcoal/65 mt-1">Reason: {rec.reason}</p>}
                     {(rec?.notes.length ?? 0) > 0 && (
-                      <ul className="text-sm text-charcoal/60 mt-2 list-disc pl-5">
+                      <ul className="text-sm text-charcoal/65 mt-2 list-disc pl-5">
                         {rec!.notes.map((n, i) => <li key={i}>{n}</li>)}
                       </ul>)}
                     <div className="flex flex-wrap gap-2 mt-3 items-center">
@@ -122,13 +122,13 @@ function DemoReturnsPage() {
                         <button className={btnPrimary} onClick={() => act(o, "refund")}>
                           Process refund → Refunded</button>)}
                       {o.status === "refunded" && (
-                        <span className="text-sm text-charcoal/55">Terminal state — refund complete (demo).</span>)}
+                        <span className="text-sm text-charcoal/65">Terminal state — refund complete (demo).</span>)}
                     </div>
                   </li>
                 );
               })}</ul>
             )}
-            <p className="text-xs text-charcoal/55 mt-4">
+            <p className="text-xs text-charcoal/65 mt-4">
               Transitions follow the Phase 4 rules (Return Requested → Returned → Refunded)
               and are recorded in order history + audit log. Real refunds need the backend
               and owner-confirmed return policy.

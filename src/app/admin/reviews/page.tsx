@@ -40,7 +40,7 @@ function DemoAdminReviewsPage() {
                   <Badge tone={statusTone(r.status)}>{r.status}</Badge>
                   <span aria-label={`${r.rating} of 5 stars (demo)`}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>
                 </div>
-                <p className="text-sm text-charcoal/60">{r.customerName} · {getProductById(r.productId)?.name ?? r.productId} · {new Date(r.createdAt).toLocaleDateString("en-GB")}</p>
+                <p className="text-sm text-charcoal/65">{r.customerName} · {getProductById(r.productId)?.name ?? r.productId} · {new Date(r.createdAt).toLocaleDateString("en-GB")}</p>
                 <p className="text-sm mt-1.5">{r.body}</p>
                 <div className="flex gap-2 mt-3">
                   <button className={btnGhost} disabled={r.status === "approved"} onClick={() => moderate(r, "approved")}>Approve (demo)</button>

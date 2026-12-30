@@ -85,7 +85,7 @@ export function ClerkAuthGate({
           You&apos;re signed in
         </p>
         {email ? (
-          <p className="mt-1 text-sm text-charcoal/60">{email}</p>
+          <p className="mt-1 text-sm text-charcoal/65">{email}</p>
         ) : null}
         <Link
           href={continueHref}
@@ -124,7 +124,7 @@ export function ClerkAuthGate({
       appearance={clerkAppearance}
     />
       )}
-      <p className="mt-3 text-center text-xs text-charcoal/60">
+      <p className="mt-3 text-center text-xs text-charcoal/65">
         Password must be 8-15 characters
       </p>
     </div>

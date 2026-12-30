@@ -87,7 +87,7 @@ export default function AdminPreordersPage() {
               ? <Badge tone="green">Allocated</Badge>
               : <Badge tone="amber">Awaiting stock</Badge>}
           </p>
-          <p className="text-sm text-charcoal/60">
+          <p className="text-sm text-charcoal/65">
             Order {l.orderId} ({l.orderStatus}) · {l.customerName} · {l.phone}
             {l.dispatchDate
               ? ` · dispatch by ${formatPreorderDate(l.dispatchDate)}`
@@ -137,7 +137,7 @@ export default function AdminPreordersPage() {
             <ul className="divide-y divide-line">{allocated.map(renderLine)}</ul>
           </Card>
         )}
-        <p className="text-xs text-charcoal/55">
+        <p className="text-xs text-charcoal/65">
           Allocation deducts stock exactly once per line (ledger movement
           “Pre-order allocation”). Pre-orders are Cash on Delivery only.
         </p>

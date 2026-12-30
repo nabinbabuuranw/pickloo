@@ -99,7 +99,7 @@ export function CartDrawer() {
               <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
                 <CartIcon className="h-14 w-14 text-charcoal/40" />
                 <p className="font-bold text-charcoal">Your cart is empty</p>
-                <p className="text-sm text-charcoal/60">Add a jar of Pickloo chicken pickle to get started.</p>
+                <p className="text-sm text-charcoal/65">Add a jar of Pickloo chicken pickle to get started.</p>
                 <Link href="/shop" onClick={closeCartDrawer}
                   className="mt-2 flex h-11 items-center rounded-full bg-primary-dark px-6 text-sm font-semibold text-white hover:bg-primary-darker">
                   Browse Products
@@ -135,7 +135,7 @@ export function CartDrawer() {
                                 : ""}Cash on Delivery only
                             </p>
                           )}
-                          <p className="text-xs text-charcoal/60">
+                          <p className="text-xs text-charcoal/65">
                             {line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each
                           </p>
                           {stock != null && stock > 0 && stock <= 10 && (

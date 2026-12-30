@@ -101,13 +101,13 @@ export function RealDashboardPage() {
               aria-label={`7 day order value total ${formatNpr(data.week.reduce((s: number, d: any) => s + d.valuePaisa, 0))}`}>
               {data.week.map((d: any) => (
                 <div key={d.date} className="text-center">
-                  <p className="text-[11px] font-semibold text-charcoal/60">
+                  <p className="text-[11px] font-semibold text-charcoal/65">
                     {d.valuePaisa ? formatNpr(d.valuePaisa) : "—"}
                   </p>
                   <div className="mx-auto mt-1 w-full max-w-10 rounded-t-lg bg-primary/85"
                     style={{ height: `${Math.max(4, (d.valuePaisa / maxWeek) * 96)}px` }} />
                   <p className="mt-1 text-xs font-bold">{d.label}</p>
-                  <p className="text-[11px] text-charcoal/55">{d.orders} order{d.orders === 1 ? "" : "s"}</p>
+                  <p className="text-[11px] text-charcoal/65">{d.orders} order{d.orders === 1 ? "" : "s"}</p>
                 </div>
               ))}
             </div>
@@ -127,7 +127,7 @@ export function RealDashboardPage() {
                     <li key={o.id} className="flex flex-wrap items-center gap-3 py-3">
                       <div className="min-w-0 flex-1">
                         <Link href="/admin/orders" className="font-bold text-primary-dark underline">{o.id}</Link>
-                        <p className="truncate text-charcoal/60">{o.customerName} · {o.district}</p>
+                        <p className="truncate text-charcoal/65">{o.customerName} · {o.district}</p>
                       </div>
                       <span className="font-semibold">{formatNpr(o.totalPaisa)}</span>
                       <Badge tone={o.status === "pending" ? "amber" : o.status === "delivered" ? "green" : "neutral"}>
@@ -274,7 +274,7 @@ export function RealZonesPage({ embedded = false }: { embedded?: boolean } = {})
                           {z.isActive ? "Active" : "Inactive"}
                         </Badge>
                       </p>
-                      <p className="text-sm text-charcoal/60">
+                      <p className="text-sm text-charcoal/65">
                         {z.districts.length ? z.districts.join(", ") : "No districts"}
                         {" · "}{z.feePaisa === null ? "fee by phone" : formatNpr(z.feePaisa)}
                         {z.freeAbovePaisa !== null && ` · free over ${formatNpr(z.freeAbovePaisa)}`}
@@ -332,7 +332,7 @@ export function RealZonesPage({ embedded = false }: { embedded?: boolean } = {})
               <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {NEPAL_PROVINCES_LIST.map((province) => (
                   <div key={province} className="rounded-2xl border border-line p-4">
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wide text-charcoal/55">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wide text-charcoal/65">
                       {province}
                     </p>
                     <div className="grid gap-1.5">
@@ -422,7 +422,7 @@ export function RealTicketsPage() {
                         className="font-bold text-primary-dark underline">
                         {t.id} — {t.subject}
                       </Link>
-                      <p className="truncate text-sm text-charcoal/60">
+                      <p className="truncate text-sm text-charcoal/65">
                         {t.customerName} · {t.email} · {t.category}
                         {t.orderId ? ` · order ${t.orderId}` : ""}
                         {t.assignedTo ? ` · assigned ${t.assignedTo}` : " · unassigned"}
@@ -439,7 +439,7 @@ export function RealTicketsPage() {
                 ))}
               </ul>
             )}
-            <p className="mt-4 text-sm text-charcoal/60">
+            <p className="mt-4 text-sm text-charcoal/65">
               Contact messages and newsletter subscribers live in{" "}
               <Link href="/admin/support" className="font-semibold text-primary-dark underline">Support</Link>.
             </p>
@@ -483,7 +483,7 @@ export function RealTicketDetailPage({ id }: { id: string }) {
               {ticket.messages.map((m: any, i: number) => (
                 <article key={i} className="rounded-2xl border border-line bg-warm/60 p-4">
                   <p className="text-sm font-bold">{m.author}{" "}
-                    <span className="font-normal text-charcoal/55">
+                    <span className="font-normal text-charcoal/65">
                       · {new Date(m.createdAt).toLocaleString("en-GB")}
                     </span>
                   </p>

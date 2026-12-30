@@ -343,20 +343,20 @@ export default function CheckoutPage() {
             <p className="mt-4 text-lg">{real ? "Order ID" : "Demo order ID"}: <strong className="text-primary-dark">{createdOrder.id}</strong></p>
           )}
           <dl className="mt-6 grid gap-3 sm:grid-cols-2 text-sm">
-            <div><dt className="text-charcoal/55">Name</dt><dd className="font-semibold">{submitted.fullName}</dd></div>
-            <div><dt className="text-charcoal/55">Phone</dt><dd className="font-semibold">{normaliseNepalMobile(submitted.phone)}</dd></div>
+            <div><dt className="text-charcoal/65">Name</dt><dd className="font-semibold">{submitted.fullName}</dd></div>
+            <div><dt className="text-charcoal/65">Phone</dt><dd className="font-semibold">{normaliseNepalMobile(submitted.phone)}</dd></div>
             {submitted.email && (
-              <div><dt className="text-charcoal/55">Email</dt><dd className="font-semibold">{submitted.email}</dd></div>
+              <div><dt className="text-charcoal/65">Email</dt><dd className="font-semibold">{submitted.email}</dd></div>
             )}
             <div>
-              <dt className="text-charcoal/55">Delivery address</dt>
+              <dt className="text-charcoal/65">Delivery address</dt>
               <dd className="font-semibold">
                 {submitted.address}, {submitted.locality}, {submitted.municipality}
                 {submitted.ward ? ` Ward ${submitted.ward}` : ""}, {submitted.district}, {submitted.province}
               </dd>
             </div>
             <div>
-              <dt className="text-charcoal/55">Payment method (selected)</dt>
+              <dt className="text-charcoal/65">Payment method (selected)</dt>
               <dd className="font-semibold">
                 {PAYMENT_METHODS.find((m) => m.id === submitted.paymentMethod)?.label}
               </dd>
@@ -396,7 +396,7 @@ export default function CheckoutPage() {
           {qr && (
             <div className="mt-6 rounded-2xl border border-line p-5 text-center">
               <p className="font-bold">Fonepay QR</p>
-              <p className="mt-2 break-all text-xs text-charcoal/60">{qr.qrData}</p>
+              <p className="mt-2 break-all text-xs text-charcoal/65">{qr.qrData}</p>
               <button type="button" className="mt-4 rounded-full bg-primary-dark text-white font-semibold px-6 py-2.5 text-sm"
                 onClick={async () => {
                   const res = await fetch("/api/payments/status", { method: "POST",
@@ -501,7 +501,7 @@ export default function CheckoutPage() {
                     ))}
                   </select>
                   {district === "Kathmandu" && (
-                    <p className="mt-1.5 text-xs text-charcoal/60">
+                    <p className="mt-1.5 text-xs text-charcoal/65">
                       Inside Ring Road covers the city within the ring road. Outside Ring Road covers everything else in the district.
                     </p>
                   )}
@@ -590,7 +590,7 @@ export default function CheckoutPage() {
               {errors.paymentMethod && (
                 <p role="alert" className="mt-1.5 text-xs font-medium text-primary-dark">{errors.paymentMethod}</p>
               )}
-              <p className="mt-2 text-xs text-charcoal/55">
+              <p className="mt-2 text-xs text-charcoal/65">
                 {hasPreorder
                   ? "Pre-orders are Cash on Delivery only — pay when your jars arrive, nothing to pay now."
                   : gateways.length > 0 && real
@@ -599,7 +599,7 @@ export default function CheckoutPage() {
                   : "Pay in cash when your order arrives."}
               </p>
               {!hasPreorder && gateways.length === 0 && real && (
-                <p className="mt-1 text-xs text-charcoal/55">
+                <p className="mt-1 text-xs text-charcoal/65">
                   Online payment is not switched on yet. Pay cash when your order arrives, or call{" "}
                   <a href={SITE.phoneHref} className="font-semibold underline">{SITE.phoneDisplay}</a>.
                 </p>
@@ -607,7 +607,7 @@ export default function CheckoutPage() {
             </fieldset>
           </div>
 
-          <aside className="bg-white rounded-[2rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
+          <aside className="bg-white rounded-[1.75rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
             <h2 className="text-lg font-extrabold text-charcoal">Order Summary</h2>
             <ul className="mt-4 divide-y divide-charcoal/10 text-sm">
               {lines.map((line) => {
@@ -646,7 +646,7 @@ export default function CheckoutPage() {
                   : deliveryConfigured() ? "By district — confirmed by phone" : "Confirmed by phone"
               }</dd></div>
               {areasActive && selectedArea?.freeAbovePaisa !== null && selectedArea && (
-                <p className="text-xs text-charcoal/55">
+                <p className="text-xs text-charcoal/65">
                   {subtotalPaisa >= (selectedArea.freeAbovePaisa ?? 0)
                     ? `Free delivery unlocked — orders over ${formatNpr(selectedArea.freeAbovePaisa ?? 0)} in ${selectedArea.areaName} ship free.`
                     : `Free delivery on orders over ${formatNpr(selectedArea.freeAbovePaisa ?? 0)} in ${selectedArea.areaName} — add ${formatNpr((selectedArea.freeAbovePaisa ?? 0) - subtotalPaisa)} more.`}
@@ -664,7 +664,7 @@ export default function CheckoutPage() {
                 </p>
               )}
               {areasActive && (
-                <p className="text-xs text-charcoal/55">
+                <p className="text-xs text-charcoal/65">
                   We deliver to: {servedDbDistricts.join(", ")}.{" "}
                   <Link href="/delivery" className="font-semibold text-primary-dark underline">
                     Delivery areas &amp; fees
@@ -672,7 +672,7 @@ export default function CheckoutPage() {
                 </p>
               )}
               {real && !areasActive && (
-                <p className="text-xs text-charcoal/55">
+                <p className="text-xs text-charcoal/65">
                   Delivery areas are being set up — the delivery charge is
                   confirmed by phone after you order.{" "}
                   <Link href="/delivery" className="font-semibold text-primary-dark underline">
@@ -681,7 +681,7 @@ export default function CheckoutPage() {
                 </p>
               )}
               {!areasActive && deliveryConfigured() && (
-                <p className="text-xs text-charcoal/55">We deliver to: {DELIVERY_CONFIG.zones.map((z) => `${z.district} (${formatNpr(z.feePaisa)})`).join(", ")}.</p>
+                <p className="text-xs text-charcoal/65">We deliver to: {DELIVERY_CONFIG.zones.map((z) => `${z.district} (${formatNpr(z.feePaisa)})`).join(", ")}.</p>
               )}
               {totals.discountPaisa > 0 && (
                 <div className="flex justify-between text-primary-dark">
@@ -739,7 +739,7 @@ export default function CheckoutPage() {
             >
               <SubmitLabel label={checkoutSubmitLabel({ status: backend.status, isProduction, placing, payMethod, loading: backend.loading })} />
             </button>
-            <p className="mt-3 text-xs text-center text-charcoal/55">
+            <p className="mt-3 text-xs text-center text-charcoal/65">
               {real
                 ? areasActive && selectedArea
                   ? deliveryPreview?.status === "free"

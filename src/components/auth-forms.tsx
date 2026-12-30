@@ -80,7 +80,7 @@ function PasswordInput({
         onClick={() => setVisible((v) => !v)}
         aria-pressed={visible}
         aria-label={visible ? "Hide password" : "Show password"}
-        className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-charcoal/60 hover:text-primary-dark px-2 py-1"
+        className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-charcoal/65 hover:text-primary-dark px-2 py-1"
       >
         {visible ? "Hide" : "Show"}
       </button>
@@ -152,7 +152,7 @@ export function LoginForm() {
         </div>
         {done && <DoneNotice />}
         <button type="submit" className={submitClass}>Sign In</button>
-        <p className="text-xs text-center text-charcoal/55">
+        <p className="text-xs text-center text-charcoal/65">
           Google sign-in is unavailable right now.
         </p>
       </form>
@@ -200,7 +200,7 @@ export function RegisterForm() {
         </Field>
         {done && <DoneNotice />}
         <button type="submit" className={submitClass}>Create Account</button>
-        <p className="text-xs text-center text-charcoal/55">
+        <p className="text-xs text-center text-charcoal/65">
           Public registration can
           never create an admin account.
         </p>

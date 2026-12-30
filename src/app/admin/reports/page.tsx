@@ -34,7 +34,7 @@ function DemoReportsPage() {
                 <li key={status} className="flex justify-between border-b border-charcoal/10 pb-2">
                   <span>{ORDER_STATUS_LABELS[status as OrderStatus]}</span><strong>{count}</strong></li>))}</ul>
               <button className={`${btnPrimary} mt-5`} onClick={exportCsv}>Export demo orders CSV</button>
-              <p className="text-xs text-charcoal/55 mt-3">CSV contains demo orders only (DEMO- ids, paisa columns).</p>
+              <p className="text-xs text-charcoal/65 mt-3">CSV contains demo orders only (DEMO- ids, paisa columns).</p>
             </Card>
             <Card title="Demo sales by product">
               {r.byProduct.length === 0 ? <p className="text-charcoal/65">No demo sales yet.</p> : (

@@ -37,7 +37,7 @@ export default async function CategoriesPage() {
           );
         })}
       </div>
-      <p className="mt-6 text-sm text-charcoal/60">
+      <p className="mt-6 text-sm text-charcoal/65">
         Chicken pickle in 250g, 500g and 1000g jars.
       </p>
     </PageShell>

@@ -38,7 +38,7 @@ function DemoAdminOverviewPage() {
                     </div>
                   </li>))}</ul>
               )}
-              <p className="text-xs text-charcoal/55 mt-4">Simple CSS chart from demo DB aggregates. Real analytics need Supabase data.</p>
+              <p className="text-xs text-charcoal/65 mt-4">Simple CSS chart from demo DB aggregates. Real analytics need Supabase data.</p>
             </Card>
             <Card title="Low-stock alerts (demo stock)">
               {r.lowStock.length === 0 ? <p className="text-charcoal/65">No demo product is at/below its threshold.</p> : (
@@ -74,7 +74,7 @@ function DemoAdminOverviewPage() {
             <ul className="space-y-2 text-sm">{db.auditLogs.slice(0, 6).map((a) => (
               <li key={a.id} className="flex flex-wrap gap-2 justify-between border-b border-charcoal/10 pb-2">
                 <span><strong>{a.action}</strong> — {a.detail}</span>
-                <span className="text-charcoal/55">{a.actorRole} · {new Date(a.createdAt).toLocaleString("en-GB")}</span>
+                <span className="text-charcoal/65">{a.actorRole} · {new Date(a.createdAt).toLocaleString("en-GB")}</span>
               </li>))}</ul>)}
           </Card>
         </div>

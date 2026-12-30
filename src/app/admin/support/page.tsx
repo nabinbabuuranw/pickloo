@@ -93,7 +93,7 @@ function DemoAdminSupportPage() {
                         <Badge tone={statusTone(t.priority)}>{t.priority}</Badge>
                       </span>
                       <span className="block font-semibold mt-1.5">{t.subject}</span>
-                      <span className="block text-sm text-charcoal/60">{t.customerName} · {t.category}
+                      <span className="block text-sm text-charcoal/65">{t.customerName} · {t.category}
                         {t.assignee ? ` · ${t.assignee}` : " · unassigned"} · updated {new Date(t.updatedAt).toLocaleDateString("en-GB")}</span>
                     </button>
                   </li>))}</ul>
@@ -143,7 +143,7 @@ function DemoAdminSupportPage() {
                     onClick={() => { patch((t) => { t.internalNotes.push(note.trim()); }, "support.note"); setNote(""); }}>
                     Add note</button>
                 </div>
-                <p className="text-xs text-charcoal/55 mt-4">Response-time tracking and realtime chat need Supabase Realtime + a real support operation. No availability promise is shown to customers.</p>
+                <p className="text-xs text-charcoal/65 mt-4">Response-time tracking and realtime chat need Supabase Realtime + a real support operation. No availability promise is shown to customers.</p>
               </Card>
             ) : <Card><p className="text-charcoal/65">Select a demo ticket.</p></Card>}
           </div>

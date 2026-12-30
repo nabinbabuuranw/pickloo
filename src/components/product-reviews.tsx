@@ -35,7 +35,7 @@ export function ProductReviews({ slug }: { slug: string }) {
                 {"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}
               </span>
             </p>
-            <p className="text-sm text-charcoal/60">
+            <p className="text-sm text-charcoal/65">
               {r.customer_name} · {new Date(r.created_at).toLocaleDateString("en-GB")}
             </p>
             <p className="mt-2 text-charcoal/80">{r.body}</p>

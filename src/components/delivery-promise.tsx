@@ -38,7 +38,7 @@ export function DeliveryPromise({
       <span className="rounded-full bg-secondary-soft px-2.5 py-1 text-xs font-bold text-secondary-dark border border-secondary-dark/30">
         {pill}
       </span>
-      <span className="text-xs text-charcoal/60">{note}</span>
+      <span className="text-xs text-charcoal/65">{note}</span>
     </div>
   );
 }

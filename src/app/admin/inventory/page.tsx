@@ -37,7 +37,7 @@ function DemoInventoryPage() {
                   <div className="flex gap-2 items-center">
                     <Badge tone={p.stock === 0 ? "red" : p.stock <= p.lowStockThreshold ? "amber" : "green"}>
                       {p.stock === 0 ? "Out of stock (demo)" : `Demo stock ${p.stock}`}</Badge>
-                    <span className="text-xs text-charcoal/55">threshold {p.lowStockThreshold}</span>
+                    <span className="text-xs text-charcoal/65">threshold {p.lowStockThreshold}</span>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 mt-3 items-center">
@@ -60,7 +60,7 @@ function DemoInventoryPage() {
                 <li key={l.id} className="flex flex-wrap justify-between gap-2 border-b border-charcoal/10 pb-2">
                   <span><strong>{db.products.find((p) => p.id === l.productId)?.name ?? l.productId}</strong>{" "}
                     {l.change > 0 ? "+" : ""}{l.change} — {l.reason}</span>
-                  <span className="text-charcoal/55">{l.actor} · {new Date(l.createdAt).toLocaleString("en-GB")}</span>
+                  <span className="text-charcoal/65">{l.actor} · {new Date(l.createdAt).toLocaleString("en-GB")}</span>
                 </li>))}</ul>
             )}
           </Card>

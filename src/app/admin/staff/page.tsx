@@ -38,7 +38,7 @@ function DemoStaffPage() {
                     <div className="flex gap-2"><Badge>{ROLE_LABELS[s.role]}</Badge>
                       <Badge tone={s.active ? "green" : "amber"}>{s.active ? "Active" : "Inactive"}</Badge></div>
                   </div>
-                  <p className="text-sm text-charcoal/60 mt-1">{s.email}</p>
+                  <p className="text-sm text-charcoal/65 mt-1">{s.email}</p>
                   <button className={`${btnGhost} mt-3`} onClick={() => update((d) => {
                     const x = d.staff.find((y) => y.id === s.id); if (x) x.active = !x.active;
                     withAudit(d, role, "staff.toggle", s.name);

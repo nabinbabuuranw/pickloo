@@ -41,7 +41,7 @@ describe("marquee + auto row", () => {
     expect(shop).toContain('"Inaruwa-1, Sunsari"');
     expect((product.match(/<Marquee/g) ?? []).length).toBe(1);
     expect(product).toContain('"Made in Nepal"');
-    expect(marquee).toContain('separator = "✦"');
+    expect(marquee).toContain('separator = "·"');
   });
 
   it("auto row: 4.5s step, 6s hold, desktop grid no-op, reduced no interval", () => {

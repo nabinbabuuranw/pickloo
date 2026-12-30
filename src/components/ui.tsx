@@ -56,7 +56,7 @@ export function EmptyState({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="text-center py-16 sm:py-20 bg-white rounded-[2rem] border border-line px-6 shadow-card">
+    <div className="text-center py-16 sm:py-20 bg-white rounded-[1.75rem] border border-line px-6 shadow-card">
       {icon ?? <LogoMark className="mx-auto mb-5 h-14 w-14" />}
       <p className="text-2xl font-bold text-charcoal font-display">{title}</p>
       <p className="mt-2 text-charcoal/65">{message}</p>
@@ -94,7 +94,7 @@ export function Field({
         {label}
       </label>
       {children}
-      {hint && !error && <p className="mt-1 text-xs text-charcoal/55">{hint}</p>}
+      {hint && !error && <p className="mt-1 text-xs text-charcoal/65">{hint}</p>}
       {error && (
         <p id={`${htmlFor}-error`} role="alert" className="mt-1 text-xs font-medium text-primary-dark">
           {error}

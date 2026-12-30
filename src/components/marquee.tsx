@@ -24,7 +24,7 @@ export function Marquee({
   gapRem = 2,
   className = "",
   itemClassName = "",
-  separator = "✦",
+  separator = "·",
 }: {
   items: ReactNode[];
   /** Pixels per second. 30 to 60 reads as calm; above 80 is a ticker. */
