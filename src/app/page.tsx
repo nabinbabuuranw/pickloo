@@ -19,6 +19,7 @@ import { Marquee } from "@/components/marquee";
 import { AutoRow } from "@/components/auto-row";
 import { HeroIntro } from "@/components/motion/hero-intro";
 import { containerClass } from "@/lib/layout";
+import { NEW_YEAR, newYearPhase } from "@/lib/new-year";
 
 function SectionHeading({
   id,
@@ -69,6 +70,7 @@ export const metadata = pageMetadata({
 });
 
 export default async function HomePage() {
+  const nyPhase = newYearPhase();
   const { products: PRODUCTS, categories: CATEGORIES } = await getCatalogue();
   // Owner-published admin content; null/[] keeps current verified copy.
   const [heroContent, pinnedOffers, collections] = await Promise.all([
@@ -84,7 +86,9 @@ export default async function HomePage() {
         <p aria-hidden="true" className="vertical-label absolute right-4 top-24 hidden text-[11px] font-bold uppercase text-white/40 lg:block">Inaruwa · Sunsari · Nepal</p>
         <div className={containerClass("relative grid gap-10 pb-20 pt-14 lg:grid-cols-12 lg:pb-28 lg:pt-20")}>
           <div className="min-w-0 lg:col-span-7">
-            <Eyebrow light>Made in Nepal · {SITE.location}</Eyebrow>
+            <Eyebrow light>
+              {nyPhase === "off" ? <>Made in Nepal · {SITE.location}</> : <>New Year {NEW_YEAR.label} · Made in Nepal</>}
+            </Eyebrow>
             <HeroIntro>
             <h1 className="mt-6 text-[clamp(2.6rem,13.5vw,4.5rem)] font-bold leading-[0.95] tracking-tight [overflow-wrap:anywhere] sm:text-7xl lg:text-8xl">
               The Taste<br />of <span className="italic text-brand-yellow">Nepal,</span><br />
@@ -108,7 +112,7 @@ export default async function HomePage() {
             </HeroIntro>
           </div>
           <div className="relative lg:col-span-5 lg:-mt-4">
-            <ScrollReveal variant="zoom"><div className="cine-float relative mx-auto aspect-[4/3] max-w-lg overflow-hidden rounded-[2rem] bg-label-black shadow-dialog ring-1 ring-gold/40">
+            <ScrollReveal variant="zoom"><div className={`cine-float relative mx-auto aspect-[4/3] max-w-lg overflow-hidden rounded-[2rem] bg-label-black shadow-dialog ${nyPhase === "off" ? "ring-1 ring-gold/40" : "ring-2 ring-brand-yellow"}`}>
               <ScrollParallax className="h-full w-full"><FadeImage
                 src="/images/pickloo/hero-three-jars.jpg"
                 alt="Three Pickloo chicken pickle jars with maroon cloth covers, twine and wooden spoons"
@@ -133,6 +137,7 @@ export default async function HomePage() {
             gapRem={2.25}
             className="text-base font-black uppercase tracking-[0.18em] sm:text-lg"
             items={[
+              ...(nyPhase === "off" ? [] : [`New Year ${NEW_YEAR.label}`]),
               "Made in Nepal",
               "Small batch",
               "Cash on delivery",

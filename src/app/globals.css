@@ -302,3 +302,8 @@ details[open] .faq-answer { grid-template-rows: 1fr; }
 @keyframes pickloo-typing { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
 .typing-dot { animation: pickloo-typing 1.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .typing-dot { animation: none; opacity: .6; } }
+
+/* New Year 2027 theme. The bar's own styles are utilities; this rule is the
+   only CSS it needs, and it exists so a dismissed bar never paints. It expires
+   with the window in src/lib/new-year.ts. */
+html[data-ny-dismissed="1"] [data-new-year-bar] { display: none; }

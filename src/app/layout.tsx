@@ -13,6 +13,8 @@ import { ScrollProgress } from "@/components/scroll-progress";
 import { Marquee } from "@/components/marquee";
 import { ClerkProvider } from "@clerk/nextjs";
 import { clerkAppearance, clerkConfigured } from "@/lib/clerk";
+import { NewYearBar } from "@/components/new-year-bar";
+import { countdownLabel, newYearPhase } from "@/lib/new-year";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -53,6 +55,10 @@ export const metadata: Metadata = {
   },
   robots: { index: true, follow: true },
 };
+
+/** Re-render at most once a minute so the New Year window opens and closes on
+ *  its own. Without this a static build freezes the phase at build time. */
+export const revalidate = 60;
 
 export const viewport: Viewport = {
   themeColor: "#ffffff",
@@ -100,9 +106,13 @@ const websiteJsonLd = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const nyPhase = newYearPhase();
   return (
     <html lang="en">
       <body className="min-h-screen flex flex-col">
+        <script
+          dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("pickloo-ny2027-dismissed"))document.documentElement.dataset.nyDismissed="1"}catch(e){}` }}
+        />
         <ScrollProgress />
         <noscript><style>{`[data-motion]{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}`}</style></noscript>
         <script
@@ -117,6 +127,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <ClerkProvider appearance={clerkAppearance} signInUrl="/login" signUpUrl="/register">
             <DemoProvider>
               <StoreProvider>
+                {nyPhase !== "off" && <NewYearBar phase={nyPhase} initialLabel={countdownLabel()} />}
                 <Header />
                 <div className="flex-1"><PageTransition>{children}</PageTransition></div>
                 <Marquee
@@ -135,6 +146,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         ) : (
           <DemoProvider>
             <StoreProvider>
+              {nyPhase !== "off" && <NewYearBar phase={nyPhase} initialLabel={countdownLabel()} />}
               <Header />
               <div className="flex-1"><PageTransition>{children}</PageTransition></div>
                 <Marquee
