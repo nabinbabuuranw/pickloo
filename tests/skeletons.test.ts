@@ -46,3 +46,29 @@ describe("page-level skeletons", () => {
     expect(css.indexOf(".shimmer {")).toBeLessThan(css.indexOf(".skeleton {"));
   });
 });
+
+describe("exact card skeleton + 200ms crossfade", () => {
+  it("skeleton mirrors ProductCard geometry rows", () => {
+    const sk = readFileSync("src/components/skeleton.tsx", "utf8");
+    const card = readFileSync("src/components/product-card.tsx", "utf8");
+    for (const cls of ["rounded-[1.75rem]", "p-4", "aspect-[4/3]", "rounded-2xl"]) {
+      expect(sk).toContain(cls); expect(card).toContain(cls);
+    }
+    // eyebrow/title/subtitle/price line-height rows + both button rows
+    for (const row of ["mt-5 flex h-4", "mt-1 flex h-7", "flex h-5", "mt-2 flex h-7", "mt-4 flex items-center gap-2", "mt-2 grid grid-cols-2 gap-2", "h-11 w-[7.5rem]"]) {
+      expect(sk).toContain(row);
+    }
+    expect(sk).toContain("data-skeleton-product-card");
+  });
+  it("crossfade is 200ms opacity only, reduced-motion instant, content not gated", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    expect(css).toContain("@keyframes pickloo-skeleton-crossfade { from { opacity: 0; } to { opacity: 1; } }");
+    expect(css).toContain(".skeleton-crossfade { animation: pickloo-skeleton-crossfade 200ms ease-out both; }");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce) { .skeleton-crossfade { animation: none; } }");
+    const shop = readFileSync("src/components/shop-browser.tsx", "utf8");
+    expect(shop).toContain('className="skeleton-crossfade"><motion.div key={commitKey}');
+    const fade = readFileSync("src/components/motion/fade-image.tsx", "utf8");
+    expect(fade).toContain("skeletonGone");
+    expect(fade).toContain("opacity: loaded ? 0 : 1");
+  });
+});

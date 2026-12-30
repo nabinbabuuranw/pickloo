@@ -1,7 +1,7 @@
 "use client";
 
 import Image, { type ImageProps } from "next/image";
-import { useCallback, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "motion/react";
 import { MOTION } from "@/lib/motion";
 import { BLUR_DATA } from "@/lib/blur-map";
@@ -29,6 +29,14 @@ export function FadeImage({
 }: ImageProps) {
   const reduced = useReducedMotion();
   const [phase, setPhase] = useState<Phase>("loading");
+  // Keep the skeleton layer for the 200ms crossfade out, then drop it.
+  const [skeletonGone, setSkeletonGone] = useState(false);
+  useEffect(() => {
+    if (phase !== "loaded") return;
+    if (reduced) { setSkeletonGone(true); return; }
+    const id = window.setTimeout(() => setSkeletonGone(true), 220);
+    return () => window.clearTimeout(id);
+  }, [phase, reduced]);
 
   const setRef = useCallback((node: HTMLImageElement | null) => {
     if (node?.complete && node.naturalWidth > 0) setPhase("loaded");
@@ -43,11 +51,15 @@ export function FadeImage({
 
   return (
     <>
-      {defer && !loaded && !failed && !blur && (
+      {defer && !failed && !blur && !skeletonGone && (
         <span
           className="skeleton shimmer"
           aria-hidden="true"
-          style={{ "--shimmer-duration": `${MOTION.skeletonShimmerDurationS}s` } as CSSProperties}
+          style={{
+            "--shimmer-duration": `${MOTION.skeletonShimmerDurationS}s`,
+            opacity: loaded ? 0 : 1,
+            transition: reduced ? undefined : `opacity ${MOTION.imageFadeDurationS * 1000}ms ease-out`,
+          } as CSSProperties}
         />
       )}
 

@@ -18,14 +18,38 @@ export function SkeletonText({ lines = 3, className = "" }: { lines?: number; cl
   );
 }
 
-/** Product-card shape: 4:3 image, title, price, CTA. */
+/**
+ * Exact ProductCard geometry (grid layout): same outer radius/padding,
+ * 4:3 image box (rounded-2xl, wishlist + weight circles, stock pill),
+ * then eyebrow/title/subtitle/price rows at the real line heights and
+ * both 44px button rows — so swapping skeleton -> card shifts nothing.
+ */
 export function SkeletonProductCard() {
   return (
-    <div aria-hidden="true" className="rounded-[1.75rem] border border-line bg-white p-4 shadow-card">
-      <Skeleton className="aspect-[4/3] w-full rounded-3xl" />
-      <Skeleton className="mt-5 h-4 w-1/3 rounded-full" />
-      <Skeleton className="mt-3 h-6 w-2/3 rounded-full" />
-      <Skeleton className="mt-4 h-11 w-full rounded-full" />
+    <div aria-hidden="true" data-skeleton-product-card className="flex h-full flex-col rounded-[1.75rem] border border-line bg-white p-4 shadow-card">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-warm-deep">
+        <Skeleton className="absolute inset-0 rounded-2xl" />
+        <Skeleton className="absolute left-3 top-3 h-11 w-11 rounded-full" />
+        <Skeleton className="absolute right-3 top-3 h-11 w-11 rounded-full" />
+        <Skeleton className="absolute bottom-3 left-3 h-6 w-28 rounded-full" />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="mt-5 flex h-4 items-center"><Skeleton className="h-3 w-1/3 rounded-full" /></div>
+        <div className="mt-1 flex h-7 items-center"><Skeleton className="h-5 w-2/3 rounded-full" /></div>
+        <div className="flex h-5 items-center"><Skeleton className="h-3.5 w-1/2 rounded-full" /></div>
+        <div className="mt-2 flex h-7 items-center gap-2">
+          <Skeleton className="h-5 w-24 rounded-full" />
+          <Skeleton className="h-3 w-28 rounded-full" />
+        </div>
+        <div className="mt-4 flex items-center gap-2">
+          <Skeleton className="h-11 w-[7.5rem] shrink-0 rounded-full" />
+          <Skeleton className="h-11 flex-1 rounded-full" />
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Skeleton className="h-11 rounded-full" />
+          <Skeleton className="h-11 rounded-full" />
+        </div>
+      </div>
     </div>
   );
 }

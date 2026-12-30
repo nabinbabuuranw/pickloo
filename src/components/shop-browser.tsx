@@ -242,13 +242,13 @@ export function ShopBrowser({
         </div>
       ) : (
         <>
-          <motion.div key={commitKey} initial={reduced ? false : { opacity: 0.7 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)}>
+          <div className="skeleton-crossfade"><motion.div key={commitKey} initial={reduced ? false : { opacity: 0.7 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)}>
           <ScrollStagger className={layout === "grid" ? "mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "mt-4 grid gap-5"}>
             {visible.map((product, i) => (
               <ScrollStaggerItem key={product.id}><ProductCard product={product} layout={layout} sharedImageTransition eagerImage={i === 0} /></ScrollStaggerItem>
             ))}
           </ScrollStagger>
-          </motion.div>
+          </motion.div></div>
           {visibleCount < results.length && (
             <div className="mt-8 text-center">
               <button

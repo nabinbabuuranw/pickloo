@@ -277,7 +277,7 @@ export default async function ProductPage({
           <h2 id="related-heading" className="text-2xl font-extrabold text-charcoal">
             You May Also Like
           </h2>
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="skeleton-crossfade mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((p) => (
               <ProductCard key={p.id} product={p} sharedImageTransition />
             ))}

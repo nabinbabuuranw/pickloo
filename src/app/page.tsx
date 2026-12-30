@@ -200,7 +200,7 @@ export default async function HomePage() {
             <SectionHeading id={`collection-${collection.slug}`}
               eyebrow="Collection" title={collection.name}
               note={collection.description || undefined} href="/shop" />
-            <ScrollStagger className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ScrollStagger className="skeleton-crossfade mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((product) => (
                 <ScrollStaggerItem key={product.id}><ProductCard product={product} /></ScrollStaggerItem>
               ))}
@@ -309,7 +309,7 @@ export default async function HomePage() {
           note="The full Pickloo Family range — three jar sizes, one signature flavour."
           href="/best-sellers"
         />
-        <AutoRow label="The Pickloo Family" className="mt-6">
+        <AutoRow label="The Pickloo Family" className="skeleton-crossfade mt-6">
           {PRODUCTS.map((product) => <ProductCard key={product.id} product={product} />)}
         </AutoRow>
       </section>
