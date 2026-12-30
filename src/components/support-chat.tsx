@@ -10,7 +10,7 @@ type Msg = { role: "user" | "assistant"; content: string };
 
 /** Routes where a chat bubble would cover something a customer needs. */
 const HIDDEN_ON = ["/admin", "/staff", "/finance", "/support", "/inventory",
-  "/delivery-dashboard", "/checkout", "/cart", "/login", "/register"];
+  "/delivery-dashboard", "/checkout", "/login", "/register"];
 
 /** Clearance kept below the dragged button: the bottom nav (min-h-14), and
  *  the nav plus the sticky add-to-cart bar on product pages. */
@@ -18,16 +18,51 @@ const NAV_ONLY = 56;
 const NAV_AND_BAR = 132;
 
 const OPENERS = [
-  "How much is the 250g jar?",
-  "Do you deliver to my area?",
-  "Where is my order?",
   "250g ko kati ho?",
+  "Biratnagar ma delivery charge kati?",
+  "Cash on delivery cha?",
+  "Where is my order?",
 ];
+
+
+/** Three dots in an assistant bubble. The inner row is exactly one text-sm line
+ *  high (h-5) inside the same px-4 py-2.5 bubble as a reply, so the first line
+ *  of the real reply lands in the same place and nothing jumps. */
+function TypingDots() {
+  return (
+    <p className="max-w-[85%] rounded-2xl bg-warm px-4 py-2.5 text-sm" aria-hidden="true">
+      <span className="flex h-5 items-center gap-1">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="typing-dot inline-block h-1.5 w-1.5 rounded-full bg-charcoal/45"
+            style={{ animationDelay: `${i * 160}ms` }} />
+        ))}
+      </span>
+    </p>
+  );
+}
+
+/** Word-by-word reveal for a reply that arrived in one piece. Roughly 24ms per
+ *  3 characters. Unmounts to the full text, so a re-render can never leave it
+ *  half-drawn. Full text is already in messages; only paint is staggered. */
+function Reveal({ text, onDone }: { text: string; onDone: () => void }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    setN(0);
+    const id = window.setInterval(() => {
+      setN((v) => Math.min(text.length, v + 3));
+    }, 24);
+    return () => window.clearInterval(id);
+  }, [text]);
+  useEffect(() => {
+    if (n >= text.length) onDone();
+  }, [n, text.length, onDone]);
+  return <>{text.slice(0, n)}</>;
+}
 
 /**
  * Grounded support widget. Never opens by itself — no auto-popup, no timer.
  * Closed bubble sits at bottom-20 on phones, above the bottom nav / sticky
- * add-to-cart bar; hidden entirely on checkout, cart and every admin route.
+ * add-to-cart bar; hidden entirely on checkout and every admin route.
  * When the assistant is off (no key, budget spent, provider down) it shows
  * the phone number and email instead of a broken chat.
  */
@@ -43,6 +78,7 @@ export function SupportChat() {
   const [busy, setBusy] = useState(false);
   const [dead, setDead] = useState(false);
   const [capped, setCapped] = useState(false);
+  const [revealText, setRevealText] = useState("");
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages, open]);
@@ -62,13 +98,19 @@ export function SupportChat() {
         body: JSON.stringify({ messages: next.slice(-14) }),
       });
       const body = await res.json().catch(() => ({}));
+      if (body.retry) {
+        setMessages([...next, { role: "assistant", content: `You have sent a few messages quickly. Please try again in a minute, or call ${SITE.phoneDisplay}.` }]);
+        return;
+      }
       if (body.capped) { setCapped(true); return; }
       if (body.disabled) { setDead(true); return; }
       if (!res.ok || !body.reply) {
         setMessages([...next, { role: "assistant", content: `Sorry, I could not reply just now. Please call or WhatsApp ${SITE.phoneDisplay}.` }]);
         return;
       }
-      setMessages([...next, { role: "assistant", content: body.reply }]);
+      const reply = String(body.reply);
+      setMessages([...next, { role: "assistant", content: reply }]);
+      if (!reducedMotion) setRevealText(reply);
     } catch {
       setMessages([...next, { role: "assistant", content: `Sorry, I could not reply just now. Please call or WhatsApp ${SITE.phoneDisplay}.` }]);
     } finally { setBusy(false); }
@@ -152,21 +194,29 @@ export function SupportChat() {
               </button>
             ))}
           </div>
-        ) : messages.map((m, i) => (
-          <p key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm ${m.role === "user" ? "ml-auto bg-primary-dark text-white" : "bg-warm"}`}>
-            {m.content}
-          </p>
-        ))}
-        {busy && <p className="text-xs text-charcoal/55">Typing…</p>}
+        ) : messages.map((m, i) => {
+          const isLast = i === messages.length - 1;
+          const revealing = isLast && m.role === "assistant" && revealText === m.content && !busy;
+          return (
+            <p key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm ${m.role === "user" ? "ml-auto bg-primary-dark text-white" : "bg-warm"}`}>
+              {revealing ? <Reveal text={m.content} onDone={() => setRevealText("")} /> : m.content}
+            </p>
+          );
+        })}
+        {busy && <TypingDots />}
         {capped && (
           <p className="text-sm">
             This chat has reached its limit. Start a new chat, or call{" "}
             <a className="font-semibold underline" href={SITE.phoneHref}>{SITE.phoneDisplay}</a>.
           </p>
         )}
+        <p className="sr-only" role="status">{busy ? "Pickloo support is replying" : ""}</p>
         <div ref={endRef} />
       </div>
 
+      {busy && draft.trim() && (
+        <p className="px-3 pb-1 text-xs text-charcoal/55">Wait for this reply, then send.</p>
+      )}
       {!dead && (
         <form className="flex items-end gap-2 border-t border-line p-3"
           onSubmit={(e) => { e.preventDefault(); send(draft); }}>

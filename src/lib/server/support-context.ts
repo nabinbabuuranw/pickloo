@@ -83,6 +83,9 @@ export async function buildSupportFacts(message: string): Promise<SupportFacts> 
     ``,
     `DELIVERY: ${areas.length} active areas in ${districts.length} districts. Every area has its own fee; some have free delivery above a threshold.`,
     `Districts served: ${districts.join(", ")}.`,
+    `DELIVERY TIME: ${areas.some((a) => a.etaDays !== null && a.etaDays !== undefined)
+      ? "quoted only from a DELIVERY MATCHED line that includes days."
+      : "not set for any area yet. Say the owner confirms the delivery time by phone. Do not quote a delivery time from the policy text."}`,
     ...(deliveryLines.length ? ["", "DELIVERY MATCHED FROM THIS MESSAGE:", ...deliveryLines.map((l) => `- ${l}`)] : []),
     ...(productLines.length ? ["", "PRODUCTS MATCHED FROM THIS MESSAGE:", ...productLines.map((l) => `- ${l}`)] : []),
     ...(order ? ["", "ORDER MATCHED FROM THIS MESSAGE (the customer gave both the order number and the phone, so they own it):",

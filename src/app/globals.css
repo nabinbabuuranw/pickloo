@@ -298,3 +298,8 @@ details[open] .faq-answer { grid-template-rows: 1fr; }
   .cine-card:hover,.cine-btn:hover,.cine-btn:active,.cine-link:hover { transform:none !important; }
   .cine-card::after,.cine-btn::after { display:none; }
 }
+
+/* Support chat: three-dot "replying" indicator. Opacity and 2px only, no layout. */
+@keyframes pickloo-typing { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-2px); } }
+.typing-dot { animation: pickloo-typing 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .typing-dot { animation: none; opacity: .6; } }

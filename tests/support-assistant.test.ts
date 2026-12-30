@@ -111,8 +111,9 @@ describe("chat route caps + disabled fallback", () => {
 
 describe("widget placement", () => {
   const w = read("src/components/support-chat.tsx");
-  it("hidden checkout/cart/admin, bottom-20, no auto-open", () => {
-    for (const r of ["/checkout", "/cart", "/admin", "/staff"]) expect(w).toContain(`"${r}"`);
+  it("hidden checkout/admin (not cart), bottom-20, no auto-open", () => {
+    for (const r of ["/checkout", "/admin", "/staff"]) expect(w).toContain(`"${r}"`);
+    expect(w).not.toContain('"/cart"');
     expect(w).toContain("bottom-20");
     expect(w).not.toContain("setTimeout(() => setOpen(true)");
     expect(w).toContain("useState(false)");
@@ -126,5 +127,28 @@ describe("widget placement", () => {
     const db = read("src/lib/server/db.ts");
     expect(db).toContain("CREATE TABLE IF NOT EXISTS ai_usage");
     expect(db).toContain("CREATE TABLE IF NOT EXISTS ai_gaps");
+  });
+});
+
+describe("support improvements 2026-12-30", () => {
+  it("allergen hard stop + delivery-time rule, explicit fact absence", () => {
+    expect(SUPPORT_SYSTEM_PROMPT).toContain("safety stop, not a sales moment");
+    expect(SUPPORT_SYSTEM_PROMPT).toContain("Never guess from the product name");
+    expect(SUPPORT_SYSTEM_PROMPT).toContain("DELIVERY MATCHED line that includes days");
+    const ctx = read("src/lib/server/support-context.ts");
+    expect(ctx).toContain("DELIVERY TIME:");
+    expect(ctx).toContain("not set for any area yet");
+  });
+  it("starters, retry, typing dots, reveal, busy hint, sr status", () => {
+    const w = read("src/components/support-chat.tsx");
+    for (const o of ["250g ko kati ho?", "Biratnagar ma delivery charge kati?", "Cash on delivery cha?", "Where is my order?"])
+      expect(w).toContain(o);
+    expect(w).toContain("body.retry");
+    expect(w).toContain("TypingDots");
+    expect(w).toContain("typing-dot");
+    expect(w).toContain("revealText");
+    expect(w).toContain("Wait for this reply, then send.");
+    expect(w).toContain("Pickloo support is replying");
+    expect(read("src/app/globals.css")).toContain("pickloo-typing");
   });
 });
