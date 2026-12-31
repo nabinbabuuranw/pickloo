@@ -164,7 +164,7 @@ export function Header() {
     <header
       ref={headerRef}
       data-scrolled={scrolled ? "true" : undefined}
-      className={`sticky top-0 z-40 bg-white border-b transition-[box-shadow,border-color] duration-200 ${
+      className={`pk-header sticky top-0 z-40 border-b transition-[box-shadow,border-color] duration-200 ${
         scrolled
           ? "border-charcoal/15 shadow-[0_8px_24px_rgb(37_37_37/0.10)]"
           : "border-line shadow-[0_1px_0_rgb(37_37_37/0.04)]"

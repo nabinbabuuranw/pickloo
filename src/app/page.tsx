@@ -41,7 +41,7 @@ function SectionHeading({
   return (
     <ScrollReveal variant="clip"><div className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary-dark">{eyebrow}</p>
+        <p className="pk-label">{eyebrow}</p>
         <h2 id={id} className="mt-2 text-3xl sm:text-4xl font-bold text-charcoal">
           {title}
         </h2>
@@ -83,7 +83,7 @@ export default async function HomePage() {
     <main className="overflow-x-clip pb-4">
       {/* Hero — asymmetric editorial: oversized type, offset arch jar,
           vertical label, terraced-arc motif (original identity). */}
-      <section className="relative overflow-hidden bg-charcoal-deep text-white">
+      <section className="pk-hero relative overflow-hidden text-white">
         <TerraceMotif className="pointer-events-none absolute -bottom-6 left-1/2 w-[140%] max-w-none -translate-x-1/2 text-primary/35" />
         <p aria-hidden="true" className="vertical-label absolute right-4 top-24 hidden text-[11px] font-bold uppercase text-white/40 lg:block">Inaruwa · Sunsari · Nepal</p>
         <div className={containerClass("relative grid gap-10 pb-20 pt-14 lg:grid-cols-12 lg:pb-28 lg:pt-20")}>
@@ -114,7 +114,7 @@ export default async function HomePage() {
             </HeroIntro>
           </div>
           <div className="relative lg:col-span-5 lg:-mt-4">
-            <ScrollReveal variant="zoom"><div className={`cine-float relative mx-auto aspect-[4/3] max-w-lg overflow-hidden rounded-[2rem] bg-label-black shadow-dialog ${nyPhase === "off" ? "ring-1 ring-gold/40" : "ring-2 ring-brand-yellow"}`}>
+            <ScrollReveal variant="zoom"><div className={`pk-frame cine-float relative mx-auto aspect-[4/3] max-w-lg overflow-hidden rounded-[2rem] bg-label-black ${nyPhase === "off" ? "ring-1 ring-gold/40" : "ring-2 ring-brand-yellow"}`}>
               <ScrollParallax className="h-full w-full"><FadeImage
                 src="/images/pickloo/hero-three-jars.jpg"
                 alt="Three Pickloo chicken pickle jars with maroon cloth covers, twine and wooden spoons"
@@ -133,7 +133,7 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-        <div className="border-y border-gold/40 bg-primary-dark py-3.5 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]">
+        <div className="pk-band border-y border-gold/40 py-3.5 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]">
           <Marquee
             speed={54}
             gapRem={2.25}
@@ -151,7 +151,7 @@ export default async function HomePage() {
 
       {/* Trust strip — only verified facts */}
       <ScrollReveal variant="zoom"><section aria-label="About Pickloo" className={containerClass("mt-8")}>
-        <div className="bg-white rounded-[2rem] border border-line shadow-card grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-charcoal/10">
+        <div className="pk-product bg-white rounded-[2rem] border border-line grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-charcoal/10">
           {[
             { title: "Signature Chicken Pickle", text: "Spicy, masala-daar flavour" },
             { title: "Made in Inaruwa", text: SITE.location },

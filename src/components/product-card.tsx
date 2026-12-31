@@ -81,7 +81,7 @@ export function ProductCard({
       whileHover={canHover && !reduced ? { y: -MOTION.cardHoverLiftPx } : undefined}
       whileTap={reduced ? undefined : { scale: MOTION.cardTapScale }}
       transition={motionTransition(0.2, reduced)}
-      className={`cine-card group bg-white rounded-[1.75rem] border border-line shadow-card hover:border-primary-dark/40 hover:shadow-dialog transition-[border-color,box-shadow] duration-300 p-4 flex ${layout === "list" ? "flex-row gap-4" : "flex-col"}`}
+      className={`pk-product cine-card group bg-white rounded-[1.75rem] border border-line shadow-card hover:border-primary-dark/40 hover:shadow-dialog transition-[border-color,box-shadow] duration-300 p-4 flex ${layout === "list" ? "flex-row gap-4" : "flex-col"}`}
     >
       <div ref={imageRef} className={`relative ${isPackshot(product.image) ? "bg-white" : "bg-warm-deep"} rounded-2xl overflow-hidden ${layout === "list" ? "w-40 sm:w-56 shrink-0 self-start aspect-[4/3]" : "aspect-[4/3]"}`}>
         <span className="absolute top-3 right-3 z-10 grid h-11 w-11 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-center text-[11px] font-extrabold leading-tight text-white ring-2 ring-secondary">{product.weightGrams}<span className="-mt-1">g</span></span>
@@ -120,7 +120,7 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-col flex-1 min-w-0">
-      <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.18em] text-secondary-dark">Pickloo Family</p>
+      <p className="pk-label mt-5">Pickloo Family</p>
       <h3 className="mt-1 text-lg font-bold text-charcoal">
         <MorphLink slug={product.slug} href={`/products/${product.slug}`} className="hover:text-primary-dark">
           {product.name}
@@ -128,7 +128,7 @@ export function ProductCard({
       </h3>
       <p className="text-sm text-charcoal/65">{product.weightGrams}g · Chicken Pickle</p>
       <p className="mt-2">
-        <span className="text-lg font-extrabold text-charcoal">{formatNpr(product.pricePaisa)}</span>
+        <span className="pk-price font-extrabold text-charcoal">{formatNpr(product.pricePaisa)}</span>
         {stockLabel && <span className="ml-2 text-xs font-bold text-primary-dark">{stockLabel}</span>}
       </p>
       {stockMessage && <p role="alert" className="mt-2 text-xs font-semibold text-primary-dark">{stockMessage}</p>}

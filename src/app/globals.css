@@ -30,9 +30,9 @@
   /* Neutrals */
   --color-charcoal: #252525;
   --color-charcoal-deep: #171717;
-  --color-warm: #fff8f2;
-  --color-warm-deep: #faf0e6;
-  --color-line: #eadfd2;
+  --color-warm: #f8f1e5;
+  --color-warm-deep: #f1e4d0;
+  --color-line: #e2d2ba;
   /* Owner-supplied label/packaging colours (2026-12-27) */
   --color-brand-yellow: #f5b301;
   --color-maroon: #7a1026;
@@ -406,3 +406,26 @@ html[data-cart-open="1"] nav[aria-label="Mobile quick navigation"] { opacity: 0;
   [data-liquid-level] { transition: none; }
   .liquid-heart-bounce { animation: none; }
 }
+
+/* ===== New premium design (2026-12-31) =====
+   Direction: the jar label itself — label-black, maroon cloth, gold
+   crown, cream paper. Skills: hallmark floor (tokens, focus, reduced
+   motion, no invented proof), draftly one dominant hero idea,
+   unslop quiet chrome + one bright element (the jar photo),
+   ponytail: one CSS layer + class hooks, no new dependency.
+   21st.dev find (hero/card/testimonial) used as inspiration only;
+   no paid code copied, no fake testimonials added. */
+body { background-image: radial-gradient(rgb(122 16 38 / 0.045) 1px, transparent 1px); background-size: 22px 22px; }
+h1, h2 { text-wrap: balance; }
+.pk-hero { background-color: var(--color-label-black); box-shadow: inset 0 0 0 1px rgb(201 162 39 / 0.35), inset 0 -1px 0 var(--color-gold); }
+.pk-hero h1 { font-size: clamp(3rem, 13vw, 6.5rem); }
+.pk-frame { box-shadow: 0 30px 60px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(201 162 39 / 0.55), 0 0 0 10px rgb(122 16 38 / 0.35); }
+.pk-price { font-family: var(--font-display); font-size: 1.35rem; letter-spacing: -0.01em; }
+.pk-product { box-shadow: inset 0 3px 0 var(--color-maroon), var(--shadow-card); }
+.pk-product:hover { box-shadow: inset 0 3px 0 var(--color-primary-dark), 0 24px 48px rgb(37 37 37 / 0.16); }
+.pk-label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; font-weight: 700; color: var(--color-maroon); }
+.pk-label::before { content: ""; width: 1.75rem; height: 2px; background: var(--color-gold); border-radius: 999px; }
+.pk-header { background-color: rgb(248 241 229 / 0.96); backdrop-filter: blur(10px); }
+.pk-footer { background-color: var(--color-label-black); border-top: 3px solid var(--color-gold); }
+.pk-band { background-color: var(--color-maroon); }
+@media (prefers-reduced-motion: reduce) { .pk-product { transition: none; } }

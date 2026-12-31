@@ -149,8 +149,8 @@ export default async function ProductPage({
 
         <ScrollStagger>
           <ScrollStaggerItem>
-          <p className="text-sm font-semibold text-charcoal-deep">Chicken Pickle · Made in Nepal</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold text-charcoal">
+          <p className="pk-label">Chicken Pickle, made in Nepal</p>
+          <h1 className="mt-2 text-4xl sm:text-5xl font-extrabold text-charcoal">
             {product.name} {product.weightGrams}g Chicken Pickle
           </h1>
           <p className="mt-1 text-charcoal/65">Net weight: {product.weightGrams}g</p>
@@ -193,7 +193,7 @@ export default async function ProductPage({
           </div>
           <p className="mt-4 text-charcoal/75 leading-relaxed">{product.description}</p>
 
-          <dl className="mt-6 bg-white rounded-2xl border border-line divide-y divide-charcoal/10 text-sm">
+          <dl className="pk-product mt-6 bg-white rounded-2xl border border-line divide-y divide-charcoal/10 text-sm">
             <div className="flex justify-between px-5 py-3">
               <dt className="text-charcoal/65">Net weight</dt>
               <dd className="font-medium">{product.food?.netWeight?.trim() || `${product.weightGrams}g`}</dd>

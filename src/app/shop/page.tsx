@@ -28,7 +28,7 @@ export default function ShopPage({ searchParams }: { searchParams: ShopSearchPar
       <Marquee
         speed={50}
         gapRem={2.25}
-        className="mb-8 rounded-2xl border border-gold/40 bg-label-black py-3.5 text-sm font-black uppercase tracking-[0.18em] text-white sm:text-base"
+        className="pk-band mb-8 rounded-2xl border border-gold/40 py-3.5 text-sm font-black uppercase tracking-[0.18em] text-white sm:text-base"
         items={["250g", "500g", "1000g", "Small batch", "Cash on delivery", "Inaruwa-1, Sunsari"]}
       />
       <Suspense fallback={<SkeletonProductGrid count={6} />}>
