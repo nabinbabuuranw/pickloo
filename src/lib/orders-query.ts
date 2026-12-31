@@ -81,7 +81,7 @@ export function buildOrdersWhere(query: OrdersQuery): {
   // Cancelled orders stay out of the default/all admin list (owner rule);
   // they remain in the database and appear when status=cancelled is
   // explicitly selected, so records/audit/finance are intact.
-  if (!query.statuses.includes("cancelled"))
+  if (!query.statuses.includes("cancelled") && !query.includeArchived)
     clauses.push("status <> 'cancelled'");
   // Archived orders leave the working list but never leave the database:
   // aggregates/reports do not use this fragment and keep seeing the row.

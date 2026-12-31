@@ -166,7 +166,8 @@ export function priceOrderWithDelivery(
   const resolved = resolveAreaDelivery({
     district: delivery.district,
     areaId: delivery.areaId,
-    subtotalPaisa: priced.subtotalPaisa,
+    // Rule: free-delivery threshold is evaluated AFTER coupon discount.
+    subtotalPaisa: Math.max(0, priced.subtotalPaisa - priced.discountPaisa),
     paymentMethod: delivery.paymentMethod,
     areas: delivery.areas,
     supportPhone: delivery.supportPhone,

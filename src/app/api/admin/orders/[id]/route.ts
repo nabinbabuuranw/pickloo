@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/server/auth";
 import { ORDER_STATUSES } from "@/lib/order-status";
 import { guardDb, json, readJson, serverError } from "@/lib/server/http";
 import { auditLog } from "@/lib/server/audit";
+import { adminArchive } from "@/lib/server/admin-resources";
 import { listPaymentAttempts } from "@/lib/server/payments";
 import { query } from "@/lib/server/db";
 
@@ -62,4 +63,17 @@ export async function PATCH(
       return json({ error: message }, 409);
     return serverError(err);
   }
+}
+
+/** Archive a cancelled order (remove from working list, never delete). */
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const guard = guardDb(); if (guard) return guard;
+  const admin = await requireAdmin();
+  if (!admin.ok) return json({ error: admin.error }, admin.status);
+  const { id } = await params;
+  try {
+    const done = await adminArchive("orders", id, admin.user.email);
+    if (!done) return json({ error: "Order not found or not a cancelled, unarchived order" }, 404);
+    return json({ ok: true });
+  } catch (err) { return serverError(err); }
 }

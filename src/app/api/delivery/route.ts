@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { query } from "@/lib/server/db";
 import { requireModule } from "@/lib/server/rbac";
-import { listAllOrders } from "@/lib/server/orders";
+import { listDeliveryBoardOrders } from "@/lib/server/orders";
 import { auditLog } from "@/lib/server/audit";
 import { notify } from "@/lib/server/notifications";
 import { guardDb, json, readJson, serverError } from "@/lib/server/http";
@@ -11,13 +11,12 @@ export async function GET() {
   const gate = await requireModule("delivery");
   if (!gate.ok) return json({ error: gate.error }, gate.status);
   try {
-    const orders = await listAllOrders(200);
+    const orders = await listDeliveryBoardOrders();
     const deliveries = await query("SELECT * FROM deliveries ORDER BY updated_at DESC");
     const byOrder = new Map(deliveries.map((d: any) => [d.order_id, d]));
     const me = gate.actor.user.email.toLowerCase();
     const isSuper = gate.actor.role === "super_admin";
     const visible = orders
-      .filter((o) => !["cancelled","refunded"].includes(o.status))
       .map((o) => ({ order: o, delivery: byOrder.get(o.id) ?? null }))
       .filter(({ delivery }) =>
         isSuper || !delivery?.assigned_to || delivery.assigned_to.toLowerCase() === me);

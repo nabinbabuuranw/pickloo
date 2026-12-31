@@ -34,7 +34,12 @@ export const UNKNOWN_BACKEND: BackendInfo = {
 export function parseBackendHealth(data: unknown): BackendInfo {
   if (!data || typeof data !== "object") return UNKNOWN_BACKEND;
   const d = data as Record<string, unknown>;
-  if (typeof d.dbConfigured !== "boolean") return UNKNOWN_BACKEND;
+  if (typeof d.dbConfigured !== "boolean") {
+    // Public health is { ok } only; detail is admin-only.
+    if (d.ok === true) return { status: "ready", dbConfigured: true, clerkConfigured: true, dbDegraded: false };
+    if (d.ok === false) return { status: "down", dbConfigured: true, clerkConfigured: true, dbDegraded: true };
+    return UNKNOWN_BACKEND;
+  }
   const clerkConfigured = Boolean(d.clerkConfigured);
   if (!d.dbConfigured)
     return { status: "not-configured", dbConfigured: false, clerkConfigured, dbDegraded: false };

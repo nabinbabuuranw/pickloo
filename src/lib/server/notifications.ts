@@ -66,7 +66,7 @@ export async function notifyOwnerNewOrder(order: {
   id: string; customerName: string; phone: string; totalPaisa: number;
   district?: string; deliveryLabel?: string; itemsLabel?: string;
   hasPreorder?: boolean;
-}): Promise<{ inApp: boolean; email: "sent" | "not-configured" | "failed" }> {
+}, emailRecipients?: string[]): Promise<{ inApp: boolean; email: "sent" | "not-configured" | "failed" }> {
   const admins = adminEmailList();
   for (const email of admins)
     await notify({
@@ -74,7 +74,9 @@ export async function notifyOwnerNewOrder(order: {
       title: `New ${order.hasPreorder ? "PRE-ORDER " : ""}order ${order.id}`,
       body: `${order.customerName} (${order.phone})${order.district ? ` · ${order.district}` : ""} — COD Rs. ${(order.totalPaisa / 100).toLocaleString("en-IN")}. Open /admin/orders.`,
     });
-  if (!ownerEmailConfigured()) {
+  const target0 = ownerEmailTarget();
+  const recipients = emailRecipients?.length ? emailRecipients : target0.to ? [target0.to] : [];
+  if (!target0.apiKey || !target0.from || !recipients.length) {
     // Honest log: no email was sent. In-app notification above is the
     // only owner alert until Resend env is set (see /admin/launch).
     console.info(
@@ -83,6 +85,8 @@ export async function notifyOwnerNewOrder(order: {
     await logEmailAttempt("owner-order", order.id, "not-configured");
     return { inApp: admins.length > 0, email: "not-configured" };
   }
+  let anySent = false;
+  for (const recipient of recipients) {
   try {
     const target = ownerEmailTarget();
     const res = await fetch("https://api.resend.com/emails", {
@@ -93,7 +97,7 @@ export async function notifyOwnerNewOrder(order: {
       },
       body: JSON.stringify({
         from: target.from,
-        to: [target.to],
+        to: [recipient],
         subject: `PICKLOO new ${order.hasPreorder ? "PRE-ORDER " : ""}order ${order.id}${order.district ? ` · ${order.district}` : ""}`,
         text: [
           `New COD order ${order.id}`,
@@ -110,13 +114,14 @@ export async function notifyOwnerNewOrder(order: {
       console.warn(
         `[pickloo] owner email failed for order ${order.id}: Resend responded ${res.status}`,
       );
+    if (res.ok) anySent = true;
     await logEmailAttempt("owner-order", order.id, res.ok ? "sent" : "failed", res.ok ? "" : `Resend ${res.status}`);
-    return { inApp: admins.length > 0, email: res.ok ? "sent" : "failed" };
   } catch {
     console.warn(`[pickloo] owner email failed for order ${order.id}: network error`);
     await logEmailAttempt("owner-order", order.id, "failed", "network error");
-    return { inApp: admins.length > 0, email: "failed" };
   }
+  }
+  return { inApp: admins.length > 0, email: anySent ? "sent" : "failed" };
 }
 
 export async function listNotifications(user: { userId: string; email: string }) {

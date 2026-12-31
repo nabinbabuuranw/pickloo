@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import {
-  notificationChannels, notifyNewOrder, sendTelegram, sendWhatsApp,
+  notificationChannels, notifyNewOrder, sendTelegram, sendWhatsApp, whatsappRecipients,
 } from "@/lib/server/notify-order";
 
 const notice = {
@@ -32,10 +32,10 @@ describe("order notification channels", () => {
   it("whatsapp sends clamped template params, digits-only number", async () => {
     const fetchFn = vi.fn(async () => new Response("{}", { status: 200 }));
     await sendWhatsApp({ ...notice, itemsLabel: "a\nb" },
-      { WHATSAPP_TOKEN: "t", WHATSAPP_PHONE_NUMBER_ID: "9", WHATSAPP_OWNER_NUMBER: "+977 98-1" },
+      { WHATSAPP_TOKEN: "t", WHATSAPP_PHONE_NUMBER_ID: "9", WHATSAPP_OWNER_NUMBER: "+977 981-2345" },
       fetchFn as never);
     const body = JSON.parse(String((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].body));
-    expect(body.to).toBe("977981");
+    expect(body.to).toBe("9779812345");
     expect(body.template.name).toBe("pickloo_new_order");
     expect(body.template.components[0].parameters).toHaveLength(5);
     expect(body.template.components[0].parameters[3].text).toBe("a b");
@@ -54,6 +54,21 @@ describe("order notification channels", () => {
     expect(log).toHaveBeenCalledWith("owner-telegram", notice.id, "failed", "Telegram 500");
   });
 
+  it("whatsapp extra numbers fan out, dedupe, failure isolated, last4 log", async () => {
+    expect(whatsappRecipients({ WHATSAPP_OWNER_NUMBER: "+977 9812345678", WHATSAPP_EXTRA_NUMBERS: "48459080527, +9779812345678; " }))
+      .toEqual(["9779812345678", "48459080527"]);
+    expect(whatsappRecipients({})).toEqual([]);
+    expect(whatsappRecipients({ WHATSAPP_EXTRA_NUMBERS: " , ; " })).toEqual([]);
+    let n = 0;
+    const fetchFn = vi.fn(async () => (++n === 1 ? new Response("no", { status: 500 }) : new Response("{}", { status: 200 })));
+    const log = vi.fn(async () => {});
+    await sendWhatsApp(notice, { WHATSAPP_TOKEN: "t", WHATSAPP_PHONE_NUMBER_ID: "9", WHATSAPP_OWNER_NUMBER: "9779812345678", WHATSAPP_EXTRA_NUMBERS: "48459080527" }, fetchFn as never, log);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledWith("owner-whatsapp", notice.id, "failed", "...5678 WhatsApp 500");
+    expect(log).toHaveBeenCalledWith("owner-whatsapp", notice.id, "sent", "...0527");
+    expect(JSON.stringify(log.mock.calls)).not.toContain("48459080527");
+  });
+
   it("order path uses after() and keeps checkout email optional", () => {
     const orders = readFileSync("src/lib/server/orders.ts", "utf8");
     expect(orders).toContain("after(notifyAll)");
@@ -62,7 +77,7 @@ describe("order notification channels", () => {
     expect(validation).toMatch(/email: z\.union/);
     const env = readFileSync(".env.example", "utf8");
     for (const n of ["ORDER_NOTIFICATION_TO", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
-      "WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_OWNER_NUMBER"])
+      "WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_OWNER_NUMBER", "WHATSAPP_EXTRA_NUMBERS"])
       expect(env).toContain(`${n}=`);
   });
 });

@@ -644,6 +644,48 @@ CREATE TABLE IF NOT EXISTS ai_gaps (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ai_gaps_created_idx ON ai_gaps (created_at DESC);
+-- Owner notification recipients, managed in Admin -> Settings.
+-- Table wins over env fallback when enabled rows exist for a channel.
+CREATE TABLE IF NOT EXISTS notification_recipients (
+  id BIGSERIAL PRIMARY KEY,
+  channel TEXT NOT NULL CHECK (channel IN ('email','whatsapp')),
+  value TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  enabled BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (channel, value)
+);
+CREATE TABLE IF NOT EXISTS notification_recipients_seed (id INTEGER PRIMARY KEY);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM notification_recipients_seed WHERE id = 1) THEN
+    INSERT INTO notification_recipients (channel, value, label) VALUES
+      ('email','iconiquepickloo@gmail.com','Owner email'),
+      ('whatsapp','9779716311232','Pickloo shop'),
+      ('whatsapp','48459080527','Extra WhatsApp')
+    ON CONFLICT (channel, value) DO NOTHING;
+    INSERT INTO notification_recipients_seed (id) VALUES (1);
+  END IF;
+END $$;
+-- CHECK constraints after verifying distinct values are within the sets.
+-- Runtime bootstrap adds these only when existing data already complies.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM orders WHERE status NOT IN ('pending','confirmed','processing','packed','shipped','out_for_delivery','delivered','cancelled','return_requested','returned','refunded'))
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='orders_status_check') THEN
+    ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK (status IN ('pending','confirmed','processing','packed','shipped','out_for_delivery','delivered','cancelled','return_requested','returned','refunded'));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM orders WHERE payment_status NOT IN ('pending','payment_pending','paid','collected','refunded','failed'))
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='orders_payment_status_check') THEN
+    ALTER TABLE orders ADD CONSTRAINT orders_payment_status_check CHECK (payment_status IN ('pending','payment_pending','paid','collected','refunded','failed'));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM orders WHERE total_paisa < 0 OR subtotal_paisa < 0 OR discount_paisa < 0 OR delivery_paisa < 0)
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='orders_amounts_check') THEN
+    ALTER TABLE orders ADD CONSTRAINT orders_amounts_check CHECK (total_paisa >= 0 AND subtotal_paisa >= 0 AND discount_paisa >= 0 AND delivery_paisa >= 0);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM order_items WHERE quantity <= 0 OR unit_price_paisa < 0)
+     AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='order_items_amounts_check') THEN
+    ALTER TABLE order_items ADD CONSTRAINT order_items_amounts_check CHECK (quantity > 0 AND unit_price_paisa >= 0);
+  END IF;
+END $$;
 `;
 
 async function seedCatalogue(): Promise<void> {

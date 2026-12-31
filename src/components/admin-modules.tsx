@@ -22,6 +22,7 @@ import { RealDeliveryAreasPage } from "./admin-shipping-areas";
 import { periodLabel, type PeriodId } from "@/lib/periods";
 import { PeriodToggle } from "./period-toggle";
 import { PaymentGatewaysCard } from "./admin-gateways";
+import { NotificationRecipientsCard } from "./admin-recipients";
 import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @next/next/no-img-element */
@@ -860,6 +861,8 @@ export function RealSettingsPage() {
   const set = (k: string, v: unknown) => setForm({ ...value, [k]: v });
   return (
     <AdminShell title="Settings" error={data === null ? error : ""}>
+      <div className="space-y-6">
+      <NotificationRecipientsCard />
       <Card title="Store settings">
         {!value ? <Loading /> : (
           <form onSubmit={submit} className="grid max-w-2xl gap-4 sm:grid-cols-2" noValidate>
@@ -888,6 +891,7 @@ export function RealSettingsPage() {
           </form>
         )}
       </Card>
+      </div>
     </AdminShell>
   );
 }

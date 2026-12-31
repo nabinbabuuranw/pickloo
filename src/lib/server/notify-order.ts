@@ -3,6 +3,7 @@ import {
   notifyOwnerNewOrder,
   ownerEmailConfigured,
 } from "./notifications";
+import { loadRecipientsSafe, resolveRecipients, type Recipient } from "./recipients";
 
 /** One payload. Every owner channel reads this and nothing else. */
 export type NewOrderNotice = {
@@ -30,11 +31,15 @@ export function telegramConfigured(env: Env = process.env): boolean {
   return Boolean(env.TELEGRAM_BOT_TOKEN?.trim() && env.TELEGRAM_CHAT_ID?.trim());
 }
 
+/** Owner + WHATSAPP_EXTRA_NUMBERS (comma/semicolon/space separated), digits-only, deduped. */
+export function whatsappRecipients(env: Env = process.env, rows: Recipient[] = []): string[] {
+  return resolveRecipients("whatsapp", rows, env);
+}
+
 export function whatsappConfigured(env: Env = process.env): boolean {
   return Boolean(
     env.WHATSAPP_TOKEN?.trim() &&
-      env.WHATSAPP_PHONE_NUMBER_ID?.trim() &&
-      env.WHATSAPP_OWNER_NUMBER?.trim(),
+      env.WHATSAPP_PHONE_NUMBER_ID?.trim(),
   );
 }
 
@@ -86,43 +91,55 @@ export async function sendWhatsApp(
   notice: NewOrderNotice,
   env: Env = process.env,
   fetchFn: FetchFn = fetch,
+  log: NotifyDeps["log"] = logEmailAttempt,
+  rows: Recipient[] = [],
 ): Promise<void> {
-  const res = await fetchFn(
-    `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID!.trim()}/messages`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.WHATSAPP_TOKEN!.trim()}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to: env.WHATSAPP_OWNER_NUMBER!.trim().replace(/\D/g, ""),
-        type: "template",
-        template: {
-          name: "pickloo_new_order",
-          language: { code: "en" },
-          components: [{
-            type: "body",
-            parameters: [
-              notice.id,
-              notice.customerName,
-              notice.phone,
-              notice.itemsLabel ?? "Pickloo jars",
-              totalLabel(notice),
-            ].map((text) => ({ type: "text", text: clampParam(text) })),
-          }],
+  // Per-recipient: one failure never blocks the rest, no retry (a retry
+  // would re-send to recipients who already got it). Log last4 only.
+  for (const to of whatsappRecipients(env, rows)) {
+    try {
+      const res = await fetchFn(
+        `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID!.trim()}/messages`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${env.WHATSAPP_TOKEN!.trim()}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            to,
+            type: "template",
+            template: {
+              name: "pickloo_new_order",
+              language: { code: "en" },
+              components: [{
+                type: "body",
+                parameters: [
+                  notice.id,
+                  notice.customerName,
+                  notice.phone,
+                  notice.itemsLabel ?? "Pickloo jars",
+                  totalLabel(notice),
+                ].map((text) => ({ type: "text", text: clampParam(text) })),
+              }],
+            },
+          }),
         },
-      }),
-    },
-  );
-  if (!res.ok) throw new Error(`WhatsApp ${res.status}`);
+      );
+      if (!res.ok) throw new Error(`WhatsApp ${res.status}`);
+      await log?.("owner-whatsapp", notice.id, "sent", `...${to.slice(-4)}`);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "failed";
+      await log?.("owner-whatsapp", notice.id, "failed", `...${to.slice(-4)} ${detail.slice(0, 100)}`);
+    }
+  }
 }
 
 type Transport = {
   name: "email" | "telegram" | "whatsapp";
   enabled: (env: Env) => boolean;
-  send: (notice: NewOrderNotice, env: Env, fetchFn: FetchFn) => Promise<void>;
+  send: (notice: NewOrderNotice, env: Env, fetchFn: FetchFn, rows: Recipient[]) => Promise<void>;
   /** Email wrapper writes in-app rows, so retrying it would duplicate them. */
   retry: boolean;
 };
@@ -133,11 +150,11 @@ const TRANSPORTS: Transport[] = [
     // Always run: in-app rows are the durable record even when Resend
     // env is missing (the wrapper logs not-configured honestly).
     enabled: () => true,
-    send: async (notice) => { await notifyOwnerNewOrder(notice); },
+    send: async (notice, env, _f, rows) => { await notifyOwnerNewOrder(notice, resolveRecipients("email", rows, env)); },
     retry: false,
   },
   { name: "telegram", enabled: telegramConfigured, send: sendTelegram, retry: true },
-  { name: "whatsapp", enabled: whatsappConfigured, send: sendWhatsApp, retry: true },
+  { name: "whatsapp", enabled: whatsappConfigured, send: (n, e, f, rows) => sendWhatsApp(n, e, f, logEmailAttempt, rows), retry: false },
 ];
 
 export type NotifyDeps = {
@@ -146,6 +163,7 @@ export type NotifyDeps = {
   delayMs?: number;
   log?: (kind: string, ref: string, status: string, detail?: string) => Promise<void>;
   transports?: Transport[];
+  recipients?: Recipient[];
 };
 
 /**
@@ -161,16 +179,17 @@ export async function notifyNewOrder(
   const fetchFn = deps.fetchFn ?? fetch;
   const log = deps.log ?? logEmailAttempt;
   const delayMs = deps.delayMs ?? 2000;
+  const rows = deps.recipients ?? await loadRecipientsSafe();
   await Promise.all((deps.transports ?? TRANSPORTS).map(async (t) => {
     if (!t.enabled(env)) return;
     try {
-      await t.send(notice, env, fetchFn);
-      if (t.name !== "email") await log(`owner-${t.name}`, notice.id, "sent");
+      await t.send(notice, env, fetchFn, rows);
+      if (t.name !== "email" && t.name !== "whatsapp") await log(`owner-${t.name}`, notice.id, "sent");
     } catch (first) {
       if (!t.retry) return;
       await new Promise((r) => setTimeout(r, delayMs));
       try {
-        await t.send(notice, env, fetchFn);
+        await t.send(notice, env, fetchFn, rows);
         await log(`owner-${t.name}`, notice.id, "sent", "after retry");
       } catch (err) {
         const detail = err instanceof Error ? err.message : "failed";

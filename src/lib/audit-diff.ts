@@ -46,11 +46,11 @@ export function diffRecords(
   const b = clean(before);
   const a = clean(after);
   if (!b || !a) {
-    return {
-      before: b,
-      after: a,
-      changedFields: Object.keys(a ?? b ?? {}),
-    };
+    // Creation/removal: ids only, never the whole (customer) row.
+    const ids = (r: Record<string, unknown> | null) => r
+      ? Object.fromEntries(Object.entries(r).filter(([k]) => ["id","slug","code","key","status"].includes(k)))
+      : null;
+    return { before: ids(b), after: ids(a), changedFields: Object.keys(ids(a ?? b) ?? {}) };
   }
   const changedFields = [...new Set([...Object.keys(b), ...Object.keys(a)])]
     .filter((key) => JSON.stringify(b[key] ?? null) !== JSON.stringify(a[key] ?? null));

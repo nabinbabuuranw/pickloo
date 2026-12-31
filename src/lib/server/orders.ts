@@ -110,6 +110,8 @@ export async function createOrder(
   paymentMethod: "cod" | "esewa" | "khalti" | "fonepay" = "cod",
   deliveryAreaId?: number | null,
 ): Promise<RealOrder> {
+  if (!normaliseNepalMobile(customer.phone))
+    throw new Error("Enter a valid Nepal mobile number (e.g. 98XXXXXXXX)");
   // Idempotent retry: same key returns the original order, never a duplicate.
   if (idempotencyKey) {
     const existing = await query(
@@ -320,7 +322,7 @@ export async function createOrder(
           if (order) return order;
         }
       }
-      if (err?.code === "23505" && attempt < 4) continue; // id collision, retry
+      if (err?.code === "23505" && err?.constraint === "orders_pkey" && attempt < 4) continue; // id collision only
       throw err;
     }
   }
@@ -357,6 +359,13 @@ export async function listUserOrders(clerkUserId: string): Promise<RealOrder[]> 
   return hydrate(rows);
 }
 
+/** Delivery board: status-filtered in SQL, no arbitrary cap. */
+export async function listDeliveryBoardOrders(): Promise<RealOrder[]> {
+  const rows = await query(
+    "SELECT * FROM orders WHERE status NOT IN ('cancelled','refunded') ORDER BY created_at DESC");
+  return hydrate(rows);
+}
+
 export async function listAllOrders(limit = 200): Promise<RealOrder[]> {
   const rows = await query(
     "SELECT * FROM orders ORDER BY created_at DESC LIMIT $1",
@@ -373,15 +382,16 @@ export async function listOrdersPage(queryParams: OrdersQuery): Promise<{
   pageSize: number;
 }> {
   const { where, values } = buildOrdersWhere(queryParams);
-  const [count] = await query(
-    `SELECT COUNT(*)::int AS total FROM orders WHERE ${where}`, values);
-  const rows = await query(
-    `SELECT * FROM orders WHERE ${where}
-      ORDER BY created_at ${queryParams.sort === "newest" ? "DESC" : "ASC"}, id
-      LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
-    [...values, queryParams.pageSize,
-     (queryParams.page - 1) * queryParams.pageSize],
-  );
+  // Count + page in one transaction so total and rows agree.
+  const { count, rows } = await withTransaction(async (client) => {
+    const c = await client.query(`SELECT COUNT(*)::int AS total FROM orders WHERE ${where}`, values);
+    const r = await client.query(
+      `SELECT * FROM orders WHERE ${where}
+        ORDER BY created_at ${queryParams.sort === "newest" ? "DESC" : "ASC"}, id
+        LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+      [...values, queryParams.pageSize, (queryParams.page - 1) * queryParams.pageSize]);
+    return { count: c.rows[0], rows: r.rows };
+  });
   return {
     orders: await hydrate(rows),
     total: count.total,
@@ -409,6 +419,10 @@ export async function updateOrderStatus(
       throw new Error(
         `Invalid order transition: ${ORDER_STATUS_LABELS[from]} -> ${ORDER_STATUS_LABELS[to]}`,
       );
+    if (to === "refunded") {
+      const refund = await client.query("SELECT id FROM refunds WHERE order_id = $1 LIMIT 1", [id]);
+      if (refund.rows.length === 0) throw new Error("Invalid order transition: record a refund before marking refunded");
+    }
     let paymentStatus = rows[0].payment_status as string;
     if (to === "delivered" && paymentStatus === "pending" && rows[0].payment_method === "cod") paymentStatus = "collected";
     if (to === "refunded") paymentStatus = "refunded";

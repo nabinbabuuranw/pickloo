@@ -119,10 +119,10 @@ export default async function HomePage() {
             </HeroIntro>
           </div>
           <div className="relative lg:col-span-5 lg:-mt-4">
-            <ScrollReveal variant="zoom"><div className={`pk-frame cine-float relative mx-auto aspect-[4/3] max-w-lg overflow-hidden rounded-[2rem] bg-label-black ${nyPhase === "off" ? "ring-1 ring-gold/40" : "ring-2 ring-brand-yellow"}`}>
+            <ScrollReveal variant="zoom"><div className={`pk-frame cine-float relative mx-auto aspect-[1280/674] max-w-lg overflow-hidden rounded-[2rem] bg-label-black ${nyPhase === "off" ? "ring-1 ring-gold/40" : "ring-2 ring-brand-yellow"}`}>
               <ScrollParallax className="h-full w-full"><FadeImage
-                src={featured?.image ?? "/images/pickloo/product-500g.jpg"}
-                alt={featured?.imageAlt ?? "Pickloo chicken pickle jar"}
+                src="/images/pickloo/hero-three-jars.jpg"
+                alt="Three Pickloo chicken pickle jars — 250 gm, 500 gm and 1000 gm"
                 fill
                 priority
                 sizes="(max-width: 1024px) 90vw, 448px"

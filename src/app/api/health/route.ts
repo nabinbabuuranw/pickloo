@@ -7,6 +7,7 @@ import { ownerEmailConfigured } from "@/lib/server/notifications";
 import { SITE } from "@/lib/site";
 import { paymentGatewayNames } from "@/lib/server/payments";
 import { notificationChannels } from "@/lib/server/notify-order";
+import { requireAdmin } from "@/lib/server/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +19,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   const dbState = dbConfigured ? await pingCatalogue() : null;
-  return json(
-    buildHealthStatus({
+  const status = buildHealthStatus({
       dbConfigured,
       dbState,
       catalogueDegraded: catalogueHealth().degraded,
@@ -29,6 +29,8 @@ export async function GET() {
       siteUrl: SITE.url,
       paymentGateways: paymentGatewayNames(),
       notificationChannels: notificationChannels(),
-    }),
-  );
+    });
+  // Public: ok only. Detail is admin-only.
+  const admin = await requireAdmin().catch(() => null);
+  return json(admin?.ok ? status : { ok: status.ok });
 }
