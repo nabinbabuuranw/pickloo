@@ -69,6 +69,14 @@ describe("order notification channels", () => {
     expect(JSON.stringify(log.mock.calls)).not.toContain("48459080527");
   });
 
+  it("returns a per-recipient result so a test send cannot claim success", async () => {
+    const env = { WHATSAPP_TOKEN: "t", WHATSAPP_PHONE_NUMBER_ID: "9", WHATSAPP_OWNER_NUMBER: "9779812345678" };
+    const ok = await sendWhatsApp(notice, env, vi.fn(async () => new Response("{}", { status: 200 })) as never, vi.fn());
+    expect(ok).toEqual([{ to: "9779812345678", ok: true }]);
+    const bad = await sendWhatsApp(notice, env, vi.fn(async () => new Response("no", { status: 400 })) as never, vi.fn());
+    expect(bad).toEqual([{ to: "9779812345678", ok: false, error: "WhatsApp 400" }]);
+  });
+
   it("order path uses after() and keeps checkout email optional", () => {
     const orders = readFileSync("src/lib/server/orders.ts", "utf8");
     expect(orders).toContain("after(notifyAll)");

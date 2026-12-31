@@ -87,13 +87,16 @@ export async function sendTelegram(
   if (!res.ok) throw new Error(`Telegram ${res.status}`);
 }
 
+export type WhatsAppSendResult = { to: string; ok: boolean; error?: string };
+
 export async function sendWhatsApp(
   notice: NewOrderNotice,
   env: Env = process.env,
   fetchFn: FetchFn = fetch,
   log: NotifyDeps["log"] = logEmailAttempt,
   rows: Recipient[] = [],
-): Promise<void> {
+): Promise<WhatsAppSendResult[]> {
+  const results: WhatsAppSendResult[] = [];
   // Per-recipient: one failure never blocks the rest, no retry (a retry
   // would re-send to recipients who already got it). Log last4 only.
   for (const to of whatsappRecipients(env, rows)) {
@@ -129,11 +132,14 @@ export async function sendWhatsApp(
       );
       if (!res.ok) throw new Error(`WhatsApp ${res.status}`);
       await log?.("owner-whatsapp", notice.id, "sent", `...${to.slice(-4)}`);
+      results.push({ to, ok: true });
     } catch (err) {
       const detail = err instanceof Error ? err.message : "failed";
       await log?.("owner-whatsapp", notice.id, "failed", `...${to.slice(-4)} ${detail.slice(0, 100)}`);
+      results.push({ to, ok: false, error: detail });
     }
   }
+  return results;
 }
 
 type Transport = {
@@ -154,7 +160,7 @@ const TRANSPORTS: Transport[] = [
     retry: false,
   },
   { name: "telegram", enabled: telegramConfigured, send: sendTelegram, retry: true },
-  { name: "whatsapp", enabled: whatsappConfigured, send: (n, e, f, rows) => sendWhatsApp(n, e, f, logEmailAttempt, rows), retry: false },
+  { name: "whatsapp", enabled: whatsappConfigured, send: async (n, e, f, rows) => { await sendWhatsApp(n, e, f, logEmailAttempt, rows); }, retry: false },
 ];
 
 export type NotifyDeps = {
