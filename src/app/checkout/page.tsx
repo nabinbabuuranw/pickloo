@@ -52,6 +52,9 @@ export default function CheckoutPage() {
   const [couponInput, setCouponInput] = useState(couponCode);
   const [createdOrder, setCreatedOrder] = useState<DemoOrder | RealOrder | null>(null);
   const [placing, setPlacing] = useState(false);
+  // Checkmark only after the server confirms a real order exists.
+  const [succeeded, setSucceeded] = useState(false);
+  const reducedMotion = useReducedMotion();
   const idempotencyKey = useRef(
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
@@ -177,6 +180,7 @@ export default function CheckoutPage() {
     if (real) {
       // REAL order: server re-prices from the catalogue and stores in Postgres.
       setPlacing(true);
+      setSucceeded(false);
       try {
         const res = await fetch("/api/orders", {
           method: "POST",
@@ -212,13 +216,23 @@ export default function CheckoutPage() {
             document.body.appendChild(form); form.submit(); return;
           }
           if (pay.type === "qr") {
+            setSucceeded(true);
+            await new Promise((r) => setTimeout(r, reducedMotion ? 350 : 950));
             setQr({ attemptId: pay.attemptId, qrData: pay.qrData ?? "" });
             setCreatedOrder(data.order as RealOrder);
             setSubmitted(result.data);
             return;
           }
         }
-        if (data.paymentError) setOrderError(data.paymentError);
+        if (data.paymentError) {
+          setOrderError(data.paymentError);
+        } else {
+          // Real order confirmed by the server: draw the check in the
+          // button, then show the confirmation. Cart clears only after,
+          // so the empty-cart state can never flash in between.
+          setSucceeded(true);
+          await new Promise((r) => setTimeout(r, reducedMotion ? 350 : 950));
+        }
         setCreatedOrder(data.order as RealOrder);
         setSubmitted(result.data);
         clearCart();
@@ -735,9 +749,10 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={placing || backend.loading}
+              aria-busy={placing}
               className="mt-5 w-full rounded-full bg-primary-dark text-white font-semibold py-3 transition-[background-color,opacity] duration-200 hover:bg-primary-darker disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
             >
-              <SubmitLabel label={checkoutSubmitLabel({ status: backend.status, isProduction, placing, payMethod, loading: backend.loading })} />
+              <SubmitLabel placing={placing} succeeded={succeeded} label={checkoutSubmitLabel({ status: backend.status, isProduction, placing, payMethod, loading: backend.loading })} />
             </button>
             <p className="mt-3 text-xs text-center text-charcoal/65">
               {real
@@ -759,15 +774,41 @@ export default function CheckoutPage() {
   );
 }
 
-/** Submit label crossfade 0.15s; fixed 24px line so button height never changes. */
-function SubmitLabel({ label }: { label: string }) {
+/**
+ * Pay/place-order button states, inside the button itself: idle label,
+ * loader while placing, drawn checkmark on real success. Fixed 24px line
+ * and full width, so the button never changes size between states.
+ * Error simply returns to the idle label (placing=false, succeeded=false).
+ */
+function SubmitLabel({ label, placing, succeeded }: { label: string; placing: boolean; succeeded: boolean }) {
   const reduced = useReducedMotion();
+  const state = succeeded ? "success" : placing ? "placing" : label;
   return (
-    <span className="relative block h-6">
+    <span className="relative block h-6" role="status" aria-live="polite">
       <AnimatePresence mode="wait" initial={false}>
-        <motion.span key={label} className="absolute inset-0 flex items-center justify-center"
+        <motion.span key={state} className="absolute inset-0 flex items-center justify-center gap-2"
           initial={{ opacity: reduced ? 1 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: reduced ? 1 : 0 }}
-          transition={motionTransition(MOTION.crossfadeDurationS, reduced)}>{label}</motion.span>
+          transition={motionTransition(MOTION.crossfadeDurationS, reduced)}>
+          {succeeded ? (
+            <>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <motion.circle cx="12" cy="12" r="10" initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduced ? 0 : 0.45, ease: "easeOut" }} />
+                <motion.path d="m8 12.5 2.6 2.6L16 9.5" initial={{ pathLength: reduced ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduced ? 0 : 0.35, delay: reduced ? 0 : 0.3, ease: "easeOut" }} />
+              </svg>
+              Order placed
+            </>
+          ) : placing ? (
+            <>
+              <motion.svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"
+                animate={reduced ? { rotate: 0 } : { rotate: 360 }}
+                transition={reduced ? { duration: 0 } : { duration: 0.8, repeat: Infinity, ease: "linear" }}>
+                <circle cx="12" cy="12" r="9" opacity="0.3" />
+                <path d="M21 12a9 9 0 0 0-9-9" />
+              </motion.svg>
+              {label}
+            </>
+          ) : label}
+        </motion.span>
       </AnimatePresence>
     </span>
   );
