@@ -4,11 +4,10 @@ import { Show, UserButton } from "@clerk/nextjs";
 import { useDashboardLink } from "./admin-dashboard-link";
 
 /**
- * Signed-in avatar button. Loaded lazily (next/dynamic in header) so the
- * Clerk UI chunk is not in the storefront's initial bundle. ClerkProvider
- * itself stays in the root layout — account/admin/department pages and
- * this button need the session context; removing it per-route would
- * break auth state in the header.
+ * Signed-in avatar button. Loaded lazily (next/dynamic in header)
+ * inside a lazy ClerkScope, so signed-out storefront visitors load
+ * no Clerk JavaScript at all. Authenticated pages get their provider
+ * from the (clerk) route group layout.
  * Admin/staff also get a direct dashboard link in the account menu
  * (role verified server-side via /api/me/role).
  */

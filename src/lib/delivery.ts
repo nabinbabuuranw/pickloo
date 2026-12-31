@@ -78,9 +78,6 @@ export function deliveryFeePaisa(
   return zone.feePaisa;
 }
 
-export const DELIVERY_PENDING_LABEL = "Confirmed by phone";
-export const DELIVERY_PENDING_NOTE =
-  "Delivery charge is confirmed by phone after you place the order — no fee is added here.";
 
 /* ------------------------------------------------------------------ */
 /* DB delivery zones (zip-core replace, 2026-12-27)                    */

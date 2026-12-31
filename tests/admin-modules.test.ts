@@ -38,7 +38,7 @@ describe("admin nav (owner groups)", () => {
     const hrefs = ADMIN_NAV.map(([href]) => href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
     for (const href of hrefs) {
-      const page = join(process.cwd(), "src/app",
+      const page = join(process.cwd(), "src/app/(clerk)",
         href.replace(/^\//, ""), "page.tsx");
       expect(existsSync(page), `${href} -> ${page}`).toBe(true);
     }

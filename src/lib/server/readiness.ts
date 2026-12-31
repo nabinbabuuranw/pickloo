@@ -1,6 +1,6 @@
 import { paymentGatewayNames } from "./payments";
 import { query } from "./db";
-import { ownerEmailConfigured } from "./notifications";
+import { notificationChannels } from "./notify-order";
 import { minOrderTotalPaisa } from "@/lib/delivery";
 import { listDeliveryAreas } from "./delivery-areas";
 import { SITE } from "@/lib/site";
@@ -137,11 +137,14 @@ export async function getReadiness(): Promise<{
         : "Development keys (or none) in use. Create Clerk production instance, swap keys in Vercel env, verify signed-in flows.",
     },
     {
-      label: "Owner new-order email notification",
-      done: ownerEmailConfigured(),
-      detail: ownerEmailConfigured()
-        ? "Resend env configured — email sends on new orders (in-app notification always on)."
-        : "In-app notification to ADMIN_EMAILS is on. Email pending Resend env (RESEND_API_KEY, ORDER_NOTIFICATION_TO, ORDER_NOTIFICATION_FROM). WhatsApp pending provider choice.",
+      label: "Owner new-order email notification (+ Telegram / WhatsApp)",
+      done: (() => { const c = notificationChannels(); return c.email || c.telegram || c.whatsapp; })(),
+      detail: (() => { const c = notificationChannels();
+        const on = [c.email && "email", c.telegram && "Telegram", c.whatsapp && "WhatsApp"].filter(Boolean).join(", ");
+        return on
+          ? `Configured: ${on} (in-app notification always on).`
+          : "In-app notification to ADMIN_EMAILS is on. Email pending Resend env (RESEND_API_KEY, ORDER_NOTIFICATION_TO, ORDER_NOTIFICATION_FROM); Telegram pending TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID; WhatsApp pending Meta verification + WHATSAPP_* env.";
+      })(),
     },
     {
       label: "Site URL / SEO canonical",

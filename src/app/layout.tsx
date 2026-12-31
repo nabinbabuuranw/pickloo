@@ -10,8 +10,6 @@ import { DemoProvider } from "@/components/demo-provider";
 import { SITE } from "@/lib/site";
 import { PageTransition } from "@/components/page-transition";
 import { ScrollProgress } from "@/components/scroll-progress";
-import { ClerkProvider } from "@clerk/nextjs";
-import { clerkAppearance, clerkConfigured } from "@/lib/clerk";
 import { NewYearBar } from "@/components/new-year-bar";
 import { NewYearWish } from "@/components/new-year-wish";
 import { countdownLabel, newYearPhase } from "@/lib/new-year";
@@ -123,37 +121,22 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
-        {clerkConfigured ? (
-          <ClerkProvider appearance={clerkAppearance} signInUrl="/login" signUpUrl="/register">
-            <DemoProvider>
-              <StoreProvider>
-                <div data-page-shell className="flex flex-1 flex-col">
-                {nyPhase !== "off" && <NewYearBar phase={nyPhase} initialLabel={countdownLabel()} />}
-                {nyPhase !== "off" && <NewYearWish />}
-                <Header />
-                <div className="flex-1"><PageTransition>{children}</PageTransition></div>
-                <Footer />
-                </div>
-                <CartDrawer />
-                <SupportChat />
-              </StoreProvider>
-            </DemoProvider>
-          </ClerkProvider>
-        ) : (
-          <DemoProvider>
-            <StoreProvider>
-              <div data-page-shell className="flex flex-1 flex-col">
+        {/* Provider-free storefront: Clerk lives in the (clerk) route
+            group and the signed-in header avatar only, so signed-out
+            visitors download no Clerk JavaScript. */}
+        <DemoProvider>
+          <StoreProvider>
+            <div data-page-shell className="flex flex-1 flex-col">
               {nyPhase !== "off" && <NewYearBar phase={nyPhase} initialLabel={countdownLabel()} />}
               {nyPhase !== "off" && <NewYearWish />}
               <Header />
               <div className="flex-1"><PageTransition>{children}</PageTransition></div>
-                <Footer />
-              </div>
-                <CartDrawer />
-                <SupportChat />
-            </StoreProvider>
-          </DemoProvider>
-        )}
+              <Footer />
+            </div>
+            <CartDrawer />
+            <SupportChat />
+          </StoreProvider>
+        </DemoProvider>
       </body>
     </html>
   );

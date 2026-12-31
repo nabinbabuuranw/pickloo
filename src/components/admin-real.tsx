@@ -805,16 +805,3 @@ export function RealAuditPage() {
   );
 }
 
-/** Admin areas not yet wired to the DB: honest panel instead of demo data. */
-export function RealNotWiredPage({ title }: { title: string }) {
-  return (
-    <AdminShell title={title} error="">
-      <Card title={title}>
-        <p className="text-charcoal/65">
-          This admin area has no database records to show yet, so nothing is
-          displayed here rather than placeholder data.
-        </p>
-      </Card>
-    </AdminShell>
-  );
-}

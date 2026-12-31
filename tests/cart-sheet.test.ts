@@ -8,7 +8,7 @@ describe("cart sheet", () => {
     expect(css).toContain('html[data-cart-open="1"] [data-page-shell] { transform: scale(0.92); }');
     expect(drawer).toContain('dataset.cartOpen = "1"');
     expect(drawer).toContain("delete document.documentElement.dataset.cartOpen");
-    expect((layout.match(/data-page-shell/g) ?? []).length).toBe(2);
+    expect((layout.match(/data-page-shell/g) ?? []).length).toBe(1);
   });
   it("reduced motion: no scale; sheet is rounded floating panel", () => {
     expect(css).toContain('html[data-cart-open="1"] [data-page-shell] { transform: none; }');

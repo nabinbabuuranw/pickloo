@@ -28,7 +28,7 @@ describe("tapped photo morphs into the big photo", () => {
   it("every card surface carries the marker; gallery carries the name + share class", () => {
     for (const f of [
       "src/app/page.tsx",
-      "src/app/account/wishlist/page.tsx",
+      "src/app/(clerk)/account/wishlist/page.tsx",
       "src/components/quick-view.tsx",
       "src/components/product-gallery.tsx",
     ]) {

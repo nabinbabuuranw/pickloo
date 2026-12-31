@@ -21,17 +21,30 @@ describe("page-level skeletons", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("route skeletons exist for shop/product/categories/admin/root, null for cart/checkout/track/account", () => {
+  it("route skeletons exist for shop/product/categories/admin/root and the content routes", () => {
     for (const p of [
       "src/app/loading.tsx",
-      "src/app/admin/loading.tsx",
+      "src/app/(clerk)/admin/loading.tsx",
       "src/app/shop/loading.tsx",
       "src/app/products/[slug]/loading.tsx",
       "src/app/categories/loading.tsx",
+      "src/app/faq/loading.tsx",
+      "src/app/about/loading.tsx",
+      "src/app/contact/loading.tsx",
+      "src/app/privacy/loading.tsx",
+      "src/app/terms/loading.tsx",
+      "src/app/returns/loading.tsx",
+      "src/app/shipping/loading.tsx",
+      "src/app/best-sellers/loading.tsx",
+      "src/app/new-arrivals/loading.tsx",
+      "src/app/offers/loading.tsx",
+      "src/app/search/loading.tsx",
+      "src/app/delivery/loading.tsx",
     ]) expect(existsSync(p), p).toBe(true);
-    for (const p of ["cart", "checkout", "track-order", "account"]) {
+    for (const p of ["cart", "checkout", "track-order"]) {
       expect(readFileSync(`src/app/${p}/loading.tsx`, "utf8")).toContain("return null");
     }
+    expect(readFileSync("src/app/(clerk)/account/loading.tsx", "utf8")).toContain("return null");
   });
 
   it("shop keeps metadata + degraded banner behind Suspense", () => {
@@ -70,5 +83,43 @@ describe("exact card skeleton + 200ms crossfade", () => {
     const fade = readFileSync("src/components/motion/fade-image.tsx", "utf8");
     expect(fade).toContain("skeletonGone");
     expect(fade).toContain("opacity: loaded ? 0 : 1");
+  });
+});
+
+describe("shaped skeletons for cart and orders", () => {
+  const sk = readFileSync("src/components/skeleton.tsx", "utf8");
+  it("cart line copies the real cart line's box model", () => {
+    const cart = readFileSync("src/app/cart/page.tsx", "utf8");
+    for (const cls of ["rounded-[1.75rem]", "p-5 flex gap-5 items-center", "h-20 w-28"]) {
+      expect(sk).toContain(cls);
+      expect(cart).toContain(cls);
+    }
+    expect(cart).toContain("<SkeletonCart />");
+    expect(cart).not.toContain("SkeletonTable");
+    expect(cart).toContain("useDelayedFlag(!hydrated, 150, 300)");
+  });
+  it("order rows copy OrderRow's box model", () => {
+    const row = readFileSync("src/components/order-ui.tsx", "utf8");
+    for (const cls of ["rounded-2xl px-5 py-4", "flex flex-wrap gap-3 items-center justify-between"]) {
+      expect(sk).toContain(cls);
+      expect(row).toContain(cls);
+    }
+    const orders = readFileSync("src/app/(clerk)/account/orders/page.tsx", "utf8");
+    expect(orders).toContain("<SkeletonOrderList />");
+    expect(orders).toContain("useDelayedFlag(orders === null && !error, 150, 300)");
+    // error branch stays before the skeleton: never skeleton over a failure
+    expect(orders.indexOf("{error ?")).toBeLessThan(orders.indexOf(": showSkeleton ? <SkeletonOrderList />"));
+  });
+  it("gate holds 150ms and delayed flag minimum actually holds", () => {
+    const gate = readFileSync("src/components/skeleton-gate.tsx", "utf8");
+    expect(gate).toContain("delayMs = 150");
+    expect(gate).toContain('transition: "opacity 200ms ease-out"');
+    const delayed = readFileSync("src/components/delayed-skeleton.tsx", "utf8");
+    expect(delayed).toContain("minVisibleMs = 0");
+    expect(delayed).toContain("return show;");
+    expect(delayed).not.toContain("return active && show;");
+    for (const r of ["faq","privacy","search","delivery"]) {
+      expect(readFileSync(`src/app/${r}/loading.tsx`, "utf8")).toContain("<SkeletonGate>");
+    }
   });
 });

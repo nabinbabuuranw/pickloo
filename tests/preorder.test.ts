@@ -219,7 +219,7 @@ describe("schema, admin and surfaces", () => {
     expect(admin).toContain("Allow pre-orders when out of stock");
     expect(admin).toContain("no dispatch date is set");
     expect(ADMIN_NAV.map(([href]) => href)).toContain("/admin/preorders");
-    expect(read("src/app/admin/preorders/page.tsx")).toContain("Allocate stock");
+    expect(read("src/app/(clerk)/admin/preorders/page.tsx")).toContain("Allocate stock");
     expect(read("src/app/api/admin/preorders/route.ts")).toContain("allocatePreorderItem");
   });
   it("card, detail/sticky, quick view morph to Pre-order with badge", () => {

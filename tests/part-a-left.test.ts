@@ -4,7 +4,7 @@ const read = (p: string) => readFileSync(p, "utf8");
 describe("Part A leftovers", () => {
   it("admin banner + waiting count", () => {
     expect(read("src/lib/server/orders.ts")).toContain("ordersNeedingAction");
-    expect(read("src/app/admin/layout.tsx")).toContain("waiting to be confirmed");
+    expect(read("src/app/(clerk)/admin/layout.tsx")).toContain("waiting to be confirmed");
   });
   it("honest gateway + stock empty + eager first card", () => {
     expect(read("src/app/checkout/page.tsx")).toContain("Not available yet");

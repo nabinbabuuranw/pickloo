@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { SITE } from "@/lib/site";
-import { GATEWAYS, type GatewayId } from "@/lib/payments";
+import { GATEWAYS } from "@/lib/payments";
 import { verifyAttempt } from "@/lib/server/payments";
 export const dynamic = "force-dynamic";
 /**

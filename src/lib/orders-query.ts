@@ -16,6 +16,7 @@ export interface OrdersQuery {
   pageSize: number;
   /** Triage default: oldest waiting order first. */
   sort: "oldest" | "newest";
+  includeArchived: boolean;
 }
 
 function parseDate(value: string | null, endOfDay: boolean): Date | null {
@@ -60,6 +61,7 @@ export function parseOrdersQuery(params: URLSearchParams): OrdersQuery {
     page,
     pageSize,
     sort: params.get("sort") === "newest" ? "newest" : "oldest",
+    includeArchived: params.get("archived") === "1",
   };
 }
 
@@ -81,6 +83,10 @@ export function buildOrdersWhere(query: OrdersQuery): {
   // explicitly selected, so records/audit/finance are intact.
   if (!query.statuses.includes("cancelled"))
     clauses.push("status <> 'cancelled'");
+  // Archived orders leave the working list but never leave the database:
+  // aggregates/reports do not use this fragment and keep seeing the row.
+  if (!query.includeArchived)
+    clauses.push("archived_at IS NULL");
   if (query.from) clauses.push(`created_at >= ${bind(query.from.toISOString())}`);
   if (query.to) clauses.push(`created_at < ${bind(query.to.toISOString())}`);
   if (query.search) {

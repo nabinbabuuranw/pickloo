@@ -64,6 +64,5 @@ export const GALLERY_SEED: { url: string; caption: string }[] = [
 export const RETURN_STATUSES = [
   "requested", "approved", "rejected", "received", "completed", "closed",
 ] as const;
-export type ReturnStatus = (typeof RETURN_STATUSES)[number];
 
 export const REFUND_STATUSES = ["recorded", "processed", "cancelled"] as const;

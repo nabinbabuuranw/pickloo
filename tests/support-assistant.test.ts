@@ -119,9 +119,9 @@ describe("widget placement", () => {
     expect(w).toContain("useState(false)");
   });
   it("mounted once per layout branch, gaps admin-only", () => {
-    expect(read("src/app/layout.tsx").match(/<SupportChat \/>/g)).toHaveLength(2);
+    expect(read("src/app/layout.tsx").match(/<SupportChat \/>/g)).toHaveLength(1);
     expect(read("src/app/api/admin/support-gaps/route.ts")).toContain("requireAdmin()");
-    expect(read("src/app/admin/support/page.tsx")).toContain("AssistantGaps");
+    expect(read("src/app/(clerk)/admin/support/page.tsx")).toContain("AssistantGaps");
   });
   it("db tables additive", () => {
     const db = read("src/lib/server/db.ts");

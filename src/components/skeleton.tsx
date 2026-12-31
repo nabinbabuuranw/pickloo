@@ -1,3 +1,5 @@
+import { containerClass } from "@/lib/layout";
+
 /**
  * Page/panel skeleton primitives (2026-12-28). Shaped like the content
  * they replace, shimmer sweep via .shimmer in globals.css (flat tint
@@ -93,6 +95,161 @@ export function SkeletonTable({ rows = 5 }: { rows?: number }) {
           <Skeleton className="h-8 w-20 shrink-0 rounded-full" />
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Policy / FAQ / about / contact: PageShell header, then policy cards. */
+export function SkeletonPolicyPage({ cards = 3 }: { cards?: number }) {
+  return (
+    <main className={containerClass("py-12 sm:py-16")} aria-busy="true">
+      <Skeleton className="h-3 w-40 rounded-full" />
+      <div className="mt-3 flex h-12 items-center sm:h-14">
+        <Skeleton className="h-9 w-2/3 max-w-md rounded-2xl sm:h-11" />
+      </div>
+      <div className="mt-3 flex h-6 items-center">
+        <Skeleton className="h-4 w-full max-w-3xl rounded-full" />
+      </div>
+      <div className="mt-8 max-w-3xl space-y-6">
+        {Array.from({ length: cards }, (_, c) => (
+          <div key={c} aria-hidden="true" className="bg-white rounded-[2rem] border border-line shadow-card p-8">
+            <div className="flex h-7 items-center"><Skeleton className="h-5 w-1/3 rounded-full" /></div>
+            {[0, 1, 2].map((r) => (
+              <div key={r} className="mt-3 flex h-5 items-center">
+                <Skeleton className={`h-3.5 rounded-full ${r === 2 ? "w-2/3" : "w-full"}`} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <p className="sr-only" role="status">Loading…</p>
+    </main>
+  );
+}
+
+/** Collection and search routes: same shape as shop/loading.tsx. */
+export function SkeletonCollectionPage({ cards = 6 }: { cards?: number }) {
+  return (
+    <main className={containerClass("py-12")} aria-busy="true">
+      <Skeleton className="h-11 w-64 max-w-full rounded-2xl" />
+      <Skeleton className="mt-4 h-5 w-full max-w-xl rounded-full" />
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Skeleton className="h-11 w-56 rounded-full" />
+        <Skeleton className="h-11 w-40 rounded-full" />
+        <Skeleton className="h-11 w-40 rounded-full" />
+      </div>
+      <div className="mt-8"><SkeletonProductGrid count={cards} /></div>
+      <p className="sr-only" role="status">Loading products…</p>
+    </main>
+  );
+}
+
+/** Delivery areas: 3 zone cards, then 2 district tables. */
+export function SkeletonDeliveryPage() {
+  return (
+    <main className={containerClass("py-12 sm:py-16")} aria-busy="true">
+      <Skeleton className="h-3 w-40 rounded-full" />
+      <div className="mt-3 flex h-12 items-center sm:h-14">
+        <Skeleton className="h-9 w-2/3 max-w-md rounded-2xl sm:h-11" />
+      </div>
+      <div className="mt-3 flex h-6 items-center">
+        <Skeleton className="h-4 w-full max-w-3xl rounded-full" />
+      </div>
+      <div className="mt-8 mb-8 grid gap-3 sm:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} aria-hidden="true" className="rounded-2xl border border-line bg-white p-4">
+            <div className="flex h-5 items-center"><Skeleton className="h-4 w-24 rounded-full" /></div>
+            <div className="mt-1 flex h-5 items-center"><Skeleton className="h-4 w-32 rounded-full" /></div>
+            <div className="mt-1 flex h-4 items-center"><Skeleton className="h-3 w-20 rounded-full" /></div>
+          </div>
+        ))}
+      </div>
+      <div className="space-y-8">
+        {[0, 1].map((s) => (
+          <div key={s}>
+            <div className="flex h-7 items-center"><Skeleton className="h-5 w-40 rounded-full" /></div>
+            <div className="mt-3 rounded-[2rem] border border-line bg-white p-5 shadow-card">
+              <div className="space-y-3">
+                {[0, 1, 2, 3].map((r) => (
+                  <div key={r} className="flex h-6 items-center"><Skeleton className="h-4 w-full rounded-full" /></div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="sr-only" role="status">Loading delivery areas…</p>
+    </main>
+  );
+}
+
+/** One cart line: same p-5, gap-5, h-20 w-28 image, 3 rows and 44px controls. */
+export function SkeletonCartLine() {
+  return (
+    <div aria-hidden="true" className="bg-white rounded-[1.75rem] border border-line shadow-card p-5 flex gap-5 items-center">
+      <Skeleton className="h-20 w-28 shrink-0 rounded-2xl" />
+      <div className="flex-1 min-w-0">
+        <div className="flex h-6 items-center"><Skeleton className="h-4 w-2/3 rounded-full" /></div>
+        <div className="flex h-5 items-center"><Skeleton className="h-3.5 w-1/2 rounded-full" /></div>
+        <div className="mt-3 flex items-center gap-3">
+          <Skeleton className="h-11 w-[7.5rem] rounded-full" />
+          <Skeleton className="h-4 w-16 rounded-full" />
+        </div>
+      </div>
+      <div className="flex h-5 w-16 shrink-0 items-center"><Skeleton className="h-4 w-full rounded-full" /></div>
+    </div>
+  );
+}
+
+/** Cart page: same grid and summary column as the real page. */
+export function SkeletonCart({ lines = 3 }: { lines?: number }) {
+  return (
+    <div className="grid gap-6 lg:grid-cols-3" role="status" aria-label="Loading your cart">
+      <div className="lg:col-span-2 space-y-4">
+        {Array.from({ length: lines }, (_, i) => <SkeletonCartLine key={i} />)}
+      </div>
+      <div aria-hidden="true" className="bg-white rounded-[1.75rem] border border-line shadow-card p-6 h-fit">
+        <div className="flex h-7 items-center"><Skeleton className="h-5 w-40 rounded-full" /></div>
+        <div className="mt-4 space-y-2.5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex h-5 items-center justify-between">
+              <Skeleton className="h-3.5 w-24 rounded-full" />
+              <Skeleton className="h-3.5 w-16 rounded-full" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex h-6 items-center justify-between border-t border-line pt-3">
+          <Skeleton className="h-4 w-28 rounded-full" />
+          <Skeleton className="h-4 w-20 rounded-full" />
+        </div>
+      </div>
+      <span className="sr-only">Loading your cart…</span>
+    </div>
+  );
+}
+
+/** One order row: same wrapper, same left block, same badge cluster. */
+export function SkeletonOrderRow() {
+  return (
+    <div aria-hidden="true" className="flex flex-wrap gap-3 items-center justify-between border border-line rounded-2xl px-5 py-4">
+      <div>
+        <div className="flex h-6 items-center"><Skeleton className="h-4 w-40 rounded-full" /></div>
+        <div className="flex h-5 items-center"><Skeleton className="h-3.5 w-56 max-w-full rounded-full" /></div>
+      </div>
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-6 w-20 rounded-full" />
+        <Skeleton className="h-6 w-24 rounded-full" />
+        <div className="flex h-6 w-20 items-center"><Skeleton className="h-4 w-full rounded-full" /></div>
+      </div>
+    </div>
+  );
+}
+
+export function SkeletonOrderList({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="space-y-3" role="status" aria-label="Loading orders">
+      {Array.from({ length: rows }, (_, i) => <SkeletonOrderRow key={i} />)}
+      <span className="sr-only">Loading orders…</span>
     </div>
   );
 }

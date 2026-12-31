@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { isPackshot, type Product, productAlt } from "@/lib/products";
-import { formatNpr } from "@/lib/money";
 import { useStore } from "./store-provider";
 import { LiquidHeart } from "./liquid-heart";
 import { motion, useReducedMotion } from "motion/react";

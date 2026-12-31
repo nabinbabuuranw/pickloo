@@ -16,7 +16,7 @@ describe("unslop",()=>{
   expect(read("src/app/page.tsx")).not.toContain("cine-glow");
  });
  it("cart skeleton + read error",()=>{
-  expect(read("src/app/cart/page.tsx")).toContain("SkeletonTable");
+  expect(read("src/app/cart/page.tsx")).toContain("SkeletonCart");
   expect(read("src/app/cart/page.tsx")).toContain("could not read your saved cart");
   expect(read("src/components/store-provider.tsx")).toContain("cartReadError");
  });

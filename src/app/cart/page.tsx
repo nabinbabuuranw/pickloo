@@ -17,7 +17,8 @@ import { CartIcon } from "@/components/cart-icon";
 import { maxQuantityForStock, storefrontStockLabel } from "@/lib/stock";
 import { cartPreorderSummary, formatPreorderDate, PREORDER_MAX_QUANTITY } from "@/lib/preorder";
 import { ScrollReveal } from "@/components/scroll-reveal";
-import { SkeletonTable } from "@/components/skeleton";
+import { SkeletonCart } from "@/components/skeleton";
+import { useDelayedFlag } from "@/components/delayed-skeleton";
 import { DeliveryPromise } from "@/components/delivery-promise";
 
 export default function CartPage() {
@@ -31,16 +32,14 @@ export default function CartPage() {
   const coupon = backend.dbConfigured
     ? undefined
     : db.coupons.find((c) => c.code === couponCode.trim().toUpperCase() && couponCode.trim() !== "");
+  const showCartSkeleton = useDelayedFlag(!hydrated, 150, 300);
   const totals = calculateOrderTotals(lines.map((l) => ({ ...l, categoryId: PRODUCTS.find((p) => p.id === l.productId)?.category })), coupon, null, { customerId: db.profile.id, usages: db.couponUsages });
 
   return (
     <PageShell title="Your Cart" intro="Cart is saved on this device.">
-      {!hydrated ? (
-        <div className="bg-white rounded-[1.75rem] border border-line shadow-card p-8" role="status" aria-label="Loading your cart">
-          <SkeletonTable rows={3} />
-          <span className="sr-only">Loading your cart…</span>
-        </div>
-      ) : cartReadError && lines.length === 0 ? (
+      {showCartSkeleton ? (
+        <SkeletonCart />
+      ) : !hydrated ? null : cartReadError && lines.length === 0 ? (
         <div className="rounded-[1.75rem] border border-warning-border bg-warning-soft p-8 text-warning" role="alert">
           <p className="font-bold">We could not read your saved cart.</p>
           <p className="mt-1 text-sm">Your saved items were not changed. Reload the page to try again, or browse the shop to start a new cart.</p>

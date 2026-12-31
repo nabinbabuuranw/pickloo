@@ -1,0 +1,182 @@
+import {
+  logEmailAttempt,
+  notifyOwnerNewOrder,
+  ownerEmailConfigured,
+} from "./notifications";
+
+/** One payload. Every owner channel reads this and nothing else. */
+export type NewOrderNotice = {
+  id: string;
+  customerName: string;
+  phone: string;
+  totalPaisa: number;
+  district?: string;
+  itemsLabel?: string;
+  deliveryLabel?: string;
+  hasPreorder?: boolean;
+  email?: string;
+};
+
+export type NotificationChannels = {
+  email: boolean;
+  telegram: boolean;
+  whatsapp: boolean;
+};
+
+type Env = Record<string, string | undefined>;
+type FetchFn = typeof fetch;
+
+export function telegramConfigured(env: Env = process.env): boolean {
+  return Boolean(env.TELEGRAM_BOT_TOKEN?.trim() && env.TELEGRAM_CHAT_ID?.trim());
+}
+
+export function whatsappConfigured(env: Env = process.env): boolean {
+  return Boolean(
+    env.WHATSAPP_TOKEN?.trim() &&
+      env.WHATSAPP_PHONE_NUMBER_ID?.trim() &&
+      env.WHATSAPP_OWNER_NUMBER?.trim(),
+  );
+}
+
+/** Booleans only — never a secret, prefix or length. */
+export function notificationChannels(env: Env = process.env): NotificationChannels {
+  return {
+    email: ownerEmailConfigured(env),
+    telegram: telegramConfigured(env),
+    whatsapp: whatsappConfigured(env),
+  };
+}
+
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const clampParam = (s: string) =>
+  (s.replace(/\s+/g, " ").trim() || "-").slice(0, 1024);
+const totalLabel = (n: NewOrderNotice) =>
+  (n.totalPaisa / 100).toLocaleString("en-IN");
+
+export async function sendTelegram(
+  notice: NewOrderNotice,
+  env: Env = process.env,
+  fetchFn: FetchFn = fetch,
+): Promise<void> {
+  const res = await fetchFn(
+    `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN!.trim()}/sendMessage`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: env.TELEGRAM_CHAT_ID!.trim(),
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+        text: [
+          `<b>New ${notice.hasPreorder ? "PRE-ORDER " : ""}order ${esc(notice.id)}</b>`,
+          `${esc(notice.customerName)} · ${esc(notice.phone)}`,
+          notice.district ? `District: ${esc(notice.district)}` : "",
+          notice.itemsLabel ? `Items: ${esc(notice.itemsLabel)}` : "",
+          notice.deliveryLabel ? `Delivery: ${esc(notice.deliveryLabel)}` : "",
+          `Total: Rs. ${totalLabel(notice)}`,
+        ].filter(Boolean).join("\n"),
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`Telegram ${res.status}`);
+}
+
+export async function sendWhatsApp(
+  notice: NewOrderNotice,
+  env: Env = process.env,
+  fetchFn: FetchFn = fetch,
+): Promise<void> {
+  const res = await fetchFn(
+    `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID!.trim()}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.WHATSAPP_TOKEN!.trim()}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to: env.WHATSAPP_OWNER_NUMBER!.trim().replace(/\D/g, ""),
+        type: "template",
+        template: {
+          name: "pickloo_new_order",
+          language: { code: "en" },
+          components: [{
+            type: "body",
+            parameters: [
+              notice.id,
+              notice.customerName,
+              notice.phone,
+              notice.itemsLabel ?? "Pickloo jars",
+              totalLabel(notice),
+            ].map((text) => ({ type: "text", text: clampParam(text) })),
+          }],
+        },
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(`WhatsApp ${res.status}`);
+}
+
+type Transport = {
+  name: "email" | "telegram" | "whatsapp";
+  enabled: (env: Env) => boolean;
+  send: (notice: NewOrderNotice, env: Env, fetchFn: FetchFn) => Promise<void>;
+  /** Email wrapper writes in-app rows, so retrying it would duplicate them. */
+  retry: boolean;
+};
+
+const TRANSPORTS: Transport[] = [
+  {
+    name: "email",
+    // Always run: in-app rows are the durable record even when Resend
+    // env is missing (the wrapper logs not-configured honestly).
+    enabled: () => true,
+    send: async (notice) => { await notifyOwnerNewOrder(notice); },
+    retry: false,
+  },
+  { name: "telegram", enabled: telegramConfigured, send: sendTelegram, retry: true },
+  { name: "whatsapp", enabled: whatsappConfigured, send: sendWhatsApp, retry: true },
+];
+
+export type NotifyDeps = {
+  env?: Env;
+  fetchFn?: FetchFn;
+  delayMs?: number;
+  log?: (kind: string, ref: string, status: string, detail?: string) => Promise<void>;
+  transports?: Transport[];
+};
+
+/**
+ * Fan out to every configured channel. One retry (2s) for transports
+ * that throw; then log failed and stop. Never throws: a notification
+ * failure must never change the order, stock or response.
+ */
+export async function notifyNewOrder(
+  notice: NewOrderNotice,
+  deps: NotifyDeps = {},
+): Promise<void> {
+  const env = deps.env ?? process.env;
+  const fetchFn = deps.fetchFn ?? fetch;
+  const log = deps.log ?? logEmailAttempt;
+  const delayMs = deps.delayMs ?? 2000;
+  await Promise.all((deps.transports ?? TRANSPORTS).map(async (t) => {
+    if (!t.enabled(env)) return;
+    try {
+      await t.send(notice, env, fetchFn);
+      if (t.name !== "email") await log(`owner-${t.name}`, notice.id, "sent");
+    } catch (first) {
+      if (!t.retry) return;
+      await new Promise((r) => setTimeout(r, delayMs));
+      try {
+        await t.send(notice, env, fetchFn);
+        await log(`owner-${t.name}`, notice.id, "sent", "after retry");
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : "failed";
+        await log(`owner-${t.name}`, notice.id, "failed", detail.slice(0, 120));
+      }
+      void first;
+    }
+  }));
+}

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ViewTransition, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { DIST, MOTION, motionTransition, productViewTransitionName } from "@/lib/motion";

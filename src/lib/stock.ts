@@ -23,10 +23,6 @@ export const STOCK_MOVEMENT_KINDS = [
 ] as const;
 export type StockMovementKind = (typeof STOCK_MOVEMENT_KINDS)[number];
 
-export function isStockMovementKind(v: unknown): v is StockMovementKind {
-  return typeof v === "string" &&
-    (STOCK_MOVEMENT_KINDS as readonly string[]).includes(v);
-}
 
 export type StockStatus = "in" | "low" | "out" | "unknown";
 

@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { SITE } from "@/lib/site";
 import { fieldErrors, normaliseNepalMobile, trackOrderSchema } from "@/lib/validation";
-import { Field, PageShell, PendingNotice, inputClass } from "@/components/ui";
+import { Field, PageShell, inputClass } from "@/components/ui";
 import { useDemo } from "@/components/demo-provider";
 import { Badge, Card } from "@/components/dashboard";
 import { OrderTimeline, statusTone } from "@/components/order-ui";

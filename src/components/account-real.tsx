@@ -106,16 +106,3 @@ export function RealSettingsPage() {
   );
 }
 
-export function RealAccountNotWiredPage({ title }: { title: string }) {
-  return (
-    <DashboardShell kind="account" title={title} real>
-      <Card title={title}>
-        <p className="text-charcoal/65">
-          This area is not connected yet, so nothing is shown here rather than
-          placeholder data. Orders, addresses, profile, reviews and support
-          are live in the other sections.
-        </p>
-      </Card>
-    </DashboardShell>
-  );
-}

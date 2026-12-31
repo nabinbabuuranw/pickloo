@@ -17,6 +17,12 @@ import { useScrollFlag } from "./use-scroll-flag";
 
 // Lazy-load Clerk UI out of the storefront initial bundle.
 const HeaderAuth = dynamic(() => import("./header-auth"), { ssr: false });
+// Provider for the avatar only, also lazy: signed-out visitors load
+// neither the avatar nor Clerk itself.
+const ClerkScope = dynamic(
+  () => import("./clerk-scope").then((m) => m.ClerkScope),
+  { ssr: false },
+);
 import { clerkConfigured, hasClerkSessionCookie } from "@/lib/clerk";
 
 const NAV = [
@@ -187,7 +193,9 @@ export function Header() {
             <Link href="/account" className="hidden px-2 py-2 text-sm font-medium hover:text-primary-dark min-[420px]:inline" aria-label="Customer dashboard">
               Account
             </Link>
-            {clerkConfigured && hasSession && <HeaderAuth />}
+            {clerkConfigured && hasSession && (
+              <ClerkScope><HeaderAuth /></ClerkScope>
+            )}
             <Link
               href="/shop?wishlist=1"
               className="relative grid min-h-11 min-w-11 place-items-center px-2 py-2 text-sm font-medium hover:text-primary-dark"
@@ -233,12 +241,13 @@ export function Header() {
         </div>
 
         <nav aria-label="Primary" className="hidden lg:flex items-center gap-1 border-t border-charcoal/5">
-          {NAV.map((item) => {
+          {NAV.map((item, i) => {
             const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={i < 4 ? undefined : false}
                 aria-current={active ? "page" : undefined}
                 className={`px-3.5 py-3 text-[13px] font-semibold uppercase tracking-[0.08em] border-b-2 focus-visible:outline-2 focus-visible:outline-primary-dark ${
                   active
@@ -262,6 +271,7 @@ export function Header() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false}
                   onClick={() => setMenuOpen(false)}
                   className="px-3 py-2 rounded-lg text-sm font-medium hover:bg-warm hover:text-primary-dark"
                 >

@@ -13,7 +13,6 @@ const isProtectedRoute = createRouteMatcher([
   "/inventory(.*)", "/delivery-dashboard(.*)", "/finance(.*)",
 ]);
 
-const isAdminRoute = createRouteMatcher(["/admin(.*)"]);
 
 function loginUrlFor(req: NextRequest): string {
   // Admin area gets the admin-branded sign-in; /admin/login itself is public.

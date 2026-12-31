@@ -8,7 +8,9 @@ import {
 } from "@/lib/order-status";
 import { normaliseNepalMobile, type CheckoutInput } from "@/lib/validation";
 import type { RealOrder } from "@/lib/orders-shared";
-import { notify, notifyCustomerOrderConfirmation, notifyOwnerNewOrder } from "./notifications";
+import { notify, notifyCustomerOrderConfirmation } from "./notifications";
+import { notifyNewOrder } from "./notify-order";
+import { after } from "next/server";
 import { deliveryStatusForOrder } from "@/lib/roles";
 import { minOrderError } from "@/lib/delivery";
 import {
@@ -74,6 +76,8 @@ function rowToOrder(row: any, items: any[], history: any[]): RealOrder {
     })),
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
+    archivedAt: row.archived_at ? new Date(row.archived_at).toISOString() : null,
+    archivedBy: row.archived_by ?? null,
   };
 }
 
@@ -281,8 +285,9 @@ export async function createOrder(
       await notifyLowStockAlerts(stockAlerts).catch(() => undefined);
       const order = await getOrderById(id);
       if (!order) throw new Error("Order was created but could not be loaded");
-      // Owner alert (in-app always; email only if Resend configured).
-      await notifyOwnerNewOrder({
+      // Notifications run after the response: checkout never waits on
+      // Resend/Telegram/Meta, and a channel failure cannot fail the order.
+      const notice = {
         id: order.id, customerName: order.customerName,
         phone: order.phone, totalPaisa: order.totalPaisa,
         district: order.district,
@@ -294,13 +299,17 @@ export async function createOrder(
         itemsLabel: order.items
           .map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g${i.isPreorder ? ` (PRE-ORDER${formatPreorderDate(i.preorderDispatchDate) ? `, dispatch by ${formatPreorderDate(i.preorderDispatchDate)}` : ""})` : ""}`).join(", "),
         hasPreorder: order.hasPreorder,
-      }).catch(() => undefined);
-      await notifyCustomerOrderConfirmation({
-        id: order.id, customerName: order.customerName, email: order.email,
-        totalPaisa: order.totalPaisa, paymentMethod,
-        itemsLabel: order.items.map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g${i.isPreorder ? " (pre-order)" : ""}`).join(", "),
-        hasPreorder: order.hasPreorder,
-      }).catch(() => undefined);
+      };
+      const notifyAll = async () => {
+        await notifyNewOrder(notice).catch(() => undefined);
+        await notifyCustomerOrderConfirmation({
+          id: order.id, customerName: order.customerName, email: order.email,
+          totalPaisa: order.totalPaisa, paymentMethod,
+          itemsLabel: order.items.map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g${i.isPreorder ? " (pre-order)" : ""}`).join(", "),
+          hasPreorder: order.hasPreorder,
+        }).catch(() => undefined);
+      };
+      try { after(notifyAll); } catch { void notifyAll(); }
       return order;
     } catch (err: any) {
       if (err?.code === "23505" && idempotencyKey) {

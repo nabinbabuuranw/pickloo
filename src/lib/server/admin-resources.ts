@@ -819,5 +819,19 @@ export async function adminArchive(
     await auditLog(actor, action, id);
     return rows.length > 0;
   }
+  if (resource === "orders") {
+    // Cancelled-only, idempotent: a second call matches no row -> 404.
+    const rows = await query(
+      `UPDATE orders SET archived_at = now(), archived_by = $2
+        WHERE id = $1 AND status = 'cancelled' AND archived_at IS NULL
+        RETURNING id, status, archived_at, archived_by`,
+      [id, actor],
+    );
+    if (rows.length) await auditLog(actor, "order.archive", id, {
+      entity: "order", entityId: id, actorRole: ADMIN_ROLE,
+      after: rows[0],
+    });
+    return rows.length > 0;
+  }
   throw new Error(`Archive not supported for ${resource}`);
 }

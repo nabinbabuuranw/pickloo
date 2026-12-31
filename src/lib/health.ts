@@ -22,6 +22,8 @@ export interface HealthInput {
   siteUrl: string;
   /** Configured gateway names only — never keys or merchant codes. */
   paymentGateways?: string[];
+  /** Configured booleans only — never values. */
+  notificationChannels?: { email: boolean; telegram: boolean; whatsapp: boolean };
 }
 
 export function buildHealthStatus(input: HealthInput) {
@@ -54,6 +56,7 @@ export function buildHealthStatus(input: HealthInput) {
       ...(down ? ["database-unhealthy"] : []),
     ],
     paymentGateways: input.paymentGateways ?? [],
+    notificationChannels: input.notificationChannels ?? { email: input.ownerEmailConfigured, telegram: false, whatsapp: false },
     siteUrl: input.siteUrl,
   };
 }

@@ -6,6 +6,7 @@ import { json } from "@/lib/server/http";
 import { ownerEmailConfigured } from "@/lib/server/notifications";
 import { SITE } from "@/lib/site";
 import { paymentGatewayNames } from "@/lib/server/payments";
+import { notificationChannels } from "@/lib/server/notify-order";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ export async function GET() {
       ownerEmailConfigured: ownerEmailConfigured(),
       siteUrl: SITE.url,
       paymentGateways: paymentGatewayNames(),
+      notificationChannels: notificationChannels(),
     }),
   );
 }

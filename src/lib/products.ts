@@ -145,9 +145,6 @@ export function getProductById(id: string): Product | undefined {
   return PRODUCTS.find((p) => p.id === id);
 }
 
-export function relatedProducts(product: Product, limit = 3): Product[] {
-  return PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category).slice(0, limit);
-}
 
 export function productAlt(product: Product): string {
   const base = `${product.name} ${product.weightGrams}g chicken pickle jar`;

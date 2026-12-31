@@ -54,6 +54,8 @@ export interface RealOrder {
   history: { status: OrderStatus; at: string; note: string }[];
   createdAt: string;
   updatedAt: string;
+  archivedAt?: string | null;
+  archivedBy?: string | null;
 }
 
 export interface RealAddress {

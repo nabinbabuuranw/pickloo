@@ -255,14 +255,14 @@ describe("ledger-first structure (no stock write without a movement)", () => {
   });
 
   it("admin UI: real inventory screen, dashboard low-stock card, order flag", () => {
-    expect(read("src/app/admin/inventory/page.tsx"))
+    expect(read("src/app/(clerk)/admin/inventory/page.tsx"))
       .toContain("RealInventoryPage");
     const screen = read("src/components/admin-inventory.tsx");
     for (const needle of ["Bulk adjust", "Restock (purchase in)",
       "Movement history", "days cover", "cost/jar", "Not counted"])
       expect(screen).toContain(needle);
     expect(read("src/components/admin-core.tsx")).toContain("Low stock (");
-    expect(read("src/app/admin/orders/page.tsx"))
+    expect(read("src/app/(clerk)/admin/orders/page.tsx"))
       .toContain("stock unknown at order");
   });
 

@@ -3,11 +3,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useDemo } from "./demo-provider";
-import { LogoMark, Wordmark } from "./brand";
+import { Wordmark } from "./brand";
 import { can, ROLES, ROLE_LABELS, type Permission, type Role } from "@/lib/demo-db";
 import { ADMIN_NAV, ADMIN_NAV_GROUPS } from "@/lib/admin-nav";
 import { clerkConfigured } from "@/lib/clerk";
-import { useUser } from "@clerk/nextjs";
+import dynamic from "next/dynamic";
 import { SkeletonStats, SkeletonTable } from "./skeleton";
 import { useDelayedFlag } from "./delayed-skeleton";
 
@@ -77,14 +77,10 @@ function LockIcon() {
   );
 }
 
-/** Signed-in admin email (Clerk). Only mounted when Clerk is configured,
- *  so useUser always runs inside ClerkProvider. */
-function AdminEmailFooter() {
-  const { user } = useUser();
-  const email = user?.primaryEmailAddress?.emailAddress;
-  if (!email) return null;
-  return <p className="mb-1 truncate font-semibold text-white/80" title={email}>{email}</p>;
-}
+// Lazy: keeps @clerk/nextjs out of this module (public track-order
+// imports Card/Badge from here). Mounts only in the admin shell,
+// inside the (clerk) route group's provider.
+const AdminEmailFooter = dynamic(() => import("./admin-email-footer"), { ssr: false });
 
 export function DemoBanner() {
   return (
@@ -311,8 +307,4 @@ export function Skeleton() {
       <span className="sr-only">Loading…</span>
     </div>
   );
-}
-export function useHydratedDemo() {
-  const demo = useDemo();
-  return demo;
 }

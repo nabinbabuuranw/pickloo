@@ -274,6 +274,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS orders_idempotency_idx
 ALTER TABLE products ADD COLUMN IF NOT EXISTS sku TEXT NOT NULL DEFAULT '';
 ALTER TABLE support_tickets ADD COLUMN IF NOT EXISTS assigned_to TEXT NOT NULL DEFAULT '';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS assigned_staff_email TEXT NOT NULL DEFAULT '';
+-- Cancelled-order archive (2026-12-31): admin working-list filter only.
+-- Row, totals and aggregates untouched; no hard delete.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS archived_by TEXT;
+CREATE INDEX IF NOT EXISTS orders_archived_idx ON orders (archived_at);
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS stock_deducted BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS stock_restored BOOLEAN NOT NULL DEFAULT false;
 CREATE TABLE IF NOT EXISTS staff_roles (

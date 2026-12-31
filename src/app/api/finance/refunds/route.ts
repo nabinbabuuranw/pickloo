@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { query, withTransaction } from "@/lib/server/db";
+import { withTransaction } from "@/lib/server/db";
 import { requireModule } from "@/lib/server/rbac";
 import { auditLog } from "@/lib/server/audit";
 import { notify } from "@/lib/server/notifications";

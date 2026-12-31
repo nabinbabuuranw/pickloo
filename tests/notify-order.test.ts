@@ -1,0 +1,68 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import {
+  notificationChannels, notifyNewOrder, sendTelegram, sendWhatsApp,
+} from "@/lib/server/notify-order";
+
+const notice = {
+  id: "PKL-123456", customerName: "A <b>B</b>", phone: "98XXXXXXXX",
+  totalPaisa: 95000, district: "Sunsari", itemsLabel: "2 × Jar 250g",
+};
+
+describe("order notification channels", () => {
+  it("reports configured booleans only", () => {
+    expect(notificationChannels({})).toEqual({ email: false, telegram: false, whatsapp: false });
+    expect(notificationChannels({
+      TELEGRAM_BOT_TOKEN: "x", TELEGRAM_CHAT_ID: "1",
+      WHATSAPP_TOKEN: "x", WHATSAPP_PHONE_NUMBER_ID: "2", WHATSAPP_OWNER_NUMBER: "9779",
+    })).toEqual({ email: false, telegram: true, whatsapp: true });
+  });
+
+  it("telegram escapes HTML and posts to bot API", async () => {
+    const fetchFn = vi.fn(async () => new Response("{}", { status: 200 }));
+    await sendTelegram(notice, { TELEGRAM_BOT_TOKEN: "tok", TELEGRAM_CHAT_ID: "42" }, fetchFn as never);
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain("/bottok/sendMessage");
+    const body = JSON.parse(String(init.body));
+    expect(body.chat_id).toBe("42");
+    expect(body.text).toContain("A &lt;b&gt;B&lt;/b&gt;");
+    expect(body.text).toContain("Rs. 950");
+  });
+
+  it("whatsapp sends clamped template params, digits-only number", async () => {
+    const fetchFn = vi.fn(async () => new Response("{}", { status: 200 }));
+    await sendWhatsApp({ ...notice, itemsLabel: "a\nb" },
+      { WHATSAPP_TOKEN: "t", WHATSAPP_PHONE_NUMBER_ID: "9", WHATSAPP_OWNER_NUMBER: "+977 98-1" },
+      fetchFn as never);
+    const body = JSON.parse(String((fetchFn.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(body.to).toBe("977981");
+    expect(body.template.name).toBe("pickloo_new_order");
+    expect(body.template.components[0].parameters).toHaveLength(5);
+    expect(body.template.components[0].parameters[3].text).toBe("a b");
+  });
+
+  it("retries once then logs failed, never throws", async () => {
+    const fetchFn = vi.fn(async () => new Response("no", { status: 500 }));
+    const log = vi.fn(async () => {});
+    await notifyNewOrder(notice, {
+      env: { TELEGRAM_BOT_TOKEN: "tok", TELEGRAM_CHAT_ID: "42" },
+      fetchFn: fetchFn as never, delayMs: 1, log,
+      transports: undefined,
+    });
+    // email transport hits DB-less notify (caught) + telegram twice
+    expect(fetchFn.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(log).toHaveBeenCalledWith("owner-telegram", notice.id, "failed", "Telegram 500");
+  });
+
+  it("order path uses after() and keeps checkout email optional", () => {
+    const orders = readFileSync("src/lib/server/orders.ts", "utf8");
+    expect(orders).toContain("after(notifyAll)");
+    expect(orders).toContain("notifyCustomerOrderConfirmation");
+    const validation = readFileSync("src/lib/validation.ts", "utf8");
+    expect(validation).toMatch(/email: z\.union/);
+    const env = readFileSync(".env.example", "utf8");
+    for (const n of ["ORDER_NOTIFICATION_TO", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
+      "WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_OWNER_NUMBER"])
+      expect(env).toContain(`${n}=`);
+  });
+});
