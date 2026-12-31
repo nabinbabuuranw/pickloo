@@ -1,4 +1,9 @@
-/** Named stacking layers — one source of truth for z-index. */
+/** Named stacking layers — one source of truth for z-index.
+ *
+ * The winter snow backdrop is the only layer below 0 (z-index: -1, set in
+ * globals.css). It is deliberately absent from this map: nothing on the site
+ * should ever be placed behind it.
+ */
 export const LAYERS = {
   header: 40,
   bottomNav: 40,

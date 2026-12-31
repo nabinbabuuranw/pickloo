@@ -13,6 +13,7 @@ import { ScrollProgress } from "@/components/scroll-progress";
 import { NewYearBar } from "@/components/new-year-bar";
 import { NewYearWish } from "@/components/new-year-wish";
 import { countdownLabel, newYearPhase } from "@/lib/new-year";
+import { SnowLayer } from "@/components/snow-layer";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -135,6 +136,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </div>
             <CartDrawer />
             <SupportChat />
+            <SnowLayer />
           </StoreProvider>
         </DemoProvider>
       </body>

@@ -479,3 +479,23 @@ h1, h2 { text-wrap: balance; }
 /* ===== B · One jar, told well (owner pick 2026-12-31, replaces shelf) ===== */
 .pk-story p strong { font-family: var(--font-display); }
 @media (min-width: 1024px) { .pk-buy-panel { position: sticky; top: 6rem; } }
+
+/* ===== Winter snow backdrop (2027-01-01) =====
+   One fixed canvas behind everything: z-index -1 keeps it under every card,
+   control and line of text. Numbers/season in src/lib/snow.ts. */
+[data-snow-layer] {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  contain: layout paint;
+}
+html[data-cart-open="1"] [data-snow-layer] { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  [data-snow-layer] { display: none !important; }
+}
+@media print {
+  [data-snow-layer] { display: none !important; }
+}
