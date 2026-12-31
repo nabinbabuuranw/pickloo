@@ -13,12 +13,12 @@ describe("prompt12 mobile bottom nav icons", () => {
   it("24px icon above 11px label, 44px+ tap target", () => {
     expect(header).toContain("width: 24, height: 24");
     expect(header).toContain("text-[11px]");
-    expect(header).toContain("min-h-14 min-w-11");
+    expect(header).toContain("min-h-12 min-w-11");
     expect(header).toContain("flex-col items-center");
   });
   it("active brand red + heavier/filled, others muted, aria-current", () => {
     expect(header).toContain('aria-current={active ? "page" : undefined}');
-    expect(header).toContain("font-extrabold text-primary-dark");
+    expect(header).toContain("font-extrabold"); expect(readFileSync("src/app/globals.css","utf8")).toContain(".pk-nav a[aria-current=\"page\"]");
     expect(header).toContain("text-charcoal/65");
     expect(header).toContain("strokeWidth: active ? 2.5 : 1.8");
   });

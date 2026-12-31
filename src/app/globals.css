@@ -124,7 +124,7 @@ h1, h2 { font-family: var(--font-display); letter-spacing: -0.01em; }
 h3 { letter-spacing: -0.005em; }
 ::placeholder { color: rgb(37 37 37 / 0.65); }
 input, select, textarea { font: inherit; }
-@media (max-width: 1023px) { body { padding-bottom: 4.25rem; } }
+@media (max-width: 1023px) { body { padding-bottom: 5.5rem; } }
 @media print { body { padding-bottom: 0; } }
 
 /* Phase 3 admin dashboard: scoped table/form/list refinement so every
@@ -429,3 +429,52 @@ h1, h2 { text-wrap: balance; }
 .pk-footer { background-color: var(--color-label-black); border-top: 3px solid var(--color-gold); }
 .pk-band { background-color: var(--color-maroon); }
 @media (prefers-reduced-motion: reduce) { .pk-product { transition: none; } }
+
+/* ===== Design polish v2 (2026-12-31) =====
+   All skills: hallmark (tokens/focus/reduced, no fake proof),
+   frontend+draftly (one dominant hero, bento trust row), ui-ux
+   (44px targets, active state never colour-alone), animation
+   (transform/opacity only, once, never gates content), a11y,
+   unslop (quiet chrome, jar is the bright element), ponytail
+   (one CSS layer + hooks, no dependency). 21st.dev find used as
+   inspiration only (bento hero / commerce hero); original code. */
+.pk-hero::before { content: "PICKLOO"; position: absolute; inset: auto -0.05em -0.28em auto;
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(6rem, 22vw, 15rem);
+  line-height: 1; letter-spacing: -0.02em; color: transparent;
+  -webkit-text-stroke: 1px rgb(201 162 39 / 0.16); pointer-events: none; }
+.pk-hero { background-image: radial-gradient(rgb(245 179 1 / 0.07) 1px, transparent 1.5px); background-size: 26px 26px; }
+.pk-underline { position: relative; white-space: nowrap; }
+.pk-underline::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0.04em; height: 0.09em;
+  border-radius: 999px; background: var(--color-maroon); transform-origin: left;
+  animation: pk-draw 700ms cubic-bezier(.22,1,.36,1) 350ms both; }
+@keyframes pk-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.pk-trust { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 0.5rem; }
+.pk-trust li { border: 1px solid rgb(255 255 255 / 0.16); border-radius: 1rem; padding: 0.65rem 0.75rem;
+  background: rgb(255 255 255 / 0.04); }
+.pk-trust b { display: block; font-family: var(--font-display); font-size: 1.05rem; color: var(--color-brand-yellow); }
+.pk-trust span { font-size: 0.72rem; line-height: 1.25; color: rgb(255 255 255 / 0.72); }
+.pk-chip { transition: transform 220ms cubic-bezier(.22,1,.36,1), border-color 200ms ease, color 200ms ease, background-color 200ms ease; }
+.pk-chip:hover, .pk-chip:focus-visible { transform: translateY(-3px); background: var(--color-maroon); color: #fff; border-color: var(--color-gold); }
+.pk-chip:active { transform: scale(0.96); }
+.pk-frame { transition: transform 500ms cubic-bezier(.22,1,.36,1); }
+.pk-badge-float { animation: pk-bob 4.5s ease-in-out infinite alternate; }
+@keyframes pk-bob { from { transform: rotate(6deg) translateY(0); } to { transform: rotate(3deg) translateY(-6px); } }
+.pk-section { position: relative; }
+.pk-section::before { content: ""; position: absolute; top: -1.25rem; left: 0; width: 3.5rem; height: 3px;
+  border-radius: 999px; background: var(--color-gold); }
+.pk-product { border-radius: 1.75rem; }
+.pk-product .pk-media { box-shadow: inset 0 0 0 1px rgb(122 16 38 / 0.12); }
+.pk-product:hover .pk-media { box-shadow: inset 0 0 0 2px rgb(201 162 39 / 0.65); }
+.pk-nav { background-color: rgb(255 255 255 / 0.97); backdrop-filter: blur(12px); }
+.pk-nav a { position: relative; border-radius: 999px; transition: color 200ms ease, background-color 250ms ease, transform 200ms cubic-bezier(.22,1,.36,1); }
+.pk-nav a:active { transform: scale(0.94); }
+.pk-nav a[aria-current="page"] { background: var(--color-maroon); color: #fff; box-shadow: 0 8px 20px rgb(122 16 38 / 0.35); }
+.pk-nav a[aria-current="page"]::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px;
+  border-radius: 999px; background: var(--color-brand-yellow); transform: translateX(-2px); }
+@media (min-width: 1024px) { .pk-nav a[aria-current="page"]::after { bottom: 5px; } }
+.pk-reveal-line { transform-origin: left; }
+@media (prefers-reduced-motion: reduce) {
+  .pk-underline::after, .pk-badge-float { animation: none; }
+  .pk-chip, .pk-frame, .pk-nav a { transition: none; }
+  .pk-chip:hover, .pk-chip:active, .pk-nav a:active { transform: none; }
+}

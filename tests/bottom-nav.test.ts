@@ -8,7 +8,7 @@ describe("primary navigation at the bottom", () => {
   it("five core items, categories included, cart badge + safe area kept", () => {
     for (const href of ['"/"', '"/shop"', '"/categories"', '"/cart"', '"/account"'])
       expect(header).toContain(`href: ${href}`);
-    expect(header).toContain("pb-[env(safe-area-inset-bottom)]");
+    expect(header).toContain("bottom-[calc(0.5rem+env(safe-area-inset-bottom))]");
     expect(header).toContain("Math.min(count, 99)");
     expect(header).toContain('aria-label="Primary"');
   });
@@ -29,6 +29,6 @@ describe("primary navigation at the bottom", () => {
   });
   it("cart sheet still hides the nav; footer clears the fixed bar", () => {
     expect(css).toContain('nav[aria-label="Primary"]');
-    expect(footer).toContain("pb-[calc(3.5rem+env(safe-area-inset-bottom))]");
+    expect(footer).toContain("pb-[calc(5.5rem+env(safe-area-inset-bottom))]");
   });
 });

@@ -49,7 +49,7 @@ export async function Footer() {
   const phone = settings?.phone || SITE.phoneDisplay;
   const email = settings?.email || SITE.email;
   return (
-    <footer className="pk-footer pb-[calc(3.5rem+env(safe-area-inset-bottom))] text-white lg:pb-24">
+    <footer className="pk-footer pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-white lg:pb-24">
       <div className={containerClass("py-14 sm:py-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-5")}>
         <div className="lg:col-span-2">
           <Wordmark tone="light" className="text-3xl" />

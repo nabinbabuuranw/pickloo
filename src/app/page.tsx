@@ -57,7 +57,7 @@ function SectionHeading({
   );
 }
 
-const sectionClass = containerClass("mt-16 sm:mt-24");
+const sectionClass = containerClass("pk-section mt-20 sm:mt-28");
 const primaryButton =
   "cine-btn rounded-full bg-primary-dark text-white font-semibold hover:bg-primary-darker transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark";
 const outlineButton =
@@ -93,7 +93,7 @@ export default async function HomePage() {
             </Eyebrow>
             <HeroIntro>
             <h1 className="mt-6 text-[clamp(2.6rem,13.5vw,4.5rem)] font-bold leading-[0.95] tracking-tight [overflow-wrap:anywhere] sm:text-7xl lg:text-8xl">
-              The Taste<br />of <span className="italic text-brand-yellow">Nepal,</span><br />
+              The Taste<br />of <span className="pk-underline italic text-brand-yellow">Nepal,</span><br />
               <span className="text-secondary-light">Reimagined.</span>
             </h1>
             <p className="mt-6 max-w-md text-base leading-relaxed text-white/75 sm:text-lg">
@@ -111,6 +111,11 @@ export default async function HomePage() {
               <Link href="/shop" className={`${primaryButton} px-7 py-3`}>Shop the Jars →</Link>
               <Link href="/about" className="rounded-full border border-white/40 px-7 py-3 font-semibold text-white transition-colors hover:border-secondary-light hover:text-secondary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-light">Our Story</Link>
             </div>
+            <ul className="pk-trust mt-8 max-w-lg" aria-label="Pickloo facts">
+              <li><b>3 jars</b><span>250g, 500g and 1kg</span></li>
+              <li><b>COD</b><span>Cash on delivery, Nepal</span></li>
+              <li><b>Inaruwa</b><span>Made in Sunsari, Nepal</span></li>
+            </ul>
             </HeroIntro>
           </div>
           <div className="relative lg:col-span-5 lg:-mt-4">
@@ -124,11 +129,11 @@ export default async function HomePage() {
                 className="object-cover"
               /></ScrollParallax>
               <LogoMark className="absolute left-4 top-4 h-14 w-14 ring-2 ring-gold/70" />
-              <span className="absolute right-4 top-5 rotate-6 rounded-full bg-maroon px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">Chicken Pickle</span>
+              <span className="pk-badge-float absolute right-4 top-5 rotate-6 rounded-full bg-maroon px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">Chicken Pickle</span>
             </div></ScrollReveal>
             <div className="mx-auto mt-5 flex max-w-sm items-center justify-between gap-3 text-sm">
               {PRODUCTS.map((p) => (
-                <Link key={p.id} href={`/products/${p.slug}`} className="rounded-full border border-white/25 px-4 py-2 font-bold transition-colors hover:border-primary-light hover:text-primary-light">{p.weightGrams}g</Link>
+                <Link key={p.id} href={`/products/${p.slug}`} className="pk-chip rounded-full border border-white/25 px-4 py-2 text-center font-bold">{p.weightGrams}g <span className="block text-[11px] font-semibold opacity-80">{formatNpr(p.pricePaisa)}</span></Link>
               ))}
             </div>
           </div>

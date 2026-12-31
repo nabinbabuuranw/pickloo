@@ -19,7 +19,7 @@ describe("mobile product sticky bar owns add to cart", () => {
   });
 
   it("keeps the bar offset and z-index unchanged", () => {
-    expect(actions).toContain("bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 lg:hidden");
+    expect(actions).toContain("bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 lg:hidden");
   });
 
   it("moves Ask us clear of the bar on product pages only", () => {

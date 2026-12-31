@@ -158,7 +158,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
         )}
       </div>
       {/* Sticky mobile add-to-cart bar */}
-      <div ref={stickyRef} className={`fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 lg:hidden ${cartDrawerOpen ? "hidden" : ""} bg-white shadow-dialog border-t border-line px-4 py-3 flex items-center gap-3`}>
+      <div ref={stickyRef} className={`fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 lg:hidden ${cartDrawerOpen ? "hidden" : ""} bg-white shadow-dialog border-t border-line px-4 py-3 flex items-center gap-3`}>
         <div className="min-w-0">
           <p className="truncate text-sm font-bold">{product.name} {product.weightGrams}g</p>
           <p className="text-sm font-extrabold text-primary-dark"><MoneyValue paisa={product.pricePaisa} rollKey="product-price-sticky" /></p>

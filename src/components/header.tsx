@@ -250,7 +250,7 @@ export function Header() {
         at the header's bottom edge instead of the viewport's. */}
       <nav
         aria-label="Primary"
-        className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(37_37_37/0.08)] lg:inset-x-auto lg:left-1/2 lg:bottom-5 lg:flex lg:-translate-x-1/2 lg:items-center lg:gap-1 lg:rounded-full lg:border lg:p-1.5 lg:pb-1.5 lg:shadow-dialog ${NO_DESKTOP_PILL.some((r) => pathname.startsWith(r)) ? "lg:hidden" : ""}`}
+        className={`pk-nav fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-full border border-line p-1.5 shadow-dialog lg:inset-x-auto lg:left-1/2 lg:bottom-5 lg:flex lg:-translate-x-1/2 lg:items-center lg:gap-1 ${NO_DESKTOP_PILL.some((r) => pathname.startsWith(r)) ? "lg:hidden" : ""}`}
       >
         {[...BOTTOM_NAV.slice(0, 3), ...BOTTOM_NAV_DESKTOP_EXTRA, ...BOTTOM_NAV.slice(3)].map((item) => {
           const desktopOnly = BOTTOM_NAV_DESKTOP_EXTRA.some((e) => e.href === item.href);
@@ -269,7 +269,7 @@ export function Header() {
               {...(item.href === "/cart" ? { "data-cart-target": "mobile" } : {})}
               aria-current={active ? "page" : undefined}
               aria-label={item.href === "/cart" ? `Cart, ${count} item${count === 1 ? "" : "s"}` : item.label}
-              className={`${desktopOnly ? "hidden lg:flex" : "flex"} min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none focus-visible:outline-2 focus-visible:outline-primary-dark lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-4 lg:text-[13px] ${active ? "font-extrabold text-primary-dark lg:bg-warm" : "font-semibold text-charcoal/65 hover:text-primary-dark"}`}
+              className={`${desktopOnly ? "hidden lg:flex" : "flex"} min-h-12 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none focus-visible:outline-2 focus-visible:outline-primary-dark lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-4 lg:text-[13px] ${active ? "font-extrabold" : "font-semibold text-charcoal/65 hover:text-primary-dark"}`}
             >
               <motion.span className="relative block h-6 w-6 shrink-0" animate={{ scale: active && !reduced ? MOTION.bottomNavActiveScale : 1 }} transition={motionTransition(MOTION.bottomNavDurationS, reduced)}>
                 <BottomNavIcon name={item.label} active={active} />
