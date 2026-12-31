@@ -58,7 +58,7 @@ export function SkeletonProductCard() {
 
 export function SkeletonProductGrid({ count = 3 }: { count?: number }) {
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading products">
+    <div className="shelf-grid grid gap-5 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading products">
       {Array.from({ length: count }, (_, i) => (
         <SkeletonProductCard key={i} />
       ))}
@@ -186,8 +186,8 @@ export function SkeletonDeliveryPage() {
 /** One cart line: same p-5, gap-5, h-20 w-28 image, 3 rows and 44px controls. */
 export function SkeletonCartLine() {
   return (
-    <div aria-hidden="true" className="bg-white rounded-[1.75rem] border border-line shadow-card p-5 flex gap-5 items-center">
-      <Skeleton className="h-20 w-28 shrink-0 rounded-2xl" />
+    <div aria-hidden="true" className="shelf-line bg-white rounded-[1.75rem] border border-line shadow-card p-4 flex gap-4 items-center">
+      <Skeleton className="aspect-[4/3] w-24 shrink-0 rounded-2xl sm:w-28" />
       <div className="flex-1 min-w-0">
         <div className="flex h-6 items-center"><Skeleton className="h-4 w-2/3 rounded-full" /></div>
         <div className="flex h-5 items-center"><Skeleton className="h-3.5 w-1/2 rounded-full" /></div>
@@ -204,11 +204,11 @@ export function SkeletonCartLine() {
 /** Cart page: same grid and summary column as the real page. */
 export function SkeletonCart({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-3" role="status" aria-label="Loading your cart">
-      <div className="lg:col-span-2 space-y-4">
+    <div className="shelf-cart grid gap-4 lg:grid-cols-3" role="status" aria-label="Loading your cart">
+      <div className="lg:col-span-2 space-y-3">
         {Array.from({ length: lines }, (_, i) => <SkeletonCartLine key={i} />)}
       </div>
-      <div aria-hidden="true" className="bg-white rounded-[1.75rem] border border-line shadow-card p-6 h-fit">
+      <div aria-hidden="true" className="shelf-panel bg-white rounded-[1.75rem] border border-line shadow-card p-5 h-fit">
         <div className="flex h-7 items-center"><Skeleton className="h-5 w-40 rounded-full" /></div>
         <div className="mt-4 space-y-2.5">
           {[0, 1, 2].map((i) => (

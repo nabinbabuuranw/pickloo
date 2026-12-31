@@ -169,7 +169,7 @@ export function ProductDetailActions({ product }: { product: Product }) {
             onActivate={onStickyActivate}
             cappedLabel={`Only ${maxQuantity} left`}
             compact
-            className="px-5"
+            className="min-w-[8.5rem] px-5"
             height="h-11"
           />
         </div>

@@ -113,7 +113,7 @@ export default async function ProductPage({
   };
 
   return (
-    <main data-morph-root className={containerClass("py-10 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-10")}>
+    <main data-morph-root className={containerClass("shelf-page py-6 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-10 lg:pt-8")}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
@@ -122,7 +122,7 @@ export default async function ProductPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      <nav aria-label="Breadcrumb" className="text-sm text-charcoal/65">
+      <nav aria-label="Breadcrumb" className="shelf-crumb text-sm text-charcoal/75">
         <Link href="/" className="hover:text-primary-dark">Home</Link> {" / "}
         <MorphLink slug={product.slug} href="/shop" className="hover:text-primary-dark">Shop</MorphLink> {" / "}
         <Link href="/categories" className="hover:text-primary-dark">Categories</Link> {" / "}
@@ -143,7 +143,7 @@ export default async function ProductPage({
         </div>
       )}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-2">
+      <div className="mt-3 grid gap-6 lg:grid-cols-2">
         {/* Gallery is the LCP element: never wrapped in a reveal. */}
         <ProductGallery product={product} />
 
@@ -153,9 +153,10 @@ export default async function ProductPage({
           <h1 className="mt-2 text-4xl sm:text-5xl font-extrabold text-charcoal">
             {product.name} {product.weightGrams}g Chicken Pickle
           </h1>
-          <p className="mt-1 text-charcoal/65">Net weight: {product.weightGrams}g</p>
-          <p className="mt-4">
+          <p className="mt-1 text-charcoal/75">Net weight: {product.weightGrams}g</p>
+          <p className="shelf-tag mt-3">
             <span className="text-3xl font-extrabold text-primary-dark"><MoneyValue paisa={product.pricePaisa} rollKey="product-price" /></span>
+            <span className="text-sm font-semibold text-charcoal/75">{product.weightGrams}g jar</span>
           </p>
           {(() => {
             const purchase = purchaseState({
@@ -189,34 +190,34 @@ export default async function ProductPage({
                 pricePaisa: p.pricePaisa,
               }))}
             />
-            <p className="mt-1.5 text-xs text-charcoal/50">Each size is its own product page.</p>
+            <p className="mt-1.5 text-xs text-charcoal/75">Each size is its own product page.</p>
           </div>
           <p className="mt-4 text-charcoal/75 leading-relaxed">{product.description}</p>
 
-          <dl className="pk-product mt-6 bg-white rounded-2xl border border-line divide-y divide-charcoal/10 text-sm">
+          <dl className="shelf-panel pk-product mt-5 bg-white rounded-2xl border border-line divide-y divide-charcoal/10 text-sm">
             <div className="flex justify-between px-5 py-3">
-              <dt className="text-charcoal/65">Net weight</dt>
+              <dt className="text-charcoal/75">Net weight</dt>
               <dd className="font-medium">{product.food?.netWeight?.trim() || `${product.weightGrams}g`}</dd>
             </div>
             {product.stock != null && (
               <div className="flex justify-between px-5 py-3">
-                <dt className="text-charcoal/65">Availability</dt>
+                <dt className="text-charcoal/75">Availability</dt>
                 <dd className="font-medium">{storefrontStockLabel(product.stock, product.lowStockThreshold) ?? "In stock"}</dd>
               </div>
             )}
             {product.sku?.trim() && (
               <div className="flex justify-between px-5 py-3">
-                <dt className="text-charcoal/65">SKU</dt>
+                <dt className="text-charcoal/75">SKU</dt>
                 <dd className="font-medium">{product.sku}</dd>
               </div>
             )}
             <div className="flex justify-between px-5 py-3">
-              <dt className="text-charcoal/65">Delivery charge</dt>
+              <dt className="text-charcoal/75">Delivery charge</dt>
               <dd className="font-medium text-right">Shown at checkout by district &amp; area · <Link href="/delivery" className="font-semibold text-primary-dark underline">Fees</Link></dd>
             </div>
             {foodRows.filter((r) => r.label !== "Net weight").map((row) => (
               <div key={row.label} className="flex justify-between gap-6 px-5 py-3">
-                <dt className="text-charcoal/65 shrink-0">{row.label}</dt>
+                <dt className="text-charcoal/75 shrink-0">{row.label}</dt>
                 <dd className="font-medium text-right">{row.value}</dd>
               </div>
             ))}
@@ -241,11 +242,11 @@ export default async function ProductPage({
         speed={50}
         direction="right"
         gapRem={2.25}
-        className="mt-10 rounded-2xl border border-gold/40 bg-primary-dark py-3.5 text-sm font-black uppercase tracking-[0.18em] text-white sm:text-base"
+        className="mt-8 rounded-2xl border border-gold/40 bg-primary-dark py-3.5 text-sm font-black uppercase tracking-[0.18em] text-white sm:text-base"
         items={["Made in Nepal", "Small batch", "Cash on delivery", "250g", "500g", "1000g"]}
       />
 
-      <section lang="ne" className="mt-8 rounded-2xl border border-line bg-white p-5">
+      <section lang="ne" className="mt-6 rounded-2xl border border-line bg-white p-5">
         <h2 className="text-lg font-bold">पिक्लुको चिकन अचार</h2>
         <p className="mt-2 text-sm text-charcoal/75">
           मसालेदार चिकन अचार, इनारुवा–१, सुनसरीमा हातले बनाइएको। २५० ग्राम, ५०० ग्राम र १ किलोको जारमा उपलब्ध।
@@ -255,7 +256,7 @@ export default async function ProductPage({
       <ScrollReveal><ProductTabs product={product} /></ScrollReveal>
 
       {/* Reviews */}
-      <section className="mt-14" aria-labelledby="product-reviews-heading">
+      <section className="mt-10" aria-labelledby="product-reviews-heading">
         <h2 id="product-reviews-heading" className="text-2xl font-extrabold text-charcoal">
           Reviews
         </h2>
@@ -264,11 +265,11 @@ export default async function ProductPage({
 
       {/* Related */}
       {related.length > 0 && (
-        <section className="mt-14" aria-labelledby="related-heading">
+        <section className="mt-10" aria-labelledby="related-heading">
           <h2 id="related-heading" className="text-2xl font-extrabold text-charcoal">
             You May Also Like
           </h2>
-          <div className="skeleton-crossfade mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="shelf-grid skeleton-crossfade mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

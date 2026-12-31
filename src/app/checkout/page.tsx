@@ -437,8 +437,8 @@ export default function CheckoutPage() {
           </div>
         </section>
       ) : (
-        <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2 bg-white rounded-[2rem] border border-line shadow-card p-6 sm:p-8 space-y-5">
+        <form onSubmit={onSubmit} noValidate className="shelf-checkout grid gap-4 lg:grid-cols-3">
+          <div className="shelf-panel lg:col-span-2 bg-white rounded-[2rem] border border-line shadow-card p-5 sm:p-6 space-y-4">
             <h2 className="text-lg font-extrabold text-charcoal">Delivery Details</h2>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Full name" htmlFor="fullName" error={errors.fullName}>
@@ -621,7 +621,7 @@ export default function CheckoutPage() {
             </fieldset>
           </div>
 
-          <aside className="bg-white rounded-[1.75rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
+          <aside className="shelf-panel bg-white rounded-[1.75rem] border border-line shadow-card p-5 h-fit" aria-label="Order summary">
             <h2 className="text-lg font-extrabold text-charcoal">Order Summary</h2>
             <ul className="mt-4 divide-y divide-charcoal/10 text-sm">
               {lines.map((line) => {
@@ -650,8 +650,8 @@ export default function CheckoutPage() {
               })}
             </ul>
             <dl className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between"><dt className="text-charcoal/65">Subtotal</dt><dd className="font-semibold"><MoneyValue paisa={subtotalPaisa} /></dd></div>
-              <div className="flex justify-between"><dt className="text-charcoal/65">Delivery charge</dt><dd>{
+              <div className="flex justify-between"><dt className="text-charcoal/75">Subtotal</dt><dd className="font-semibold"><MoneyValue paisa={subtotalPaisa} /></dd></div>
+              <div className="flex justify-between"><dt className="text-charcoal/75">Delivery charge</dt><dd>{
                 deliveryPreview && selectedArea
                   ? deliveryPreview.status === "charged" ? formatNpr(deliveryPreview.feePaisa)
                     : deliveryPreview.status === "free" ? "Free"

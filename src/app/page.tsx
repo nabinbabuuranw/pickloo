@@ -46,10 +46,10 @@ function SectionHeading({
           {title}
         </h2>
         <span aria-hidden="true" className="cine-heading-line" />
-        {note && <p className="mt-3 text-sm text-charcoal/65 max-w-2xl">{note}</p>}
+        {note && <p className="mt-2 text-sm text-charcoal/75 max-w-2xl">{note}</p>}
       </div>
       {href && (
-        <Link href={href} className="shrink-0 text-sm font-semibold text-primary-dark hover:underline">
+        <Link href={href} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary-dark hover:underline">
           {linkLabel}
         </Link>
       )}
@@ -57,7 +57,7 @@ function SectionHeading({
   );
 }
 
-const sectionClass = containerClass("pk-section mt-20 sm:mt-28");
+const sectionClass = containerClass("pk-section mt-12 sm:mt-16");
 const primaryButton =
   "cine-btn rounded-full bg-primary-dark text-white font-semibold hover:bg-primary-darker transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark";
 const outlineButton =
@@ -164,7 +164,7 @@ export default async function HomePage() {
           ].map((item) => (
             <div key={item.title} className="px-6 py-5 text-center">
               <p className="font-bold text-charcoal">{item.title}</p>
-              <p className="text-sm text-charcoal/65 mt-0.5">{item.text}</p>
+              <p className="text-sm text-charcoal/75 mt-0.5">{item.text}</p>
             </div>
           ))}
         </div>
@@ -207,7 +207,7 @@ export default async function HomePage() {
             <SectionHeading id={`collection-${collection.slug}`}
               eyebrow="Collection" title={collection.name}
               note={collection.description || undefined} href="/shop" />
-            <ScrollStagger className="skeleton-crossfade mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ScrollStagger className="shelf-grid skeleton-crossfade mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((product) => (
                 <ScrollStaggerItem key={product.id}><ProductCard product={product} /></ScrollStaggerItem>
               ))}
@@ -236,19 +236,19 @@ export default async function HomePage() {
               </div>
               <div className="min-w-0">
                 <h3 className="text-xl font-extrabold text-charcoal">{category.name}</h3>
-                <p className="mt-1.5 text-sm text-charcoal/65">{category.description}</p>
+                <p className="mt-1.5 text-sm text-charcoal/75">{category.description}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {PRODUCTS.map((p) => (
                     <Link
                       key={p.id}
                       href={`/products/${p.slug}`}
-                      className="rounded-full border border-primary-dark/50 text-primary-dark text-xs font-bold px-3 py-1.5 hover:bg-primary-dark hover:text-white transition-colors"
+                      className="inline-flex min-h-11 items-center rounded-full border border-primary-dark/50 text-primary-dark text-xs font-bold px-3 py-1.5 hover:bg-primary-dark hover:text-white transition-colors"
                     >
                       {p.weightGrams}g
                     </Link>
                   ))}
                 </div>
-                <Link href="/shop" className="inline-block mt-4 text-sm font-semibold text-primary-dark hover:underline">
+                <Link href="/shop" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-dark hover:underline">
                   Shop the category →
                 </Link>
               </div>
@@ -316,7 +316,7 @@ export default async function HomePage() {
           note="The full Pickloo Family range — three jar sizes, one signature flavour."
           href="/best-sellers"
         />
-        <AutoRow label="The Pickloo Family" className="skeleton-crossfade mt-6">
+        <AutoRow label="The Pickloo Family" className="shelf-grid skeleton-crossfade mt-4">
           {PRODUCTS.map((product) => <ProductCard key={product.id} product={product} />)}
         </AutoRow>
       </section>

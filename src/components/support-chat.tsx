@@ -210,7 +210,7 @@ export function SupportChat() {
             <a className="font-semibold underline" href={SITE.phoneHref}>{SITE.phoneDisplay}</a>.
           </p>
         )}
-        <p className="sr-only" role="status">{busy ? "Pickloo support is replying" : ""}</p>
+        <p className="sr-only" role="status">{busy ? "Pickloo support is replying" : messages.filter((m)=>m.role==="assistant").at(-1)?.content ?? ""}</p>
         <div ref={endRef} />
       </div>
 

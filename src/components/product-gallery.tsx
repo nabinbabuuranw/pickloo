@@ -180,7 +180,7 @@ export function ProductGallery({ product }: { product: Product }) {
           </ViewTransition>
         </span>
       </button>
-      <p className="text-center text-xs text-charcoal/45 mt-2 px-6">
+      <p className="text-center text-xs text-charcoal/75 mt-2 px-6">
         Drag to tilt · swipe for photos · tap to enlarge.
       </p>
       <div className="mt-4 flex flex-wrap justify-center gap-3 px-4" aria-label="Product photos">
@@ -194,9 +194,9 @@ export function ProductGallery({ product }: { product: Product }) {
       </div>
       <div className="mt-3 flex snap-x snap-mandatory justify-center gap-2" aria-label="Jar sizes">
         {PRODUCTS.map((p) => p.id === product.id ? (
-          <span key={p.id} aria-current="true" className="rounded-full bg-charcoal px-4 py-1.5 text-xs font-bold text-white">{p.weightGrams}g</span>
+          <span key={p.id} aria-current="true" className="inline-flex min-h-11 items-center rounded-full bg-charcoal px-4 py-1.5 text-xs font-bold text-white">{p.weightGrams}g</span>
         ) : (
-          <MorphLink key={p.id} slug={p.slug} href={`/products/${p.slug}`} onClick={() => hapticTick(reduced)} className="snap-center rounded-full border border-charcoal/25 px-4 py-1.5 text-xs font-bold hover:border-primary-dark hover:text-primary-dark">{p.weightGrams}g</MorphLink>
+          <MorphLink key={p.id} slug={p.slug} href={`/products/${p.slug}`} onClick={() => hapticTick(reduced)} className="inline-flex min-h-11 snap-center items-center rounded-full border border-charcoal/25 px-4 py-1.5 text-xs font-bold hover:border-primary-dark hover:text-primary-dark">{p.weightGrams}g</MorphLink>
         ))}
       </div>
 
@@ -219,7 +219,7 @@ export function ProductGallery({ product }: { product: Product }) {
               type="button"
               onClick={() => setLightboxOpen(false)}
               aria-label="Close enlarged view"
-              className="absolute top-4 right-4 w-10 h-10 rounded-full border border-charcoal/20 text-lg hover:border-primary-dark hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-primary-dark"
+              className="absolute top-4 right-4 w-11 h-11 rounded-full border border-charcoal/20 text-lg hover:border-primary-dark hover:text-primary-dark focus-visible:outline-2 focus-visible:outline-primary-dark"
             >
               ×
             </button>
@@ -229,7 +229,7 @@ export function ProductGallery({ product }: { product: Product }) {
             <p className="text-center text-sm font-semibold mt-3">
               {product.name} · {product.weightGrams}g
             </p>
-            <p className="text-center text-xs text-charcoal/50 mt-1">{current.alt}</p>
+            <p className="text-center text-xs text-charcoal/75 mt-1">{current.alt}</p>
           </motion.div>
         </motion.div>
       )}

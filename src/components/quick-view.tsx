@@ -44,6 +44,14 @@ export function QuickView({
     closeRef.current?.focus();
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
+      if (e.key === "Tab") {
+        const panel = closeRef.current?.closest('[role="dialog"]');
+        const f = panel?.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input,select,textarea,[tabindex]:not([tabindex="-1"])');
+        if (!f?.length) return;
+        const first=f[0], last=f[f.length-1];
+        if (e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
+        else if (!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}
+      }
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -75,7 +83,7 @@ export function QuickView({
             type="button"
             onClick={onClose}
             aria-label="Close quick view"
-            className="w-9 h-9 rounded-full border border-charcoal/15 hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
+            className="w-11 h-11 rounded-full border border-charcoal/15 hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
           >
             <span aria-hidden="true">✕</span>
           </button>
@@ -109,7 +117,7 @@ export function QuickView({
               <div className="flex items-center border border-charcoal/20 rounded-full" aria-label="Quantity">
                 <button
                   type="button"
-                  className="w-9 h-11 rounded-l-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
+                  className="w-11 h-11 rounded-l-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
                   aria-label={`Decrease quantity of ${product.name}`}
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 >
@@ -118,7 +126,7 @@ export function QuickView({
                 <span className="w-8 text-center text-sm font-semibold" aria-live="polite">{quantity}</span>
                 <button
                   type="button"
-                  className="w-9 h-11 rounded-r-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
+                  className="w-11 h-11 rounded-r-full hover:bg-warm focus-visible:outline-2 focus-visible:outline-primary-dark"
                   aria-label={`Increase quantity of ${product.name}`}
                   disabled={quantity >= maxQuantity}
                   onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
