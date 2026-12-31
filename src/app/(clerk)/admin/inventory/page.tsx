@@ -33,7 +33,7 @@ function DemoInventoryPage() {
             <div className="space-y-3">{db.products.map((p) => (
               <article key={p.id} className="border border-charcoal/10 rounded-2xl p-4">
                 <div className="flex flex-wrap gap-2 items-center justify-between">
-                  <p className="font-bold">{p.name} {p.weightGrams}g</p>
+                  <p className="font-bold">{p.name} {p.weightGrams} gm</p>
                   <div className="flex gap-2 items-center">
                     <Badge tone={p.stock === 0 ? "red" : p.stock <= p.lowStockThreshold ? "amber" : "green"}>
                       {p.stock === 0 ? "Out of stock (demo)" : `Demo stock ${p.stock}`}</Badge>

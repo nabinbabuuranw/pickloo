@@ -90,7 +90,7 @@ describe("shaped skeletons for cart and orders", () => {
   const sk = readFileSync("src/components/skeleton.tsx", "utf8");
   it("cart line copies the real cart line's box model", () => {
     const cart = readFileSync("src/app/cart/page.tsx", "utf8");
-    for (const cls of ["rounded-[1.75rem]", "p-4 flex gap-4 items-center", "aspect-[4/3] w-24"]) {
+    for (const cls of ["rounded-[1.75rem]", "p-5 flex gap-5 items-center", "h-20 w-28"]) {
       expect(sk).toContain(cls);
       expect(cart).toContain(cls);
     }

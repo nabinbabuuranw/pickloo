@@ -76,14 +76,14 @@ export async function getReadiness(): Promise<{
       label: "Final prices confirmed by owner",
       done: null,
       detail: `Current: ${products.map((p: any) =>
-        `${p.weight_grams}g Rs. ${(p.price_paisa / 100).toLocaleString("en-IN")}`).join(" · ")}. Owner must confirm these are final.`,
+        `${p.weight_grams} gm Rs. ${(p.price_paisa / 100).toLocaleString("en-IN")}`).join(" · ")}. Owner must confirm these are final.`,
       href: "/admin/products", action: "Edit prices",
     },
     {
       label: "Stock counts entered",
       done: products.length > 0 && products.every((p: any) => p.stock !== null),
       detail: products.map((p: any) =>
-        `${p.weight_grams}g: ${p.stock === null ? "unknown" : p.stock}`).join(" · ") +
+        `${p.weight_grams} gm: ${p.stock === null ? "unknown" : p.stock}`).join(" · ") +
         ". Stock 0 blocks ordering; unknown never claims availability.",
       href: "/admin/products", action: "Enter stock",
     },
@@ -91,7 +91,7 @@ export async function getReadiness(): Promise<{
       label: "Ingredients / allergens / net weight / shelf life / storage / food licence",
       done: products.length > 0 && foodMissing.length === 0,
       detail: foodMissing.length
-        ? `Missing fields on: ${foodMissing.map((p: any) => `${p.name} ${p.weight_grams}g`).join(", ")}. Empty fields are hidden on product pages.`
+        ? `Missing fields on: ${foodMissing.map((p: any) => `${p.name} ${p.weight_grams} gm`).join(", ")}. Empty fields are hidden on product pages.`
         : "Filled for all active products.",
       href: "/admin/products", action: "Fill food info",
     },

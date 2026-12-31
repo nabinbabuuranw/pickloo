@@ -12,7 +12,7 @@ import { Marquee } from "@/components/marquee";
 export const metadata = pageMetadata({
   title: "Buy Chicken Pickle Online",
   description:
-    "Three jar sizes of Pickloo chicken pickle: 250g Rs 475, 500g Rs 950, 1kg Rs 1,800. Made in Inaruwa-1, Sunsari.",
+    "Three jar sizes of Pickloo chicken pickle: 250 gm Rs 475, 500 gm Rs 950, 1000 gm Rs 1,800. Made in Inaruwa-1, Sunsari.",
   path: "/shop",
   image: "/images/pickloo/size-lineup.jpg",
 });
@@ -29,7 +29,7 @@ export default function ShopPage({ searchParams }: { searchParams: ShopSearchPar
         speed={50}
         gapRem={2.25}
         className="pk-band mb-8 rounded-2xl border border-gold/40 py-3.5 text-sm font-black uppercase tracking-[0.18em] text-white sm:text-base"
-        items={["250g", "500g", "1000g", "Small batch", "Cash on delivery", "Inaruwa-1, Sunsari"]}
+        items={["250 gm", "500 gm", "1000 gm", "Small batch", "Cash on delivery", "Inaruwa-1, Sunsari"]}
       />
       <Suspense fallback={<SkeletonProductGrid count={6} />}>
         <ShopContent searchParams={searchParams} />

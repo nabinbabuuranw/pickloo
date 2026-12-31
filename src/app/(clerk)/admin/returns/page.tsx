@@ -100,7 +100,7 @@ function DemoReturnsPage() {
                       </div>
                     </div>
                     <p className="text-sm text-charcoal/65 mt-1">
-                      {o.items.map((i) => `${i.name} ${i.weightGrams}g × ${i.quantity}`).join(", ")}
+                      {o.items.map((i) => `${i.name} ${i.weightGrams} gm × ${i.quantity}`).join(", ")}
                       {" · "}payment {o.paymentStatus}
                       {refund && ` · refund ${formatNpr(refund.amountPaisa)} processed (demo)`}
                     </p>

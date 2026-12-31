@@ -34,7 +34,7 @@ export async function buildSupportFacts(message: string): Promise<SupportFacts> 
   const districts = [...new Set(areas.map((a) => a.district))].sort();
 
   const catalogue = products.map((p) =>
-    `- ${p.name} ${p.weightGrams}g: ${formatNpr(p.pricePaisa)}` +
+    `- ${p.name} ${p.weightGrams} gm: ${formatNpr(p.pricePaisa)}` +
     (p.stock === null || p.stock === undefined ? ", stock unknown" : p.stock <= 0 ? ", out of stock" : `, ${p.stock} in stock`) +
     (p.food?.ingredients ? `, ingredients: ${p.food.ingredients}` : "") +
     (p.food?.allergens ? `, allergens: ${p.food.allergens}` : "") +
@@ -90,7 +90,7 @@ export async function buildSupportFacts(message: string): Promise<SupportFacts> 
     ...(productLines.length ? ["", "PRODUCTS MATCHED FROM THIS MESSAGE:", ...productLines.map((l) => `- ${l}`)] : []),
     ...(order ? ["", "ORDER MATCHED FROM THIS MESSAGE (the customer gave both the order number and the phone, so they own it):",
       `- ${order.id}, status ${order.status}, payment ${order.paymentStatus}, placed ${order.placedAt}`,
-      `- items: ${order.items.map((i) => `${i.quantity} x ${i.name} ${i.weightGrams}g`).join(", ")}`,
+      `- items: ${order.items.map((i) => `${i.quantity} x ${i.name} ${i.weightGrams} gm`).join(", ")}`,
       `- total ${formatNpr(order.totalPaisa)}, delivery ${formatNpr(order.deliveryPaisa)}${order.areaName ? ` to ${order.areaName}` : ""}`,
     ] : []),
     ...(orderRefused ? ["", "ORDER LOOKUP: the customer mentioned an order number but the number and phone did not match any order. Say you cannot find it and point them to the Track Order page or the phone number. Do not guess a status."] : []),

@@ -43,7 +43,7 @@ export default async function AboutPage() {
             love in Nepal.
           </p>
           <p>
-            Our chicken pickle comes in 250g, 500g and 1000g jars — pick the size that
+            Our chicken pickle comes in 250 gm, 500 gm and 1000 gm jars — pick the size that
             fits your table.
           </p>
           </>)}

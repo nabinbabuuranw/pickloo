@@ -117,7 +117,7 @@ export function Bill({ order, format = "a4" }: { order: RealOrder; format?: Bill
           {order.items.map((i, idx) => (
             <tr key={`${i.productId}-${idx}`}>
               <td className="c-item">
-                {i.name} <span className="bill-muted">{i.weightGrams}g</span>
+                {i.name} <span className="bill-muted">{i.weightGrams} gm</span>
                 {i.isPreorder ? <span className="bill-tag">PRE-ORDER</span> : null}
               </td>
               <td className="c-qty">{i.quantity}</td>

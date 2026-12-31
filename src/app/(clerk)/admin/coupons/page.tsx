@@ -111,7 +111,7 @@ function DemoCouponsPage() {
                       <option value="">Select…</option>
                       {scopeType === "category"
                         ? CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)
-                        : pickerProducts.map((p: { id?: string; slug?: string; name: string; weightGrams: number }) => <option key={p.slug ?? p.id} value={p.slug ?? p.id}>{p.name} {p.weightGrams}g</option>)}
+                        : pickerProducts.map((p: { id?: string; slug?: string; name: string; weightGrams: number }) => <option key={p.slug ?? p.id} value={p.slug ?? p.id}>{p.name} {p.weightGrams} gm</option>)}
                     </select></Field>)}
               </div>
               <p className="text-xs text-charcoal/65">Validation (window, limits, scope) runs as pure logic in cart/checkout now; backend validation arrives with Supabase.</p>

@@ -68,7 +68,7 @@ function DemoAdminOrdersPage() {
                 <dl className="grid gap-2 text-sm sm:grid-cols-2">
                   <div><dt className="text-charcoal/65">Customer (demo)</dt><dd className="font-semibold">{selected.customerName} · {selected.phone}</dd></div>
                   <div><dt className="text-charcoal/65">Address</dt><dd className="font-semibold">{selected.address}, {selected.locality}, {selected.city}, {selected.district}, {selected.province}</dd></div>
-                  <div><dt className="text-charcoal/65">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams}g ×${i.quantity}`).join(", ")}</dd></div>
+                  <div><dt className="text-charcoal/65">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams} gm ×${i.quantity}`).join(", ")}</dd></div>
                   <div><dt className="text-charcoal/65">Delivery charge</dt><dd className="font-semibold">{selected.deliveryPaisa === null ? "To be confirmed" : formatNpr(selected.deliveryPaisa)}</dd></div>
                 </dl>
                 {!canWrite && <p className="text-sm text-charcoal/65 mt-4">Demo role “{role}” can read orders but not change them (needs orders:write).</p>}
@@ -182,7 +182,7 @@ function RealAdminOrdersPage() {
     const rows = [
       ["order_id","created_at","customer","phone","district","items","subtotal_npr","discount_npr","coupon","total_npr","status","payment_status"],
       ...visible.map((o) => [o.id, o.createdAt, o.customerName, o.phone, o.district,
-        o.items.map((i) => `${i.name} ${i.weightGrams}g x${i.quantity}`).join("; "),
+        o.items.map((i) => `${i.name} ${i.weightGrams} gm x${i.quantity}`).join("; "),
         o.subtotalPaisa / 100, o.discountPaisa / 100, o.couponCode,
         o.totalPaisa / 100, o.status, o.paymentStatus]),
     ];
@@ -332,7 +332,7 @@ function RealAdminOrdersPage() {
               <dl className="grid gap-2 text-sm sm:grid-cols-2">
                 <div><dt className="text-charcoal/65">Customer</dt><dd className="font-semibold">{selected.customerName} · {selected.phone}</dd></div>
                 <div><dt className="text-charcoal/65">Address</dt><dd className="font-semibold">{selected.address}, {selected.locality}, {selected.city}, {selected.district}, {selected.province}</dd></div>
-                <div><dt className="text-charcoal/65">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams}g ×${i.quantity}${i.stockUnknown ? " (stock unknown at order — not deducted)" : ""}`).join(", ")}</dd></div>
+                <div><dt className="text-charcoal/65">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams} gm ×${i.quantity}${i.stockUnknown ? " (stock unknown at order — not deducted)" : ""}`).join(", ")}</dd></div>
                 <div><dt className="text-charcoal/65">Delivery charge</dt><dd className="font-semibold">{deliveryChargeLabel(selected)}</dd></div>
               </dl>
               <div className="flex flex-wrap gap-2 mt-5" role="group" aria-label="Change order status">

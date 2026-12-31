@@ -10,12 +10,12 @@ export const FAQS: { question: string; answer: string }[] = [
   {
     question: "What sizes are available?",
     answer:
-      "Our chicken pickle comes in 250g (Cute Little Pickloo), 500g (Lovely Medium Pickloo) and 1000g (Hot Large Pickloo) jars.",
+      "Our chicken pickle comes in 250 gm (Cute Little Pickloo), 500 gm (Lovely Medium Pickloo) and 1000 gm (Hot Large Pickloo) jars.",
   },
   {
     question: "How much does it cost?",
     answer:
-      "Rs. 475 (250g), Rs. 950 (500g) and Rs. 1,800 (1000g).",
+      "Rs. 475 (250 gm), Rs. 950 (500 gm) and Rs. 1,800 (1000 gm).",
   },
   {
     question: "How do I pay?",

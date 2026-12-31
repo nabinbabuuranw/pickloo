@@ -129,7 +129,7 @@ function OrderRow({ order, action }: { order: any; action?: React.ReactNode }) {
         {order.phone} · {order.locality}, {order.municipality}, {order.district} · {formatNpr(order.totalPaisa)} COD ({order.paymentStatus})
       </p>
       <p className="text-sm text-charcoal/65">
-        {order.items.map((i: any) => `${i.quantity} × ${i.name} ${i.weightGrams}g`).join(", ")}
+        {order.items.map((i: any) => `${i.quantity} × ${i.name} ${i.weightGrams} gm`).join(", ")}
       </p>
       {action}
     </li>
@@ -223,7 +223,7 @@ export function InventoryDashboard() {
         {data.lowStock.length > 0 && (
           <Card title="Low-stock alerts">
             <ul className="space-y-2 text-sm">{data.lowStock.map((p: any) => (
-              <li key={p.slug}><strong>{p.name} {p.weight_grams}g</strong> — {p.stock} left</li>))}
+              <li key={p.slug}><strong>{p.name} {p.weight_grams} gm</strong> — {p.stock} left</li>))}
             </ul>
           </Card>
         )}
@@ -234,7 +234,7 @@ export function InventoryDashboard() {
             return (
               <li key={p.slug} className="border border-line rounded-2xl p-4">
                 <div className="flex flex-wrap justify-between gap-2">
-                  <p className="font-bold">{p.name} {p.weight_grams}g {p.sku ? `· SKU ${p.sku}` : ""}</p>
+                  <p className="font-bold">{p.name} {p.weight_grams} gm {p.sku ? `· SKU ${p.sku}` : ""}</p>
                   <Badge tone={p.stock === null ? "amber" : p.stock <= 10 ? "red" : "green"}>
                     {p.stock === null ? "Stock not set" : `${p.stock} in stock`}
                   </Badge>

@@ -141,7 +141,7 @@ describe("support improvements 2026-12-30", () => {
   });
   it("starters, retry, typing dots, reveal, busy hint, sr status", () => {
     const w = read("src/components/support-chat.tsx");
-    for (const o of ["250g ko kati ho?", "Biratnagar ma delivery charge kati?", "Cash on delivery cha?", "Where is my order?"])
+    for (const o of ["250 gm ko kati ho?", "Biratnagar ma delivery charge kati?", "Cash on delivery cha?", "Where is my order?"])
       expect(w).toContain(o);
     expect(w).toContain("body.retry");
     expect(w).toContain("TypingDots");

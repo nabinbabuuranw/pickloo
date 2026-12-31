@@ -74,7 +74,7 @@ function SearchBox({ id, onNavigate }: { id: string; onNavigate?: () => void }) 
     return PRODUCTS.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
-        `${p.weightGrams}g`.includes(q) ||
+        `${p.weightGrams} gm`.includes(q) ||
         "chicken pickle".includes(q),
     ).slice(0, 5);
   }, [query]);
@@ -104,7 +104,7 @@ function SearchBox({ id, onNavigate }: { id: string; onNavigate?: () => void }) 
         onKeyDown={(e) => {
           if (e.key === "Escape") setOpen(false);
         }}
-        placeholder="Search chicken pickle, 250g, 500g…"
+        placeholder="Search chicken pickle, 250 gm, 500 gm…"
         className="w-full rounded-full border border-charcoal/20 bg-white px-4 py-2.5 pr-11 text-sm focus:outline-2 focus:outline-primary-dark"
         aria-expanded={open && suggestions.length > 0}
       />
@@ -132,7 +132,7 @@ function SearchBox({ id, onNavigate }: { id: string; onNavigate?: () => void }) 
               >
                 <span>
                   <span className="font-semibold text-charcoal">{p.name}</span>
-                  <span className="block text-xs text-charcoal/65">{p.weightGrams}g · Chicken Pickle</span>
+                  <span className="block text-xs text-charcoal/65">{p.weightGrams} gm · Chicken Pickle</span>
                 </span>
                 <span className="font-bold text-primary-dark">{formatNpr(p.pricePaisa)}</span>
               </Link>

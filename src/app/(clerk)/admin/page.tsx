@@ -44,7 +44,7 @@ function DemoAdminOverviewPage() {
               {r.lowStock.length === 0 ? <p className="text-charcoal/65">No demo product is at/below its threshold.</p> : (
                 <ul className="space-y-3">{r.lowStock.map((p) => (
                   <li key={p.id} className="flex justify-between items-center border border-charcoal/10 rounded-2xl px-4 py-3">
-                    <span className="font-semibold">{p.name} {p.weightGrams}g</span>
+                    <span className="font-semibold">{p.name} {p.weightGrams} gm</span>
                     <Badge tone="amber">Demo stock {p.stock} / threshold {p.lowStockThreshold}</Badge>
                   </li>))}</ul>
               )}

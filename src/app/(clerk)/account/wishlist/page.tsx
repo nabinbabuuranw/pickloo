@@ -24,7 +24,7 @@ export default function WishlistPage() {
               <MorphLink slug={p.slug} href={`/products/${p.slug}`} aria-label={`View ${p.name}`} className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-white"><MorphPhoto slug={p.slug} className="absolute inset-0 block">
                 <FadeImage src={p.image} alt={p.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className="object-contain" /></MorphPhoto></MorphLink>
               <h2 className="font-extrabold mt-4"><MorphLink slug={p.slug} href={`/products/${p.slug}`} className="hover:text-primary-dark">{p.name}</MorphLink></h2>
-              <p className="text-sm text-charcoal/65">{p.weightGrams}g · {formatNpr(p.pricePaisa)}</p>
+              <p className="text-sm text-charcoal/65">{p.weightGrams} gm · {formatNpr(p.pricePaisa)}</p>
               <div className="flex gap-2 mt-4">
                 <button className={btnPrimary} onClick={() => addToCart(p.id)}>Add to cart</button>
                 <button className={btnGhost} onClick={() => toggleWishlist(p.id)}>Remove</button>

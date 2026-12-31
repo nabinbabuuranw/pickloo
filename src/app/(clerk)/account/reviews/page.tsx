@@ -34,7 +34,7 @@ function DemoReviewsPage() {
           <form onSubmit={submit} className="space-y-4" noValidate>
             <Field label="Product" htmlFor="product"><select id="product" className={inputClass} value={productId}
               onChange={(e) => setProductId(e.target.value)}>
-              {PRODUCTS.map((p) => <option key={p.id} value={p.id}>{p.name} {p.weightGrams}g</option>)}</select></Field>
+              {PRODUCTS.map((p) => <option key={p.id} value={p.id}>{p.name} {p.weightGrams} gm</option>)}</select></Field>
             <Field label="Rating (demo)" htmlFor="rating"><select id="rating" className={inputClass} value={rating}
               onChange={(e) => setRating(Number(e.target.value))}>
               {[5,4,3,2,1].map((r) => <option key={r} value={r}>{r} star{r > 1 ? "s" : ""}</option>)}</select></Field>
@@ -86,7 +86,7 @@ function RealReviewsPage() {
         <form onSubmit={submit} className="space-y-4 max-w-2xl" noValidate>
           <Field label="Product" htmlFor="product"><select id="product" className={inputClass} value={productId}
             onChange={(e) => setProductId(e.target.value)}>
-            {PRODUCTS.map((p) => <option key={p.id} value={p.id}>{p.name} {p.weightGrams}g</option>)}</select></Field>
+            {PRODUCTS.map((p) => <option key={p.id} value={p.id}>{p.name} {p.weightGrams} gm</option>)}</select></Field>
           <Field label="Rating" htmlFor="rating"><select id="rating" className={inputClass} value={rating}
             onChange={(e) => setRating(Number(e.target.value))}>
             {[5,4,3,2,1].map((r) => <option key={r} value={r}>{r} star{r > 1 ? "s" : ""}</option>)}</select></Field>

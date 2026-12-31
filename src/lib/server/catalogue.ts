@@ -114,7 +114,7 @@ export async function getCatalogue(
         category: r.category_slug,
         description: r.description || code?.description || "",
         image: dbImages[0]?.url || r.image || code?.image || "/images/pickloo/crown.jpg",
-        imageAlt: dbImages[0]?.alt || code?.imageAlt || `${r.name} ${r.weight_grams}g`,
+        imageAlt: dbImages[0]?.alt || code?.imageAlt || `${r.name} ${r.weight_grams} gm`,
         gallery: dbImages.length
           ? dbImages.map((i) => ({ src: i.url, alt: i.alt || r.name }))
           : code?.gallery ?? (r.image ? [{ src: r.image, alt: r.name }] : []),

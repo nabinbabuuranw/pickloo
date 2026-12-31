@@ -46,10 +46,10 @@ function SectionHeading({
           {title}
         </h2>
         <span aria-hidden="true" className="cine-heading-line" />
-        {note && <p className="mt-2 text-sm text-charcoal/75 max-w-2xl">{note}</p>}
+        {note && <p className="mt-3 text-sm text-charcoal/65 max-w-2xl">{note}</p>}
       </div>
       {href && (
-        <Link href={href} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary-dark hover:underline">
+        <Link href={href} className="shrink-0 text-sm font-semibold text-primary-dark hover:underline">
           {linkLabel}
         </Link>
       )}
@@ -57,7 +57,7 @@ function SectionHeading({
   );
 }
 
-const sectionClass = containerClass("pk-section mt-12 sm:mt-16");
+const sectionClass = containerClass("pk-section mt-20 sm:mt-28");
 const primaryButton =
   "cine-btn rounded-full bg-primary-dark text-white font-semibold hover:bg-primary-darker transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark";
 const outlineButton =
@@ -66,7 +66,7 @@ const outlineButton =
 export const metadata = pageMetadata({
   title: "Chicken Pickle from Inaruwa, Nepal",
   description:
-    "Pickloo makes small-batch chicken pickle, spicy, masala-daar achar in 250g, 500g and 1kg jars. Cash on delivery across Nepal.",
+    "Pickloo makes small-batch chicken pickle, spicy, masala-daar achar in 250 gm, 500 gm and 1000 gm jars. Cash on delivery across Nepal.",
   path: "/",
   image: "/images/pickloo/hero-three-jars.jpg",
 });
@@ -74,6 +74,7 @@ export const metadata = pageMetadata({
 export default async function HomePage() {
   const nyPhase = newYearPhase();
   const { products: PRODUCTS, categories: CATEGORIES } = await getCatalogue();
+  const featured = PRODUCTS.find((p) => p.weightGrams === 500) ?? PRODUCTS[0];
   // Owner-published admin content; null/[] keeps current verified copy.
   const [heroContent, pinnedOffers, collections] = await Promise.all([
     getPublishedContent("hero"), getPinnedOffers(), getActiveCollections(),
@@ -93,8 +94,7 @@ export default async function HomePage() {
             </Eyebrow>
             <HeroIntro>
             <h1 className="mt-6 text-[clamp(2.6rem,13.5vw,4.5rem)] font-bold leading-[0.95] tracking-tight [overflow-wrap:anywhere] sm:text-7xl lg:text-8xl">
-              The Taste<br />of <span className="pk-underline italic text-brand-yellow">Nepal,</span><br />
-              <span className="text-secondary-light">Reimagined.</span>
+              One jar,<br /><span className="pk-underline italic text-brand-yellow">told well.</span>
             </h1>
             <p className="mt-6 max-w-md text-base leading-relaxed text-white/75 sm:text-lg">
               {heroContent ? heroContent.body : <>
@@ -108,11 +108,11 @@ export default async function HomePage() {
               cash on delivery across Nepal.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/shop" className={`${primaryButton} px-7 py-3`}>Shop the Jars →</Link>
+              {featured && <Link href={`/products/${featured.slug}`} className={`${primaryButton} px-7 py-3`}>Buy the {featured.weightGrams} gm jar · {formatNpr(featured.pricePaisa)}</Link>}
               <Link href="/about" className="rounded-full border border-white/40 px-7 py-3 font-semibold text-white transition-colors hover:border-secondary-light hover:text-secondary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-light">Our Story</Link>
             </div>
             <ul className="pk-trust mt-8 max-w-lg" aria-label="Pickloo facts">
-              <li><b>3 jars</b><span>250g, 500g and 1kg</span></li>
+              <li><b>3 jars</b><span>250 gm, 500 gm and 1000 gm</span></li>
               <li><b>COD</b><span>Cash on delivery, Nepal</span></li>
               <li><b>Inaruwa</b><span>Made in Sunsari, Nepal</span></li>
             </ul>
@@ -121,8 +121,8 @@ export default async function HomePage() {
           <div className="relative lg:col-span-5 lg:-mt-4">
             <ScrollReveal variant="zoom"><div className={`pk-frame cine-float relative mx-auto aspect-[4/3] max-w-lg overflow-hidden rounded-[2rem] bg-label-black ${nyPhase === "off" ? "ring-1 ring-gold/40" : "ring-2 ring-brand-yellow"}`}>
               <ScrollParallax className="h-full w-full"><FadeImage
-                src="/images/pickloo/hero-three-jars.jpg"
-                alt="Three Pickloo chicken pickle jars with maroon cloth covers, twine and wooden spoons"
+                src={featured?.image ?? "/images/pickloo/product-500g.jpg"}
+                alt={featured?.imageAlt ?? "Pickloo chicken pickle jar"}
                 fill
                 priority
                 sizes="(max-width: 1024px) 90vw, 448px"
@@ -133,7 +133,7 @@ export default async function HomePage() {
             </div></ScrollReveal>
             <div className="mx-auto mt-5 flex max-w-sm items-center justify-between gap-3 text-sm">
               {PRODUCTS.map((p) => (
-                <Link key={p.id} href={`/products/${p.slug}`} className="pk-chip rounded-full border border-white/25 px-4 py-2 text-center font-bold">{p.weightGrams}g <span className="block text-[11px] font-semibold opacity-80">{formatNpr(p.pricePaisa)}</span></Link>
+                <Link key={p.id} href={`/products/${p.slug}`} className="pk-chip rounded-full border border-white/25 px-4 py-2 text-center font-bold">{p.weightGrams} gm <span className="block text-[11px] font-semibold opacity-80">{formatNpr(p.pricePaisa)}</span></Link>
               ))}
             </div>
           </div>
@@ -164,12 +164,25 @@ export default async function HomePage() {
           ].map((item) => (
             <div key={item.title} className="px-6 py-5 text-center">
               <p className="font-bold text-charcoal">{item.title}</p>
-              <p className="text-sm text-charcoal/75 mt-0.5">{item.text}</p>
+              <p className="text-sm text-charcoal/65 mt-0.5">{item.text}</p>
             </div>
           ))}
         </div>
       </section></ScrollReveal>
 
+
+
+      {/* B · One jar, told well — verified facts only */}
+      <section className={containerClass("pk-story mt-14 sm:mt-20")} aria-labelledby="story-heading">
+        <p className="pk-label">One jar, told well</p>
+        <h2 id="story-heading" className="mt-3 max-w-2xl text-4xl font-bold leading-tight text-charcoal sm:text-5xl">Chicken pickle from Inaruwa, for the meals you already love.</h2>
+        <div className="mt-8 grid gap-8 text-base leading-relaxed text-charcoal/80 sm:grid-cols-3">
+          <p><strong className="text-charcoal">From Inaruwa.</strong> Pickloo is made in Inaruwa-1, Sunsari, Nepal. One signature chicken pickle — <span lang="ne">चिकन अचार</span> — spicy and masala-daar.</p>
+          <p><strong className="text-charcoal">Three jar sizes.</strong> Choose 250 gm, 500 gm or 1000 gm. The same flavour, sized for a first taste, the family table, or full chatkara.</p>
+          <p><strong className="text-charcoal">Cash on delivery.</strong> Order online and pay in cash when your jar arrives, with delivery across Nepal and the charge shown at checkout.</p>
+        </div>
+        {featured && <Link href={`/products/${featured.slug}`} className={`${primaryButton} mt-8 inline-block px-7 py-3`}>Start with the {featured.weightGrams} gm jar · {formatNpr(featured.pricePaisa)}</Link>}
+      </section>
 
       {/* Pinned offers — only owner-created, pinned + active offers */}
       {pinnedOffers.length > 0 && (
@@ -207,7 +220,7 @@ export default async function HomePage() {
             <SectionHeading id={`collection-${collection.slug}`}
               eyebrow="Collection" title={collection.name}
               note={collection.description || undefined} href="/shop" />
-            <ScrollStagger className="shelf-grid skeleton-crossfade mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ScrollStagger className="skeleton-crossfade mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((product) => (
                 <ScrollStaggerItem key={product.id}><ProductCard product={product} /></ScrollStaggerItem>
               ))}
@@ -236,19 +249,19 @@ export default async function HomePage() {
               </div>
               <div className="min-w-0">
                 <h3 className="text-xl font-extrabold text-charcoal">{category.name}</h3>
-                <p className="mt-1.5 text-sm text-charcoal/75">{category.description}</p>
+                <p className="mt-1.5 text-sm text-charcoal/65">{category.description}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {PRODUCTS.map((p) => (
                     <Link
                       key={p.id}
                       href={`/products/${p.slug}`}
-                      className="inline-flex min-h-11 items-center rounded-full border border-primary-dark/50 text-primary-dark text-xs font-bold px-3 py-1.5 hover:bg-primary-dark hover:text-white transition-colors"
+                      className="rounded-full border border-primary-dark/50 text-primary-dark text-xs font-bold px-3 py-1.5 hover:bg-primary-dark hover:text-white transition-colors"
                     >
-                      {p.weightGrams}g
+                      {p.weightGrams} gm
                     </Link>
                   ))}
                 </div>
-                <Link href="/shop" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-dark hover:underline">
+                <Link href="/shop" className="inline-block mt-4 text-sm font-semibold text-primary-dark hover:underline">
                   Shop the category →
                 </Link>
               </div>
@@ -316,7 +329,7 @@ export default async function HomePage() {
           note="The full Pickloo Family range — three jar sizes, one signature flavour."
           href="/best-sellers"
         />
-        <AutoRow label="The Pickloo Family" className="shelf-grid skeleton-crossfade mt-4">
+        <AutoRow label="The Pickloo Family" className="skeleton-crossfade mt-6">
           {PRODUCTS.map((product) => <ProductCard key={product.id} product={product} />)}
         </AutoRow>
       </section>

@@ -478,7 +478,7 @@ export function StaffDesk() {
                           </span>
                           {order.items.length
                             ? ` — ${order.items
-                                .map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g`)
+                                .map((i) => `${i.quantity} × ${i.name} ${i.weightGrams} gm`)
                                 .join(", ")}`
                             : ""}
                         </p>
@@ -596,7 +596,7 @@ export function StaffDesk() {
                                     />
                                     <span className={checked ? "line-through opacity-60" : ""}>
                                       <span className="font-bold">{item.quantity} ×</span>{" "}
-                                      {item.name} · {item.weightGrams}g
+                                      {item.name} · {item.weightGrams} gm
                                     </span>
                                   </label>
                                 </li>
@@ -658,7 +658,7 @@ export function StaffDesk() {
                 className="flex min-h-11 items-center justify-between gap-3 py-2.5 text-sm text-charcoal"
               >
                 <span>
-                  {p.name} · {p.weightGrams}g
+                  {p.name} · {p.weightGrams} gm
                 </span>
                 <span className="flex items-center gap-2 font-bold">
                   {p.stock === null ? "Not tracked" : `${p.stock} in stock`}

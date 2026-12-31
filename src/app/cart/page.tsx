@@ -57,16 +57,16 @@ export default function CartPage() {
           actionLabel="Browse Products"
         /></div>
       ) : (
-        <div className="shelf-cart grid gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2 space-y-3">
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 space-y-4">
             {lines.map((line) => {
               const product = getProductById(line.productId);
               return (
                 <article
                   key={line.productId}
-                  className="shelf-line bg-white rounded-[1.75rem] border border-line shadow-card p-4 flex gap-4 items-center"
+                  className="bg-white rounded-[1.75rem] border border-line shadow-card p-5 flex gap-5 items-center"
                 >
-                  <div className="shelf-media relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-2xl bg-white sm:w-28">
+                  <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-2xl bg-white">
                     {product && <FadeImage src={product.image} alt={product.imageAlt} fill sizes="112px" className="object-contain" />}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -79,7 +79,7 @@ export default function CartPage() {
                         line.name
                       )}
                     </h2>
-                    <p className="text-sm text-charcoal/75">{line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each
+                    <p className="text-sm text-charcoal/65">{line.weightGrams} gm · {formatNpr(line.unitPricePaisa)} each
                       {line.isPreorder && (
                         <span className="ml-2 rounded-full bg-secondary-dark px-2 py-0.5 text-[11px] font-bold text-white">Pre-order</span>
                       )}
@@ -128,7 +128,7 @@ export default function CartPage() {
                       <button
                         type="button"
                         onClick={() => removeFromCart(line.productId)}
-                        className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-primary-dark hover:underline"
+                        className="text-sm font-medium text-primary-dark hover:underline"
                       >
                         Remove
                       </button>
@@ -138,12 +138,12 @@ export default function CartPage() {
                 </article>
               );
             })}
-            <button type="button" onClick={clearCart} className="inline-flex min-h-11 items-center px-2 text-sm font-medium text-charcoal/75 hover:text-primary-dark hover:underline">
+            <button type="button" onClick={clearCart} className="text-sm font-medium text-charcoal/65 hover:text-primary-dark hover:underline">
               Clear cart
             </button>
           </div>
 
-          <ScrollReveal><aside className="shelf-panel bg-white rounded-[1.75rem] border border-line shadow-card p-5 h-fit" aria-label="Order summary">
+          <ScrollReveal><aside className="bg-white rounded-[1.75rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
             <h2 className="text-lg font-extrabold text-charcoal">Order Summary</h2>
             {cartPreorderSummary(lines).copy && (
               <p role="status" className="mt-4 rounded-xl bg-secondary-soft p-3 text-xs font-semibold text-secondary-dark">
@@ -152,11 +152,11 @@ export default function CartPage() {
             )}
             <dl className="mt-4 space-y-2.5 text-sm">
               <div className="flex justify-between">
-                <dt className="text-charcoal/75">Subtotal</dt>
+                <dt className="text-charcoal/65">Subtotal</dt>
                 <dd className="font-semibold"><MoneyValue paisa={subtotalPaisa} /></dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-charcoal/75">Delivery charge</dt>
+                <dt className="text-charcoal/65">Delivery charge</dt>
                 <dd className="font-medium">Calculated at checkout</dd>
               </div>
               {totals.discountPaisa > 0 && (
@@ -176,9 +176,9 @@ export default function CartPage() {
               <div className="flex gap-2">
                 <input id="cart-coupon" value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="Coupon code"
-                  className="min-h-11 w-full rounded-xl border border-charcoal/20 px-3 py-2 text-sm uppercase focus:outline-2 focus:outline-primary-dark" />
+                  className="w-full rounded-xl border border-charcoal/20 px-3 py-2 text-sm uppercase focus:outline-2 focus:outline-primary-dark" />
                 <button type="button" onClick={() => setCouponCode(couponInput.trim().toUpperCase())}
-                  className="min-h-11 shrink-0 rounded-full border border-charcoal/25 font-semibold px-4 text-sm hover:border-primary-dark hover:text-primary-dark">Apply</button>
+                  className="rounded-full border border-charcoal/25 font-semibold px-4 text-sm hover:border-primary-dark hover:text-primary-dark">Apply</button>
               </div>
               {couponCode && (backend.dbConfigured
                 ? <p role="status" className="text-xs text-primary-dark mt-1.5">Coupon {couponCode} carried to checkout — validated when you place the order.</p>
@@ -192,7 +192,7 @@ export default function CartPage() {
             >
               Proceed to Checkout
             </Link>
-            <Link href="/shop" className="mt-2 flex min-h-11 items-center justify-center text-center text-sm font-medium text-charcoal/75 hover:text-primary-dark">
+            <Link href="/shop" className="mt-3 block text-center text-sm font-medium text-charcoal/70 hover:text-primary-dark">
               Continue shopping
             </Link>
             <div className="mt-5">

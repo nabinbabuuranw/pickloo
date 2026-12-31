@@ -35,7 +35,7 @@ export function RiderSlip({ order }: { order: StaffOrder }) {
       </section>
       <ul className="slip-items">
         {order.items.map((i) => (
-          <li key={i.lineKey}><span>{i.quantity} × {i.name} {i.weightGrams}g</span></li>
+          <li key={i.lineKey}><span>{i.quantity} × {i.name} {i.weightGrams} gm</span></li>
         ))}
       </ul>
       <p className="slip-collect">
@@ -68,7 +68,7 @@ export function PackingSlip({ order }: { order: StaffOrder }) {
         <tbody>
           {order.items.map((i) => (
             <tr key={i.lineKey}>
-              <td>{i.name} {i.weightGrams}g</td>
+              <td>{i.name} {i.weightGrams} gm</td>
               <td className="c-qty">{i.quantity}</td>
               <td className="c-tick">[ ]</td>
             </tr>

@@ -4,7 +4,7 @@ import { CollectionPage } from "@/components/collection-page";
 export const metadata = pageMetadata({
   title: "Best Sellers",
   description:
-    "Pickloo chicken pickle jars in 250g, 500g and 1kg sizes.",
+    "Pickloo chicken pickle jars in 250 gm, 500 gm and 1000 gm sizes.",
   path: "/best-sellers",
   image: "/images/pickloo/hero-three-jars.jpg",
 });

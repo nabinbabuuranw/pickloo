@@ -167,7 +167,7 @@ export function RealProductsPage() {
               {data.map((p: any) => (
                 <li key={p.slug} className="py-4 flex flex-wrap items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold">{p.name} {p.weight_grams}g
+                    <p className="font-bold">{p.name} {p.weight_grams} gm
                       {!p.is_active && <Badge tone="red">Archived</Badge>}</p>
                     <p className="text-sm text-charcoal/65">
                       {formatNpr(p.price_paisa)}
@@ -287,7 +287,7 @@ export function RealProductsPage() {
         </Card>
         <Card title="Add product">
           <form onSubmit={create} className="grid gap-4 sm:grid-cols-2" noValidate>
-            <Field label="Slug (url)" htmlFor="p-slug"><input id="p-slug" className={inputClass} value={form.slug} onChange={set("slug")} placeholder="pickloo-250g" /></Field>
+            <Field label="Slug (url)" htmlFor="p-slug"><input id="p-slug" className={inputClass} value={form.slug} onChange={set("slug")} placeholder="pickloo-250 gm" /></Field>
             <Field label="Name" htmlFor="p-name"><input id="p-name" className={inputClass} value={form.name} onChange={set("name")} /></Field>
             <Field label="Weight (grams)" htmlFor="p-weight"><input id="p-weight" type="number" className={inputClass} value={form.weightGrams} onChange={set("weightGrams")} /></Field>
             <Field label="Price (NPR)" htmlFor="p-price"><input id="p-price" type="number" className={inputClass} value={form.priceNpr} onChange={set("priceNpr")} /></Field>
@@ -377,7 +377,7 @@ export function RealCouponsPage() {
               <option value="">Select a product…</option>
               {catalogue.map((prod: any) => (
                 <option key={prod.slug} value={prod.slug}>
-                  {prod.name} {prod.weightGrams}g — {formatNpr(prod.pricePaisa)}
+                  {prod.name} {prod.weightGrams} gm — {formatNpr(prod.pricePaisa)}
                 </option>
               ))}
             </select>
@@ -403,7 +403,7 @@ export function RealCouponsPage() {
                     const off = c.type === "percent"
                       ? Math.round((prod.pricePaisa * c.value) / 100)
                       : Math.min(c.value, prod.pricePaisa);
-                    return ` · saves ${formatNpr(off)} on ${prod.name} ${prod.weightGrams}g`;
+                    return ` · saves ${formatNpr(off)} on ${prod.name} ${prod.weightGrams} gm`;
                   })()}
                 </p></div>
               {c.is_active ? (
@@ -508,7 +508,7 @@ export function RealReviewsPage() {
   const [productSlug, setProductSlug] = useState("");
   const productName = (slug: string) => {
     const prod = catalogue.find((x: any) => x.slug === slug);
-    return prod ? `${prod.name} ${prod.weightGrams}g` : slug;
+    return prod ? `${prod.name} ${prod.weightGrams} gm` : slug;
   };
   return (
     <RealSimpleListPage title="Reviews Moderation" resource="reviews" render={(data, load) => {
@@ -524,7 +524,7 @@ export function RealReviewsPage() {
               <option value="">All products</option>
               {catalogue.map((prod: any) => (
                 <option key={prod.slug} value={prod.slug}>
-                  {prod.name} {prod.weightGrams}g
+                  {prod.name} {prod.weightGrams} gm
                 </option>
               ))}
             </select>

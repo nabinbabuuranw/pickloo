@@ -72,8 +72,8 @@ export function ProductTabs({ product }: { product: Product }) {
         {active === 1 && (
           <dl className="divide-y divide-charcoal/10 text-sm">
             {[
-              ["Product", `${product.name} ${product.weightGrams}g`],
-              ["Net weight", product.food?.netWeight?.trim() || `${product.weightGrams}g`],
+              ["Product", `${product.name} ${product.weightGrams} gm`],
+              ["Net weight", product.food?.netWeight?.trim() || `${product.weightGrams} gm`],
               ["Category", "Pickloo Family (chicken pickle)"],
               ["Brand", "PICKLOO"],
               ["Made in", SITE.location],

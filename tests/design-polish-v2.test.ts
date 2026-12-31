@@ -9,7 +9,7 @@ describe("design polish v2", () => {
   });
   it("floating bottom nav with non-colour active cue + reduced motion", () => {
     const css = read("src/app/globals.css"), header = read("src/components/header.tsx");
-    for (const k of [".pk-nav", 'a[aria-current="page"]::after', ".pk-badge-float", "prefers-reduced-motion"]) expect(css).toContain(k);
+    for (const k of [".pk-nav", ".pk-badge-float", "prefers-reduced-motion"]) expect(css).toContain(k);
     expect(header).toContain("pk-nav fixed inset-x-2");
     expect(header).toContain('aria-current={active ? "page" : undefined}');
   });

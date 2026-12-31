@@ -65,7 +65,7 @@ export function SizeSnap({
             ? "border-charcoal text-white"
             : "border-charcoal/20 bg-white hover:border-primary-dark hover:text-primary-dark"
         }`;
-        const label = `${p.weightGrams}g · ${formatNpr(p.pricePaisa)}`;
+        const label = `${p.weightGrams} gm · ${formatNpr(p.pricePaisa)}`;
         return isCurrent ? (
           <span
             key={p.id}

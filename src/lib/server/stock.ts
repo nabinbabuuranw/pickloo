@@ -82,7 +82,7 @@ async function writeMovement(
     reason: string; note?: string; orderId?: string | null; actor: string;
   },
 ): Promise<StockChangeResult> {
-  const variant = `${product.weight_grams}g`;
+  const variant = `${product.weight_grams} gm`;
   await client.query(
     "UPDATE products SET stock = $2, updated_at = now() WHERE slug = $1",
     [product.slug, input.after]);
@@ -341,7 +341,7 @@ export async function recordRestock(
   },
 ): Promise<{ purchase: Record<string, unknown>; change: StockChangeResult }> {
   const product = await lockProduct(client, input.slug);
-  const variant = `${product.weight_grams}g`;
+  const variant = `${product.weight_grams} gm`;
   const inserted = await client.query(
     `INSERT INTO purchases
        (product_slug, variant, supplier, quantity, unit_cost_paisa, batch,
@@ -376,12 +376,12 @@ export async function notifyLowStockAlerts(
   for (const alert of alerts) {
     if (!alert) continue;
     const title = alert.stock <= 0
-      ? `Out of stock: ${alert.name} ${alert.weightGrams}g`
-      : `Low stock: ${alert.name} ${alert.weightGrams}g — ${alert.stock} left`;
+      ? `Out of stock: ${alert.name} ${alert.weightGrams} gm`
+      : `Low stock: ${alert.name} ${alert.weightGrams} gm — ${alert.stock} left`;
     for (const email of admins)
       await notify({
         email, title,
-        body: `${alert.name} ${alert.weightGrams}g is at ${alert.stock} ` +
+        body: `${alert.name} ${alert.weightGrams} gm is at ${alert.stock} ` +
           `(threshold ${alert.threshold}). Open /admin/inventory to restock.`,
       });
   }

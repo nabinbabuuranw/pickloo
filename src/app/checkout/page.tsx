@@ -379,7 +379,7 @@ export default function CheckoutPage() {
           <ul className="mt-6 divide-y divide-charcoal/10 border-y border-line text-sm">
             {(createdOrder?.items ?? lines).map((line) => (
               <li key={line.productId} className="py-3 flex justify-between">
-                <span>{line.name} {line.weightGrams}g × {line.quantity}
+                <span>{line.name} {line.weightGrams} gm × {line.quantity}
                   {(line as RealOrder["items"][number]).isPreorder && (
                     <span className="ml-2 rounded-full bg-secondary-dark px-2 py-0.5 text-[11px] font-bold text-white">Pre-order</span>
                   )}
@@ -437,8 +437,8 @@ export default function CheckoutPage() {
           </div>
         </section>
       ) : (
-        <form onSubmit={onSubmit} noValidate className="shelf-checkout grid gap-4 lg:grid-cols-3">
-          <div className="shelf-panel lg:col-span-2 bg-white rounded-[2rem] border border-line shadow-card p-5 sm:p-6 space-y-4">
+        <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2 bg-white rounded-[2rem] border border-line shadow-card p-6 sm:p-8 space-y-5">
             <h2 className="text-lg font-extrabold text-charcoal">Delivery Details</h2>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Full name" htmlFor="fullName" error={errors.fullName}>
@@ -621,7 +621,7 @@ export default function CheckoutPage() {
             </fieldset>
           </div>
 
-          <aside className="shelf-panel bg-white rounded-[1.75rem] border border-line shadow-card p-5 h-fit" aria-label="Order summary">
+          <aside className="bg-white rounded-[1.75rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
             <h2 className="text-lg font-extrabold text-charcoal">Order Summary</h2>
             <ul className="mt-4 divide-y divide-charcoal/10 text-sm">
               {lines.map((line) => {
@@ -631,7 +631,7 @@ export default function CheckoutPage() {
                 const over = line.quantity > max;
                 return (
                 <li key={line.productId} className={`py-3 flex justify-between gap-3 ${over ? "rounded-xl bg-warning-soft px-2" : ""}`}>
-                  <span>{line.name} {line.weightGrams}g × {line.quantity}
+                  <span>{line.name} {line.weightGrams} gm × {line.quantity}
                     {line.isPreorder && (
                       <span className="ml-2 rounded-full bg-secondary-dark px-2 py-0.5 text-[11px] font-bold text-white">Pre-order</span>
                     )}
@@ -650,8 +650,8 @@ export default function CheckoutPage() {
               })}
             </ul>
             <dl className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between"><dt className="text-charcoal/75">Subtotal</dt><dd className="font-semibold"><MoneyValue paisa={subtotalPaisa} /></dd></div>
-              <div className="flex justify-between"><dt className="text-charcoal/75">Delivery charge</dt><dd>{
+              <div className="flex justify-between"><dt className="text-charcoal/65">Subtotal</dt><dd className="font-semibold"><MoneyValue paisa={subtotalPaisa} /></dd></div>
+              <div className="flex justify-between"><dt className="text-charcoal/65">Delivery charge</dt><dd>{
                 deliveryPreview && selectedArea
                   ? deliveryPreview.status === "charged" ? formatNpr(deliveryPreview.feePaisa)
                     : deliveryPreview.status === "free" ? "Free"

@@ -48,3 +48,6 @@ changed only in spacing/panel classes and muted-text shade.
 LCP per page is unchanged in kind: first card jar photo (home/shop),
 product photo (product), heading/summary text (cart/checkout). Contrast:
 charcoal/75 is 6.32:1 on warm, 6.69:1 on white (measured in Stage 1).
+
+## Update 2026-12-31 evening
+Owner reversed A shelf: puranai style (design v2, bottom nav) ma **B · One jar, told well**. Shelf rollout removed; six-skill fixes kept.

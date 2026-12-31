@@ -142,7 +142,7 @@ export function RealDashboardPage() {
               <Card title={`Low stock (${data.lowStockCount ?? data.lowStock.length})`}>
                 {data.untrackedStock.length > 0 && (
                   <p className="text-sm text-charcoal/70">
-                    Stock not tracked for {data.untrackedStock.map((p: any) => `${p.weightGrams}g`).join(", ")} —
+                    Stock not tracked for {data.untrackedStock.map((p: any) => `${p.weightGrams} gm`).join(", ")} —
                     orders cannot be refused when you run out.
                   </p>
                 )}
@@ -152,7 +152,7 @@ export function RealDashboardPage() {
                   <ul className="mt-2 space-y-2 text-sm">
                     {data.lowStock.map((p: any) => (
                       <li key={p.slug} className="flex justify-between gap-3">
-                        <span>{p.name} {p.weightGrams}g</span>
+                        <span>{p.name} {p.weightGrams} gm</span>
                         <Badge tone={p.stock === 0 ? "red" : "amber"}>
                           {p.stock === 0 ? "Out of stock" : `${p.stock} left`}
                         </Badge>

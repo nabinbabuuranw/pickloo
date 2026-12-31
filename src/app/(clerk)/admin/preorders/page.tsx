@@ -82,7 +82,7 @@ export default function AdminPreordersPage() {
       <li key={l.itemId} className="py-4 flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-bold">
-            {l.name} {l.weightGrams}g × {l.quantity}{" "}
+            {l.name} {l.weightGrams} gm × {l.quantity}{" "}
             {l.allocated
               ? <Badge tone="green">Allocated</Badge>
               : <Badge tone="amber">Awaiting stock</Badge>}

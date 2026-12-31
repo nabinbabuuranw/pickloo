@@ -98,7 +98,7 @@ export function RealInventoryPage() {
       (a: any, b: any) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
     return rows.filter((p: any) =>
       (filter === "all" || p.status === filter) &&
-      (`${p.name} ${p.weight_grams}g ${p.slug} ${p.sku ?? ""}`
+      (`${p.name} ${p.weight_grams} gm ${p.slug} ${p.sku ?? ""}`
         .toLowerCase().includes(search.trim().toLowerCase())));
   }, [data, filter, search]);
 
@@ -117,7 +117,7 @@ export function RealInventoryPage() {
   function adjustOne(p: any) {
     const delta = Number(deltas[p.slug]);
     if (!Number.isInteger(delta) || delta === 0)
-      return setMsg(`Enter a non-zero whole-number adjustment for ${p.name} ${p.weight_grams}g.`);
+      return setMsg(`Enter a non-zero whole-number adjustment for ${p.name} ${p.weight_grams} gm.`);
     if (!bulkReason.trim())
       return setMsg("Enter a reason first — every stock change needs one.");
     act(async () => {
@@ -125,13 +125,13 @@ export function RealInventoryPage() {
         slug: p.slug, delta, reason: bulkReason.trim(), kind: bulkKind,
       });
       setDeltas({ ...deltas, [p.slug]: "" });
-    }, `Stock adjusted for ${p.name} ${p.weight_grams}g and logged.`);
+    }, `Stock adjusted for ${p.name} ${p.weight_grams} gm and logged.`);
   }
 
   function setAbsolute(p: any) {
     const value = Number(setTos[p.slug]);
     if (!Number.isInteger(value) || value < 0)
-      return setMsg(`Enter a whole number of 0 or more to set ${p.name} ${p.weight_grams}g stock.`);
+      return setMsg(`Enter a whole number of 0 or more to set ${p.name} ${p.weight_grams} gm stock.`);
     if (!bulkReason.trim())
       return setMsg("Enter a reason first — every stock change needs one.");
     act(async () => {
@@ -139,7 +139,7 @@ export function RealInventoryPage() {
         slug: p.slug, setTo: value, reason: bulkReason.trim(),
       });
       setSetTos({ ...setTos, [p.slug]: "" });
-    }, `Stock set to ${value} for ${p.name} ${p.weight_grams}g and logged.`);
+    }, `Stock set to ${value} for ${p.name} ${p.weight_grams} gm and logged.`);
   }
 
   function adjustBulk() {
@@ -233,7 +233,7 @@ export function RealInventoryPage() {
             <ul className="space-y-2 text-sm">
               {(data.products ?? []).filter((p: any) => p.status !== "in").map((p: any) => (
                 <li key={p.slug} className="flex flex-wrap items-center gap-2">
-                  <strong>{p.name} {p.weight_grams}g</strong>
+                  <strong>{p.name} {p.weight_grams} gm</strong>
                   <Badge tone={STATUS_BADGE[p.status]?.tone ?? "neutral"}>{STATUS_BADGE[p.status]?.label ?? p.status}</Badge>
                   <span className="text-charcoal/65">{p.stock === null ? "not counted — set the real count below" : `${p.stock} left — top up via Restock below`}</span>
                 </li>
@@ -291,7 +291,7 @@ export function RealInventoryPage() {
                       <div className="flex flex-wrap items-start gap-3">
                         <div className="min-w-0 flex-1">
                           <p className="font-bold">
-                            {p.name} {p.weight_grams}g{" "}
+                            {p.name} {p.weight_grams} gm{" "}
                             <Badge tone={badge.tone}>{badge.label}</Badge>
                             {!p.is_active && <Badge tone="red">Archived</Badge>}
                           </p>
@@ -316,20 +316,20 @@ export function RealInventoryPage() {
                           </p>
                         </div>
                         <label className="text-xs font-semibold">Adjust ±
-                          <input type="number" aria-label={`Adjustment for ${p.name} ${p.weight_grams}g`}
+                          <input type="number" aria-label={`Adjustment for ${p.name} ${p.weight_grams} gm`}
                             className={`${inputClass} mt-1 w-24`} placeholder="+10 / -2"
                             value={deltas[p.slug] ?? ""}
                             onChange={(e) => setDeltas({ ...deltas, [p.slug]: e.target.value })} />
                         </label>
                         <label className="text-xs font-semibold">Set to (absolute)
-                          <input type="number" min="0" aria-label={`Set stock to for ${p.name} ${p.weight_grams}g`}
+                          <input type="number" min="0" aria-label={`Set stock to for ${p.name} ${p.weight_grams} gm`}
                             className={`${inputClass} mt-1 w-24`} placeholder="e.g. 40"
                             value={setTos[p.slug] ?? ""}
                             onChange={(e) => setSetTos({ ...setTos, [p.slug]: e.target.value })} />
                         </label>
                         <label className="text-xs font-semibold">Threshold
                           <input type="number" min="0"
-                            aria-label={`Low-stock threshold for ${p.name} ${p.weight_grams}g`}
+                            aria-label={`Low-stock threshold for ${p.name} ${p.weight_grams} gm`}
                             className={`${inputClass} mt-1 w-24`}
                             defaultValue={p.low_stock_threshold}
                             onBlur={(e) => {
@@ -337,7 +337,7 @@ export function RealInventoryPage() {
                               if (Number.isInteger(v) && v >= 0 && v !== p.low_stock_threshold)
                                 act(() => sendJson("PATCH", "/api/inventory",
                                   { slug: p.slug, lowStockThreshold: v }),
-                                  `Threshold updated for ${p.name} ${p.weight_grams}g.`);
+                                  `Threshold updated for ${p.name} ${p.weight_grams} gm.`);
                             }} />
                         </label>
                         <div className="flex gap-2">
@@ -426,7 +426,7 @@ export function RealInventoryPage() {
                 onChange={(e) => setRestock({ ...restock, slug: e.target.value })}>
                 {data.products.map((p: any) => (
                   <option key={p.slug} value={p.slug}>
-                    {p.name} {p.weight_grams}g
+                    {p.name} {p.weight_grams} gm
                   </option>
                 ))}
               </select>

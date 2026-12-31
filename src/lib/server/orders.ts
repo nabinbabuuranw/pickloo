@@ -297,7 +297,7 @@ export async function createOrder(
             ? `Free (${order.deliveryAreaName || order.deliveryZoneName})`
             : "Confirmed by phone",
         itemsLabel: order.items
-          .map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g${i.isPreorder ? ` (PRE-ORDER${formatPreorderDate(i.preorderDispatchDate) ? `, dispatch by ${formatPreorderDate(i.preorderDispatchDate)}` : ""})` : ""}`).join(", "),
+          .map((i) => `${i.quantity} × ${i.name} ${i.weightGrams} gm${i.isPreorder ? ` (PRE-ORDER${formatPreorderDate(i.preorderDispatchDate) ? `, dispatch by ${formatPreorderDate(i.preorderDispatchDate)}` : ""})` : ""}`).join(", "),
         hasPreorder: order.hasPreorder,
       };
       const notifyAll = async () => {
@@ -305,7 +305,7 @@ export async function createOrder(
         await notifyCustomerOrderConfirmation({
           id: order.id, customerName: order.customerName, email: order.email,
           totalPaisa: order.totalPaisa, paymentMethod,
-          itemsLabel: order.items.map((i) => `${i.quantity} × ${i.name} ${i.weightGrams}g${i.isPreorder ? " (pre-order)" : ""}`).join(", "),
+          itemsLabel: order.items.map((i) => `${i.quantity} × ${i.name} ${i.weightGrams} gm${i.isPreorder ? " (pre-order)" : ""}`).join(", "),
           hasPreorder: order.hasPreorder,
         }).catch(() => undefined);
       };

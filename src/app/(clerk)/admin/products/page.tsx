@@ -29,7 +29,7 @@ function DemoAdminProductsPage() {
           weightGrams: weight, pricePaisa: nprToPaisa(price), originalPricePaisa: nprToPaisa(orig), stock, categoryId } : p);
         withAudit(d, role, "product.update", `Edited demo product ${form.name}`);
       } else {
-        const slug = form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + `-${weight}g`;
+        const slug = form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + `-${weight} gm`;
         d.products.push({ id: uid("prod"), slug, name: form.name.trim(), weightGrams: weight,
           pricePaisa: nprToPaisa(price), originalPricePaisa: nprToPaisa(orig), categoryId,
           description: "Demo product — owner-confirmed description pending.", stock,
@@ -53,7 +53,7 @@ function DemoAdminProductsPage() {
               <thead><tr className="text-left border-b border-charcoal/15"><th className="py-2">Product</th><th>Price (paisa stored)</th><th>Demo stock</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>{db.products.map((p) => (
                 <tr key={p.id} className="border-b border-charcoal/10">
-                  <td className="py-3"><strong>{p.name}</strong> {p.weightGrams}g<br />
+                  <td className="py-3"><strong>{p.name}</strong> {p.weightGrams} gm<br />
                     <span className="text-xs text-charcoal/65">/{p.slug}</span></td>
                   <td>{formatNpr(p.pricePaisa)} <span className="text-charcoal/50 line-through">{formatNpr(p.originalPricePaisa)}</span>
                     <br /><span className="text-xs text-charcoal/65">{p.pricePaisa} paisa</span></td>

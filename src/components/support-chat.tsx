@@ -18,7 +18,7 @@ const NAV_ONLY = 56;
 const NAV_AND_BAR = 132;
 
 const OPENERS = [
-  "250g ko kati ho?",
+  "250 gm ko kati ho?",
   "Biratnagar ma delivery charge kati?",
   "Cash on delivery cha?",
   "Where is my order?",

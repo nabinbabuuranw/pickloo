@@ -127,7 +127,7 @@ export function describeDelivery(f: DeliveryFacts): string {
 
 export function describeStock(p: ProductFacts): string {
   if (p.stock === null || p.stock === undefined)
-    return `${p.name} ${p.weightGrams}g: stock unknown, so we cannot promise availability`;
-  if (p.stock <= 0) return `${p.name} ${p.weightGrams}g: out of stock`;
-  return `${p.name} ${p.weightGrams}g: ${p.stock} in stock, ${formatNpr(p.pricePaisa ?? 0)}`;
+    return `${p.name} ${p.weightGrams} gm: stock unknown, so we cannot promise availability`;
+  if (p.stock <= 0) return `${p.name} ${p.weightGrams} gm: out of stock`;
+  return `${p.name} ${p.weightGrams} gm: ${p.stock} in stock, ${formatNpr(p.pricePaisa ?? 0)}`;
 }

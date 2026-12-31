@@ -37,7 +37,7 @@ export async function CollectionPage({
     itemListElement: products.map((p, i) => ({
       "@type": "ListItem",
       position: i + 1,
-      name: `${p.name} ${p.weightGrams}g`,
+      name: `${p.name} ${p.weightGrams} gm`,
       url: `${SITE.url}/products/${p.slug}`,
     })),
   };

@@ -81,12 +81,12 @@ export function ProductCard({
       whileHover={canHover && !reduced ? { y: -MOTION.cardHoverLiftPx } : undefined}
       whileTap={reduced ? undefined : { scale: MOTION.cardTapScale }}
       transition={motionTransition(0.2, reduced)}
-      className={`shelf-card pk-product cine-card group bg-white rounded-[1.75rem] border border-line shadow-card hover:border-primary-dark/40 hover:shadow-dialog transition-[border-color,box-shadow] duration-300 p-4 flex ${layout === "list" ? "flex-row gap-4" : "flex-col"}`}
+      className={`pk-product cine-card group bg-white rounded-[1.75rem] border border-line shadow-card hover:border-primary-dark/40 hover:shadow-dialog transition-[border-color,box-shadow] duration-300 p-4 flex ${layout === "list" ? "flex-row gap-4" : "flex-col"}`}
     >
-      <div ref={imageRef} className={`shelf-media pk-media relative ${isPackshot(product.image) ? "bg-white" : "bg-warm-deep"} rounded-2xl overflow-hidden ${layout === "list" ? "w-40 sm:w-56 shrink-0 self-start aspect-[4/3]" : "aspect-[4/3]"}`}>
-        <span className="shelf-weight-badge absolute top-3 right-3 z-10 grid h-11 w-11 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-center text-[11px] font-extrabold leading-tight text-white ring-2 ring-secondary">{product.weightGrams}<span className="-mt-1">g</span></span>
+      <div ref={imageRef} className={`pk-media relative ${isPackshot(product.image) ? "bg-white" : "bg-warm-deep"} rounded-2xl overflow-hidden ${layout === "list" ? "w-40 sm:w-56 shrink-0 self-start aspect-[4/3]" : "aspect-[4/3]"}`}>
+        <span className="absolute top-3 right-3 z-10 grid h-11 w-11 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-center text-[11px] font-extrabold leading-tight text-white ring-2 ring-secondary">{product.weightGrams}<span className="-mt-1">g</span></span>
         {stockLabel && (
-          <motion.span key={stockLabel} initial={reduced ? false : { opacity: 0.5 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)} className={`shelf-stock absolute bottom-3 left-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : isPreorder ? "bg-secondary-dark text-white" : stockLabel === "In stock" ? "bg-secondary-soft text-secondary-dark border border-secondary-dark/30" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</motion.span>
+          <motion.span key={stockLabel} initial={reduced ? false : { opacity: 0.5 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)} className={`absolute bottom-3 left-3 z-10 text-xs font-bold rounded-full px-2.5 py-1 ${outOfStock ? "bg-charcoal text-white" : isPreorder ? "bg-secondary-dark text-white" : stockLabel === "In stock" ? "bg-secondary-soft text-secondary-dark border border-secondary-dark/30" : "bg-warning-soft text-warning border border-warning-border"}`}>{stockLabel}</motion.span>
         )}
         <button
           type="button"
@@ -120,20 +120,20 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-col flex-1 min-w-0">
-      <p className="shelf-eyebrow pk-label mt-5">Pickloo Family</p>
-      <h3 className="shelf-title mt-1 text-lg font-bold text-charcoal">
+      <p className="pk-label mt-5">Pickloo Family</p>
+      <h3 className="mt-1 text-lg font-bold text-charcoal">
         <MorphLink slug={product.slug} href={`/products/${product.slug}`} className="hover:text-primary-dark">
           {product.name}
         </MorphLink>
       </h3>
-      <p className="shelf-tag mt-2">
+      <p className="text-sm text-charcoal/65">{product.weightGrams} gm · Chicken Pickle</p>
+      <p className="mt-2">
         <span className="pk-price font-extrabold text-charcoal">{formatNpr(product.pricePaisa)}</span>
-        <span className="shelf-weight text-sm font-semibold text-charcoal/75">{product.weightGrams}g · Chicken Pickle</span>
         {stockLabel && <span className="ml-2 text-xs font-bold text-primary-dark">{stockLabel}</span>}
       </p>
       {stockMessage && <p role="alert" className="mt-2 text-xs font-semibold text-primary-dark">{stockMessage}</p>}
 
-      <div className="shelf-controls mt-4 flex items-center gap-2">
+      <div className="mt-4 flex items-center gap-2">
         <div className="flex items-center border border-charcoal/20 rounded-full" aria-label="Quantity">
           <button
             type="button"
@@ -163,7 +163,7 @@ export function ProductCard({
           <AddToCartLabel added={added} outOfStock={outOfStock} preorder={isPreorder} />
         </button>
       </div>
-      <div className="shelf-actions mt-2 grid grid-cols-2 gap-2">
+      <div className="mt-2 grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => setQuickViewOpen(true)}

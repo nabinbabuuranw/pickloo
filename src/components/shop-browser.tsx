@@ -71,7 +71,7 @@ export function ShopBrowser({
       if (availability === "in-stock" && !(p.stock != null && p.stock > 0)) return false;
       if (availability === "to-confirm" && p.stock != null) return false;
       if (showWishlistOnly && !wishlist.includes(p.id)) return false;
-      if (q && !`${p.name} ${p.weightGrams}g chicken pickle`.toLowerCase().includes(q)) return false;
+      if (q && !`${p.name} ${p.weightGrams} gm chicken pickle`.toLowerCase().includes(q)) return false;
       return true;
     });
     list = [...list];
@@ -111,19 +111,10 @@ export function ShopBrowser({
       <div
         ref={filterBarRef}
         data-stuck={filterBarStuck ? "true" : undefined}
-        className={`shelf-shopbar sticky top-[var(--header-h,68px)] z-30 -mx-4 mb-4 px-4 pt-2 pb-1 transition-[background-color,box-shadow] duration-200 sm:-mx-6 sm:px-6 md:hidden ${
+        className={`sticky top-[var(--header-h,68px)] z-30 -mx-4 mb-4 px-4 pt-2 pb-1 transition-[background-color,box-shadow] duration-200 sm:-mx-6 sm:px-6 md:hidden ${
           filterBarStuck ? "bg-warm shadow-[0_6px_16px_rgb(37_37_37/0.08)]" : "bg-transparent"
         }`}
       >
-        <div className="shelf-rail no-scrollbar" role="group" aria-label="Category">
-          {[{ slug: "all", name: "All jars" }, ...categories].map((c) => (
-            <button key={c.slug} type="button" aria-pressed={category === c.slug}
-              onClick={() => setCategory(c.slug)}
-              className={`shelf-chip ${category === c.slug ? "shelf-chip-active" : ""}`}>
-              {c.name}
-            </button>
-          ))}
-        </div>
         <button
           type="button"
           aria-expanded={filtersOpen}
@@ -135,7 +126,7 @@ export function ShopBrowser({
           <span aria-hidden="true">{filtersOpen ? "▴" : "▾"}</span>
         </button>
       </div>
-      <div id="shop-filters" className={`shelf-filters bg-white rounded-[2rem] border border-line shadow-card p-5 gap-4 md:grid md:grid-cols-2 xl:grid-cols-6 ${filtersOpen ? "grid motion-fade-rise" : "hidden"}`}>
+      <div id="shop-filters" className={`bg-white rounded-[2rem] border border-line shadow-card p-5 gap-4 md:grid md:grid-cols-2 xl:grid-cols-6 ${filtersOpen ? "grid motion-fade-rise" : "hidden"}`}>
         <div className="xl:col-span-2">
           <label htmlFor="shop-search" className="block text-sm font-semibold mb-1.5">Search</label>
           <input
@@ -214,14 +205,14 @@ export function ShopBrowser({
         </label>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <p className="text-sm text-charcoal/75" role="status">
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <p className="text-sm text-charcoal/65" role="status">
           Showing {visible.length} of {results.length} product{results.length === 1 ? "" : "s"}
           {showWishlistOnly && hydrated && wishlist.length === 0 ? " — your wishlist is empty" : ""}
           {availability === "in-stock" && inStockCount === 0 ? " — stock is not confirmed for any product yet" : ""}
         </p>
         {filtersActive && (
-          <button type="button" onClick={clearFilters} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-dark underline focus-visible:outline-2 focus-visible:outline-primary-dark">
+          <button type="button" onClick={clearFilters} className="text-sm font-semibold text-primary-dark underline focus-visible:outline-2 focus-visible:outline-primary-dark">
             Clear all filters
           </button>
         )}
@@ -256,7 +247,7 @@ export function ShopBrowser({
       ) : (
         <>
           <div className="skeleton-crossfade"><motion.div key={commitKey} initial={reduced ? false : { opacity: 0.7 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)}>
-          <ScrollStagger className={layout === "grid" ? "shelf-grid mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "mt-3 grid gap-4"}>
+          <ScrollStagger className={layout === "grid" ? "mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "mt-4 grid gap-5"}>
             {visible.map((product, i) => (
               <ScrollStaggerItem key={product.id}><ProductCard product={product} layout={layout} eagerImage={i === 0} staticMorph /></ScrollStaggerItem>
             ))}

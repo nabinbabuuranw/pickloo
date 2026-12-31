@@ -82,9 +82,9 @@ export const PRODUCTS: Product[] = [
     originalPricePaisa: nprToPaisa(600),
     category: "chicken-pickle",
     description:
-      "The first-taste jar: Cute Little Pickloo 250g chicken achar for trying Pickloo or carrying a small jar of spicy, masala-daar chicken pickle for dal-bhat, noodles and snacks.",
+      "The first-taste jar: Cute Little Pickloo 250 gm chicken achar for trying Pickloo or carrying a small jar of spicy, masala-daar chicken pickle for dal-bhat, noodles and snacks.",
     image: "/images/pickloo/product-250g.jpg",
-    imageAlt: "Pickloo chicken pickle 250gm jar packshot with maroon cloth cover and wooden spoon",
+    imageAlt: "Pickloo chicken pickle 250 gm jar packshot with maroon cloth cover and wooden spoon",
     gallery: [
       { src: "/images/pickloo/product-250g.jpg", alt: "Pickloo chicken pickle 250gm jar packshot with maroon cloth cover and wooden spoon" },
       { src: "/images/pickloo/jar-250g.jpg", alt: "Pickloo chicken pickle 250gm jar with maroon cloth cover and wooden spoon" },
@@ -101,9 +101,9 @@ export const PRODUCTS: Product[] = [
     originalPricePaisa: nprToPaisa(1200),
     category: "chicken-pickle",
     description:
-      "The everyday jar: Lovely Medium Pickloo 500g chicken achar, the regular household size of spicy, masala-daar chicken pickle for dal-bhat, noodles and snacks.",
+      "The everyday jar: Lovely Medium Pickloo 500 gm chicken achar, the regular household size of spicy, masala-daar chicken pickle for dal-bhat, noodles and snacks.",
     image: "/images/pickloo/product-500g.jpg",
-    imageAlt: "Pickloo chicken pickle 500gm jar packshot with maroon cloth cover and wooden spoon",
+    imageAlt: "Pickloo chicken pickle 500 gm jar packshot with maroon cloth cover and wooden spoon",
     gallery: [
       { src: "/images/pickloo/product-500g.jpg", alt: "Pickloo chicken pickle 500gm jar packshot with maroon cloth cover and wooden spoon" },
       { src: "/images/pickloo/jar-and-bowl.jpg", alt: "Pickloo chicken pickle jar with maroon cloth cover beside a bowl of chicken pickle" },
@@ -120,9 +120,9 @@ export const PRODUCTS: Product[] = [
     originalPricePaisa: nprToPaisa(2400),
     category: "chicken-pickle",
     description:
-      "The household jar: Hot Large Pickloo 1kg chicken achar for families and shared kitchens that want spicy, masala-daar chicken pickle ready for dal-bhat, noodles and snacks.",
+      "The household jar: Hot Large Pickloo 1000 gm chicken achar for families and shared kitchens that want spicy, masala-daar chicken pickle ready for dal-bhat, noodles and snacks.",
     image: "/images/pickloo/product-1000g.jpg",
-    imageAlt: "Pickloo chicken pickle 1000gm jar packshot with maroon cloth cover and wooden spoon",
+    imageAlt: "Pickloo chicken pickle 1000 gm jar packshot with maroon cloth cover and wooden spoon",
     gallery: [
       { src: "/images/pickloo/product-1000g.jpg", alt: "Pickloo chicken pickle 1000gm jar packshot with maroon cloth cover and wooden spoon" },
       { src: "/images/pickloo/four-jars-dark.jpg", alt: "Pickloo chicken pickle jars with maroon cloth covers on a wooden table" },
@@ -147,6 +147,6 @@ export function getProductById(id: string): Product | undefined {
 
 
 export function productAlt(product: Product): string {
-  const base = `${product.name} ${product.weightGrams}g chicken pickle jar`;
+  const base = `${product.name} ${product.weightGrams} gm chicken pickle jar`;
   return product.imageAlt?.trim() || `${base}, made by Pickloo in Inaruwa, Sunsari, Nepal`;
 }

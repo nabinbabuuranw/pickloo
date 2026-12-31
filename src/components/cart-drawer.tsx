@@ -143,7 +143,7 @@ export function CartDrawer() {
                             </p>
                           )}
                           <p className="text-xs text-charcoal/65">
-                            {line.weightGrams}g · {formatNpr(line.unitPricePaisa)} each
+                            {line.weightGrams} gm · {formatNpr(line.unitPricePaisa)} each
                           </p>
                           {stock != null && stock > 0 && stock <= 10 && (
                             <motion.p key={stock} initial={reduced ? false : { opacity: 0.5 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)} className="mt-0.5 text-xs font-bold text-warning">Only {stock} left</motion.p>

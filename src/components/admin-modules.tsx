@@ -138,7 +138,7 @@ export function RealOffersPage({ title = "Offers & pins" }: { title?: string }) 
                 onChange={(e) => setForm({ ...form, productSlug: e.target.value })}>
                 <option value="">No product link</option>
                 {(products.data ?? []).map((p: any) => (
-                  <option key={p.slug} value={p.slug}>{p.name} {p.weight_grams}g</option>
+                  <option key={p.slug} value={p.slug}>{p.name} {p.weight_grams} gm</option>
                 ))}
               </select></Field>
             <Field label="Body" htmlFor="o-body">
@@ -442,7 +442,7 @@ export function RealCollectionsPage() {
                     <input type="checkbox" className="h-4 w-4 accent-primary-dark"
                       checked={form.productSlugs.includes(p.slug)}
                       onChange={() => toggleProduct(p.slug)} />
-                    {p.name} {p.weight_grams}g{!p.is_active ? " (archived)" : ""}
+                    {p.name} {p.weight_grams} gm{!p.is_active ? " (archived)" : ""}
                   </label>
                 ))}
               </div>
