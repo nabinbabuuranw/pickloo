@@ -9,7 +9,7 @@ describe("Part A leftovers", () => {
   it("honest gateway + stock empty + eager first card", () => {
     expect(read("src/app/checkout/page.tsx")).toContain("Not available yet");
     expect(read("src/app/checkout/page.tsx")).not.toContain('"Coming soon"');
-    expect(read("src/components/shop-browser.tsx")).toContain("Stock is not confirmed yet");
+    expect(read("src/components/shop-browser.tsx")).toContain("No stock counted yet");
     expect(read("src/components/shop-browser.tsx")).toContain("eagerImage={i === 0}");
     expect(read("src/components/product-card.tsx").match(/priority=\{eagerImage\}/g)).toHaveLength(1) // one image call site serves every card now;
   });

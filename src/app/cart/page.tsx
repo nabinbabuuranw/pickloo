@@ -5,7 +5,7 @@ import Link from "next/link";
 import { formatNpr } from "@/lib/money";
 import { PRODUCTS } from "@/lib/products";
 import { getProductById } from "@/lib/products";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { QuantityValue } from "@/components/motion/page-enter";
 import { MoneyValue } from "@/components/motion/money-value";
 import { useStore } from "@/components/store-provider";
@@ -20,6 +20,8 @@ import { ScrollReveal } from "@/components/scroll-reveal";
 import { SkeletonCart } from "@/components/skeleton";
 import { useDelayedFlag } from "@/components/delayed-skeleton";
 import { DeliveryPromise } from "@/components/delivery-promise";
+import { useCouponValidation } from "@/components/use-coupon-validation";
+import { checkoutMode } from "@/lib/backend-state";
 
 export default function CartPage() {
   const { lines, subtotalPaisa, updateQuantity, removeFromCart, clearCart, hydrated,
@@ -27,22 +29,38 @@ export default function CartPage() {
   const { db } = useDemo();
   const backend = useBackend();
   const [couponInput, setCouponInput] = useState(couponCode);
-  // Real backend: coupons are DB/admin-managed and validated server-side
-  // at checkout — never priced from the demo seed here (DEMO10 leak).
-  const coupon = backend.dbConfigured
+  // Same shared store as checkout: applying/removing here is what checkout
+  // sees, and vice versa. Real backend validates via
+  // POST /api/coupons/validate (server priceOrder) — never priced from
+  // the demo seed here (DEMO10 leak); demo prices the seed coupon locally.
+  const demo = checkoutMode({
+    status: backend.status,
+    isProduction: process.env.NODE_ENV === "production",
+  }) === "demo";
+  const couponValidation = useCouponValidation({
+    enabled: !demo, couponCode, setCouponCode, lines,
+  });
+  useEffect(() => { setCouponInput(couponCode); }, [couponCode]);
+  const coupon = !demo
     ? undefined
     : db.coupons.find((c) => c.code === couponCode.trim().toUpperCase() && couponCode.trim() !== "");
   const showCartSkeleton = useDelayedFlag(!hydrated, 150, 300);
   const totals = calculateOrderTotals(lines.map((l) => ({ ...l, categoryId: PRODUCTS.find((p) => p.id === l.productId)?.category })), coupon, null, { customerId: db.profile.id, usages: db.couponUsages });
+  const discountPaisa = demo ? totals.discountPaisa : couponValidation.discountPaisa;
+  const totalPaisa = Math.max(0, subtotalPaisa - discountPaisa);
+  function removeCoupon() {
+    couponValidation.removeCoupon();
+    setCouponInput("");
+  }
 
   return (
-    <PageShell title="Your Cart" intro="Cart is saved on this device.">
+    <PageShell title="Your Cart" intro="Your jars are saved on this device.">
       {showCartSkeleton ? (
         <SkeletonCart />
       ) : !hydrated ? null : cartReadError && lines.length === 0 ? (
         <div className="rounded-[1.75rem] border border-warning-border bg-warning-soft p-8 text-warning" role="alert">
           <p className="font-bold">We could not read your saved cart.</p>
-          <p className="mt-1 text-sm">Your saved items were not changed. Reload the page to try again, or browse the shop to start a new cart.</p>
+          <p className="mt-1 text-sm">Your saved jars were not changed. Reload the page to try again, or browse the shop to start a new cart.</p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-full bg-primary-dark px-5 text-sm font-semibold text-white">Reload cart</button>
             <Link href="/shop" className="inline-flex min-h-11 items-center rounded-full border border-warning px-5 text-sm font-semibold">Browse Products</Link>
@@ -79,7 +97,7 @@ export default function CartPage() {
                         line.name
                       )}
                     </h2>
-                    <p className="text-sm text-charcoal/65">{line.weightGrams} gm · {formatNpr(line.unitPricePaisa)} each
+                    <p className="text-sm text-charcoal/65">{line.weightGrams} gm · {formatNpr(line.unitPricePaisa)} per jar
                       {line.isPreorder && (
                         <span className="ml-2 rounded-full bg-secondary-dark px-2 py-0.5 text-[11px] font-bold text-white">Pre-order</span>
                       )}
@@ -96,12 +114,12 @@ export default function CartPage() {
                         {storefrontStockLabel(stockById[line.productId],
                           lowStockThresholdById[line.productId])}
                         {line.quantity > maxQuantityForStock(stockById[line.productId])
-                          ? ` — over limit (max ${maxQuantityForStock(stockById[line.productId])}), reduce quantity to check out. Nothing was changed for you.` : ""}
+                          ? ` — over limit (max ${maxQuantityForStock(stockById[line.productId])} jars), reduce quantity to check out. Nothing was changed for you.` : ""}
                       </p>
                     )}
                     {line.isPreorder && line.quantity > PREORDER_MAX_QUANTITY && (
                       <p role="alert" className="mt-1 text-xs font-bold text-primary-dark">
-                        Over the pre-order limit (max {PREORDER_MAX_QUANTITY}) — reduce quantity to check out. Nothing was changed for you.
+                        Over the pre-order limit (max {PREORDER_MAX_QUANTITY} jars) — reduce quantity to check out. Nothing was changed for you.
                       </p>
                     )}
                     <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -159,15 +177,15 @@ export default function CartPage() {
                 <dt className="text-charcoal/65">Delivery charge</dt>
                 <dd className="font-medium">Calculated at checkout</dd>
               </div>
-              {totals.discountPaisa > 0 && (
+              {discountPaisa > 0 && (
                 <div className="flex justify-between text-primary-dark">
-                  <dt>Coupon {coupon?.code}</dt>
-                  <dd className="font-semibold">−{formatNpr(totals.discountPaisa)}</dd>
+                  <dt>Coupon {demo ? coupon?.code : couponCode}</dt>
+                  <dd className="font-semibold">−{formatNpr(discountPaisa)}</dd>
                 </div>
               )}
               <div className="border-t border-line pt-3 flex justify-between text-base">
                 <dt className="font-bold">Total (before delivery)</dt>
-                <dd className="font-extrabold text-primary-dark"><MoneyValue paisa={totals.totalPaisa} /></dd>
+                <dd className="font-extrabold text-primary-dark"><MoneyValue paisa={totalPaisa} /></dd>
               </div>
             </dl>
             <DeliveryPromise className="mt-4" />
@@ -177,14 +195,67 @@ export default function CartPage() {
                 <input id="cart-coupon" value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value.toUpperCase())} placeholder="Coupon code"
                   className="w-full rounded-xl border border-charcoal/20 px-3 py-2 text-sm uppercase focus:outline-2 focus:outline-primary-dark" />
-                <button type="button" onClick={() => setCouponCode(couponInput.trim().toUpperCase())}
-                  className="rounded-full border border-charcoal/25 font-semibold px-4 text-sm hover:border-primary-dark hover:text-primary-dark">Apply</button>
+                <button type="button" onClick={() => couponValidation.applyCoupon(couponInput)}
+                  disabled={couponValidation.validation.status === "checking" || !couponInput.trim()}
+                  className="rounded-full border border-charcoal/25 font-semibold px-4 text-sm hover:border-primary-dark hover:text-primary-dark disabled:opacity-60">
+                  {couponValidation.validation.status === "checking" ? "Checking…" : "Apply"}
+                </button>
               </div>
-              {couponCode && (backend.dbConfigured
-                ? <p role="status" className="text-xs text-primary-dark mt-1.5">Coupon {couponCode} carried to checkout — validated when you place the order.</p>
-                : totals.couponError
-                ? <p role="alert" className="text-xs text-primary-dark mt-1.5">{totals.couponError}</p>
-                : <p role="status" className="text-xs text-primary-dark mt-1.5">Coupon {coupon?.code} applied, carried to checkout.</p>)}
+              {!demo && couponValidation.validation.status === "checking" && (
+                <p role="status" className="text-xs text-charcoal/65 mt-1.5">
+                  Checking coupon {couponValidation.validation.code}…
+                </p>
+              )}
+              {!demo && couponValidation.validation.status === "invalid" && (
+                <p role="alert" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-primary-dark">
+                  {couponValidation.validation.error}
+                  {couponCode && (
+                    <button type="button" onClick={removeCoupon}
+                      className="rounded-full border border-primary-dark/30 px-2 py-0.5 font-semibold hover:border-primary-dark">
+                      Remove {couponCode}
+                    </button>
+                  )}
+                </p>
+              )}
+              {!demo && couponCode && couponValidation.validation.status === "valid" && (
+                <p role="status" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-primary-dark">
+                  Coupon {couponCode} applied — you save {formatNpr(discountPaisa)}, carried to checkout.
+                  <button type="button" onClick={removeCoupon}
+                    className="rounded-full border border-primary-dark/30 px-2 py-0.5 font-semibold hover:border-primary-dark">
+                    Remove
+                  </button>
+                </p>
+              )}
+              {!demo && couponCode && couponValidation.validation.status === "idle" && (
+                <p role="status" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-primary-dark">
+                  Coupon {couponCode} carried to checkout.
+                  <button type="button" onClick={removeCoupon}
+                    className="rounded-full border border-primary-dark/30 px-2 py-0.5 font-semibold hover:border-primary-dark">
+                    Remove
+                  </button>
+                </p>
+              )}
+              {demo && couponCode && (
+                totals.couponError
+                ? (
+                  <p role="alert" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-primary-dark">
+                    {totals.couponError}
+                    <button type="button" onClick={removeCoupon}
+                      className="rounded-full border border-primary-dark/30 px-2 py-0.5 font-semibold hover:border-primary-dark">
+                      Remove {couponCode}
+                    </button>
+                  </p>
+                )
+                : (
+                  <p role="status" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-primary-dark">
+                    Coupon {coupon?.code} applied — you save {formatNpr(discountPaisa)}, carried to checkout.
+                    <button type="button" onClick={removeCoupon}
+                      className="rounded-full border border-primary-dark/30 px-2 py-0.5 font-semibold hover:border-primary-dark">
+                      Remove
+                    </button>
+                  </p>
+                )
+              )}
             </div>
             <Link
               href="/checkout"

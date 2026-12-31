@@ -25,3 +25,15 @@ export const pageContainer = `mx-auto ${PAGE_MAX_W} ${PAGE_GUTTER}`;
 export function containerClass(extra = ""): string {
   return extra ? `${pageContainer} ${extra}` : pageContainer;
 }
+
+/**
+ * PageShell vertical padding. Bottom is deliberately deep: the support
+ * avatar (h-16 at bottom-20 on phones, bottom-6 from sm) and the fixed
+ * bottom dock float over the page, so the last shell content needs
+ * clearance to scroll clear of both — 9.5rem + safe-area on phones
+ * (avatar top edge is 9rem up), 7rem from sm (avatar top is 5.5rem up).
+ * Skeletons that mirror PageShell use this same constant so the swap
+ * shifts nothing.
+ */
+export const PAGE_SHELL_PADDING =
+  "pt-12 pb-[calc(9.5rem+env(safe-area-inset-bottom))] sm:pt-16 sm:pb-28";

@@ -15,13 +15,16 @@ export async function CollectionPage({
   title,
   intro,
   note,
+  path: pathProp,
 }: {
   title: string;
   intro: string;
   note: string;
+  /** Real route, when the display title no longer matches the URL. */
+  path?: string;
 }) {
   const { products, categories } = await getCatalogue();
-  const path = `/${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+  const path = pathProp ?? `/${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -54,7 +57,7 @@ export async function CollectionPage({
         <Link href="/shop" className="font-semibold text-primary-dark underline">achar shop</Link>,
         see <Link href="/categories" className="font-semibold text-primary-dark underline">categories</Link>,{" "}
         <Link href="/offers" className="font-semibold text-primary-dark underline">offers</Link> and{" "}
-        <Link href="/new-arrivals" className="font-semibold text-primary-dark underline">new jars</Link>.
+        <Link href="/new-arrivals" className="font-semibold text-primary-dark underline">current range</Link>.
       </p>
     </PageShell>
   );

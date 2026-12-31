@@ -1,4 +1,4 @@
-import { containerClass } from "@/lib/layout";
+import { containerClass, PAGE_SHELL_PADDING } from "@/lib/layout";
 
 /**
  * Page/panel skeleton primitives (2026-12-28). Shaped like the content
@@ -102,7 +102,7 @@ export function SkeletonTable({ rows = 5 }: { rows?: number }) {
 /** Policy / FAQ / about / contact: PageShell header, then policy cards. */
 export function SkeletonPolicyPage({ cards = 3 }: { cards?: number }) {
   return (
-    <main className={containerClass("py-12 sm:py-16")} aria-busy="true">
+    <main className={containerClass(PAGE_SHELL_PADDING)} aria-busy="true">
       <Skeleton className="h-3 w-40 rounded-full" />
       <div className="mt-3 flex h-12 items-center sm:h-14">
         <Skeleton className="h-9 w-2/3 max-w-md rounded-2xl sm:h-11" />
@@ -147,7 +147,7 @@ export function SkeletonCollectionPage({ cards = 6 }: { cards?: number }) {
 /** Delivery areas: 3 zone cards, then 2 district tables. */
 export function SkeletonDeliveryPage() {
   return (
-    <main className={containerClass("py-12 sm:py-16")} aria-busy="true">
+    <main className={containerClass(PAGE_SHELL_PADDING)} aria-busy="true">
       <Skeleton className="h-3 w-40 rounded-full" />
       <div className="mt-3 flex h-12 items-center sm:h-14">
         <Skeleton className="h-9 w-2/3 max-w-md rounded-2xl sm:h-11" />
@@ -250,6 +250,53 @@ export function SkeletonOrderList({ rows = 4 }: { rows?: number }) {
     <div className="space-y-3" role="status" aria-label="Loading orders">
       {Array.from({ length: rows }, (_, i) => <SkeletonOrderRow key={i} />)}
       <span className="sr-only">Loading orders…</span>
+    </div>
+  );
+}
+
+/**
+ * Checkout while ordering status is unknown: same grid, delivery-details
+ * panel (label + 44px input rows) and order-summary aside as the real
+ * form, so the form swapping in shifts nothing.
+ */
+export function SkeletonCheckout() {
+  return (
+    <div className="grid gap-6 lg:grid-cols-3" role="status" aria-label="Checking whether ordering is available" data-skeleton-checkout>
+      <div aria-hidden="true" className="lg:col-span-2 bg-white rounded-[2rem] border border-line shadow-card p-6 sm:p-8 space-y-5">
+        <div className="flex h-7 items-center"><Skeleton className="h-5 w-44 rounded-full" /></div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <div key={i}>
+              <div className="mb-1.5 flex h-5 items-center"><Skeleton className="h-3.5 w-28 rounded-full" /></div>
+              <Skeleton className="h-11 w-full rounded-xl" />
+            </div>
+          ))}
+        </div>
+        <div>
+          <div className="mb-1.5 flex h-5 items-center"><Skeleton className="h-3.5 w-28 rounded-full" /></div>
+          <Skeleton className="h-11 w-full rounded-xl" />
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}
+        </div>
+      </div>
+      <div aria-hidden="true" className="bg-white rounded-[1.75rem] border border-line shadow-card p-6 h-fit">
+        <div className="flex h-7 items-center"><Skeleton className="h-5 w-40 rounded-full" /></div>
+        <div className="mt-4 space-y-2.5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex h-5 items-center justify-between">
+              <Skeleton className="h-3.5 w-32 rounded-full" />
+              <Skeleton className="h-3.5 w-16 rounded-full" />
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 flex gap-2">
+          <Skeleton className="h-10 flex-1 rounded-xl" />
+          <Skeleton className="h-10 w-20 rounded-full" />
+        </div>
+        <Skeleton className="mt-5 h-12 w-full rounded-full" />
+      </div>
+      <span className="sr-only">Checking whether ordering is available…</span>
     </div>
   );
 }

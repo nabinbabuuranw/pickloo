@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Eyebrow, LogoMark } from "./brand";
 import { ScrollReveal } from "./scroll-reveal";
 import { MOTION } from "@/lib/motion";
-import { containerClass } from "@/lib/layout";
+import { containerClass, PAGE_SHELL_PADDING } from "@/lib/layout";
 
 export function PageShell({
   title,
@@ -25,7 +25,7 @@ export function PageShell({
     </>
   );
   return (
-    <main className={containerClass("py-12 sm:py-16")}>
+    <main className={containerClass(PAGE_SHELL_PADDING)}>
       {revealHeader
         ? <ScrollReveal variant="clip" distance={MOTION.pageRisePx}>{header}</ScrollReveal>
         : header}

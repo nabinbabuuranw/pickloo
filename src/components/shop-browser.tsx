@@ -12,6 +12,7 @@ import { useScrollFlag } from "./use-scroll-flag";
 import { motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition } from "@/lib/motion";
 import { useSlidingPill } from "@/components/motion/sliding-pill";
+import { SITE } from "@/lib/site";
 
 const PAGE_SIZE = 6;
 
@@ -22,6 +23,7 @@ export function ShopBrowser({
   initialCategory = "all",
   products = PRODUCTS,
   categories = CATEGORIES,
+  searchFirst = false,
 }: {
   initialQuery?: string;
   wishlistOnly?: boolean;
@@ -29,6 +31,8 @@ export function ShopBrowser({
   initialCategory?: string;
   products?: Product[];
   categories?: readonly { slug: string; name: string; description: string }[];
+  /** Search page: search box first, above the collapsed filters, autofocused. */
+  searchFirst?: boolean;
 }) {
   const MAX_PRICE_PAISA = Math.max(...products.map((p) => p.pricePaisa), 0);
   const MIN_PRICE_PAISA = Math.min(...products.map((p) => p.pricePaisa), 0);
@@ -101,13 +105,31 @@ export function ShopBrowser({
 
   const visible = results.slice(0, visibleCount);
 
+  // Sort is not a filter: it reorders the same jars, so it never counts
+  // toward "Filters (N active)".
   const activeFilterCount =
     (category !== "all" ? 1 : 0) + (availability !== "all" ? 1 : 0) +
-    (sort !== "featured" ? 1 : 0) +
     (maxPrice !== MAX_PRICE_PAISA || minPrice !== MIN_PRICE_PAISA ? 1 : 0) +
     (showWishlistOnly ? 1 : 0);
+  const searchField = (
+    <div className={searchFirst ? "" : "xl:col-span-2"}>
+      <label htmlFor="shop-search" className="block text-sm font-semibold mb-1.5">Search</label>
+      <input
+        id="shop-search"
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search products…"
+        autoFocus={searchFirst || undefined}
+        className={inputClass}
+      />
+    </div>
+  );
   return (
     <div>
+      {searchFirst && (
+        <div className="mb-4 rounded-[2rem] border border-line bg-white p-5 shadow-card">{searchField}</div>
+      )}
       <div
         ref={filterBarRef}
         data-stuck={filterBarStuck ? "true" : undefined}
@@ -127,17 +149,7 @@ export function ShopBrowser({
         </button>
       </div>
       <div id="shop-filters" className={`bg-white rounded-[2rem] border border-line shadow-card p-5 gap-4 md:grid md:grid-cols-2 xl:grid-cols-6 ${filtersOpen ? "grid motion-fade-rise" : "hidden"}`}>
-        <div className="xl:col-span-2">
-          <label htmlFor="shop-search" className="block text-sm font-semibold mb-1.5">Search</label>
-          <input
-            id="shop-search"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search products…"
-            className={inputClass}
-          />
-        </div>
+        {!searchFirst && searchField}
         <div>
           <label htmlFor="shop-category" className="block text-sm font-semibold mb-1.5">Category</label>
           <select id="shop-category" value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass}>
@@ -152,7 +164,7 @@ export function ShopBrowser({
           <select id="shop-availability" value={availability} onChange={(e) => setAvailability(e.target.value as typeof availability)} className={inputClass}>
             <option value="all">All availability</option>
             <option value="to-confirm">Availability to confirm</option>
-            <option value="in-stock">In stock (confirmed)</option>
+            <option value="in-stock">Stock counted</option>
           </select>
         </div>
         <div>
@@ -209,7 +221,7 @@ export function ShopBrowser({
         <p className="text-sm text-charcoal/65" role="status">
           Showing {visible.length} of {results.length} product{results.length === 1 ? "" : "s"}
           {showWishlistOnly && hydrated && wishlist.length === 0 ? " — your wishlist is empty" : ""}
-          {availability === "in-stock" && inStockCount === 0 ? " — stock is not confirmed for any product yet" : ""}
+          {availability === "in-stock" && inStockCount === 0 ? " — no stock counted for any product yet" : ""}
         </p>
         {filtersActive && (
           <button type="button" onClick={clearFilters} className="text-sm font-semibold text-primary-dark underline focus-visible:outline-2 focus-visible:outline-primary-dark">
@@ -236,9 +248,9 @@ export function ShopBrowser({
       {results.length === 0 ? (
         <div className="mt-4 motion-fade-rise">
           <EmptyState
-            title={availability === "in-stock" && inStockCount === 0 ? "Stock is not confirmed yet" : "No products match"}
+            title={availability === "in-stock" && inStockCount === 0 ? "No stock counted yet" : "No products match"}
             message={availability === "in-stock" && inStockCount === 0
-              ? "We count stock by hand, so no jar is marked in stock yet. Everything in the range is still orderable, and we confirm availability by phone before dispatch."
+              ? `We count stock by hand, and no jar has been counted yet — so this filter is empty, not sold out. Everything in the range is still orderable, and we confirm availability by phone (${SITE.phoneDisplay}) before dispatch.`
               : "Try a different search, category or price range."}
             actionHref="/shop"
             actionLabel={availability === "in-stock" && inStockCount === 0 ? "Show all jars" : "Browse all products"}

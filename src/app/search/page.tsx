@@ -19,7 +19,7 @@ export default async function SearchPage({
   const { products, categories } = await getCatalogue();
   return (
     <PageShell title="Search" intro={q ? `Results for “${q}”` : "Search the Pickloo catalogue."}>
-      <ShopBrowser initialQuery={q} key={q} products={products} categories={categories} />
+      <ShopBrowser searchFirst initialQuery={q} key={q} products={products} categories={categories} />
     </PageShell>
   );
 }

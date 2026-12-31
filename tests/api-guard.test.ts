@@ -29,6 +29,9 @@ const PUBLIC = [
   "src/app/api/contact/route.ts",
   "src/app/api/newsletter/route.ts",
   "src/app/api/orders/route.ts",
+  // Guest checkout coupon preview: public, rate-limited, prices via
+  // priceOrder only — creates nothing, reserves nothing.
+  "src/app/api/coupons/validate/route.ts",
   "src/app/api/orders/track/route.ts",
   "src/app/api/payments/retry/route.ts",
   "src/app/api/payments/status/route.ts",

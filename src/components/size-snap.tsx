@@ -17,7 +17,9 @@ export type SizeOption = {
 /**
  * Jar size selector that snaps to every size.
  *
- * The row is a scroll-snap strip (each size is a snap point), and the
+ * The chips wrap (flex-wrap, 8.5rem basis): three "1000 gm · Rs. 1,800"
+ * labels cannot fit one phone row, so they take two rows instead of
+ * squeezing/clipping or hiding in a horizontal scroll strip. The
  * charcoal pill slides/springs to the tapped size immediately — before the
  * navigation to that size's product page commits — so the tap feels like
  * the selector snapped onto the size. A light haptic tick (10ms) fires on
@@ -37,15 +39,10 @@ export function SizeSnap({
   const [activeIndex, setActiveIndex] = useState(currentIndex);
   const { containerRef, setItemRef, pill } = useSlidingPill(activeIndex);
 
-  function snapTo(index: number, el: HTMLElement) {
+  function snapTo(index: number) {
     if (index === activeIndex) return;
     setActiveIndex(index);
     hapticTick(reduced);
-    el.scrollIntoView({
-      behavior: reduced ? "auto" : "smooth",
-      inline: "center",
-      block: "nearest",
-    });
   }
 
   return (
@@ -54,13 +51,13 @@ export function SizeSnap({
       role="group"
       aria-labelledby="size-label"
       data-size-snap
-      className="no-scrollbar relative mt-2 flex snap-x snap-mandatory gap-2 overflow-x-auto py-0.5"
+      className="relative mt-2 flex flex-wrap gap-2 py-0.5"
     >
       {pill}
       {options.map((p, i) => {
         const isCurrent = p.id === currentId;
         const isActive = i === activeIndex;
-        const className = `relative z-10 min-w-0 flex-1 snap-center rounded-full border px-1 py-2.5 text-center whitespace-nowrap text-[13px] font-semibold transition-colors duration-200 motion-reduce:transition-none ${
+        const className = `relative z-10 min-w-0 flex-[1_1_8.5rem] rounded-full border px-1 py-2.5 text-center whitespace-nowrap text-[13px] font-semibold transition-colors duration-200 motion-reduce:transition-none ${
           isActive
             ? "border-charcoal text-white"
             : "border-charcoal/20 bg-white hover:border-primary-dark hover:text-primary-dark"
@@ -83,7 +80,7 @@ export function SizeSnap({
             href={`/products/${p.slug}`}
             ref={setItemRef(i) as React.Ref<HTMLAnchorElement>}
             data-size-option={p.weightGrams}
-            onClick={(event) => snapTo(i, event.currentTarget)}
+            onClick={() => snapTo(i)}
             className={`${className} focus-visible:outline-2 focus-visible:outline-primary-dark`}
           >
             {label}

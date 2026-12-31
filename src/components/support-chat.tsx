@@ -41,24 +41,6 @@ function TypingDots() {
   );
 }
 
-/** Word-by-word reveal for a reply that arrived in one piece. Roughly 24ms per
- *  3 characters. Unmounts to the full text, so a re-render can never leave it
- *  half-drawn. Full text is already in messages; only paint is staggered. */
-function Reveal({ text, onDone }: { text: string; onDone: () => void }) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    setN(0);
-    const id = window.setInterval(() => {
-      setN((v) => Math.min(text.length, v + 3));
-    }, 24);
-    return () => window.clearInterval(id);
-  }, [text]);
-  useEffect(() => {
-    if (n >= text.length) onDone();
-  }, [n, text.length, onDone]);
-  return <>{text.slice(0, n)}</>;
-}
-
 /**
  * Grounded support widget. Never opens by itself — no auto-popup, no timer.
  * Closed bubble sits at bottom-20 on phones, above the bottom nav / sticky
@@ -78,7 +60,6 @@ export function SupportChat() {
   const [busy, setBusy] = useState(false);
   const [dead, setDead] = useState(false);
   const [capped, setCapped] = useState(false);
-  const [revealText, setRevealText] = useState("");
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages, open]);
@@ -110,7 +91,6 @@ export function SupportChat() {
       }
       const reply = String(body.reply);
       setMessages([...next, { role: "assistant", content: reply }]);
-      if (!reducedMotion) setRevealText(reply);
     } catch {
       setMessages([...next, { role: "assistant", content: `Sorry, I could not reply just now. Please call or WhatsApp ${SITE.phoneDisplay}.` }]);
     } finally { setBusy(false); }
@@ -158,8 +138,8 @@ export function SupportChat() {
       <button type="button" aria-label="Close support chat" onClick={() => setOpen(false)}
         className="fixed inset-0 z-[64] bg-charcoal-deep/25 sm:hidden" />
     <div role="dialog" aria-label="Support chat"
-      className="fixed inset-x-0 bottom-0 z-[65] flex h-[70vh] max-h-[34rem] flex-col rounded-t-[1.75rem] border border-line bg-white shadow-dialog sm:inset-x-auto sm:right-6 sm:bottom-6 sm:h-[540px] sm:w-[380px] sm:rounded-[1.75rem]">
-      <div className="flex items-center justify-between gap-3 rounded-t-[1.75rem] border-b border-line bg-warm px-4 py-3">
+      className="fixed inset-x-0 bottom-0 z-[65] flex h-[70dvh] max-h-[34rem] flex-col rounded-t-[1.75rem] border border-line bg-white shadow-dialog sm:inset-x-auto sm:right-6 sm:bottom-6 sm:h-[540px] sm:w-[380px] sm:rounded-[1.75rem]">
+      <div className="flex shrink-0 items-center justify-between gap-3 rounded-t-[1.75rem] border-b border-line bg-warm px-4 py-3">
         <div className="flex items-center gap-3">
           <span className="relative block h-10 w-10 shrink-0 overflow-hidden rounded-full bg-warm-deep ring-2 ring-brand-yellow">
             <FadeImage priority src="/images/pickloo/support-avatar.webp" alt="" width={40} height={40}
@@ -194,15 +174,14 @@ export function SupportChat() {
               </button>
             ))}
           </div>
-        ) : messages.map((m, i) => {
-          const isLast = i === messages.length - 1;
-          const revealing = isLast && m.role === "assistant" && revealText === m.content && !busy;
-          return (
-            <p key={i} className={`max-w-[85%] whitespace-pre-wrap px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "ml-auto rounded-2xl rounded-br-md bg-primary-dark text-white" : m.content.startsWith("Sorry, I could not") ? "rounded-2xl rounded-tl-md border border-warning-border bg-warning-soft text-warning" : "rounded-2xl rounded-tl-md bg-warm text-charcoal"}`}>
-              {revealing ? <Reveal text={m.content} onDone={() => setRevealText("")} /> : m.content}
+        ) : messages.map((m, i) => (
+            // Full reply in one paint: no word-by-word reveal, so the
+            // bubble never animates its height line by line or clips
+            // text mid-reveal. Long tokens (order ids, links) wrap.
+            <p key={i} className={`max-w-[85%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] px-4 py-2.5 text-sm leading-relaxed ${m.role === "user" ? "ml-auto rounded-2xl rounded-br-md bg-primary-dark text-white" : m.content.startsWith("Sorry, I could not") ? "rounded-2xl rounded-tl-md border border-warning-border bg-warning-soft text-warning" : "rounded-2xl rounded-tl-md bg-warm text-charcoal"}`}>
+              {m.content}
             </p>
-          );
-        })}
+          ))}
         {busy && <TypingDots />}
         {capped && (
           <p className="text-sm">
@@ -218,14 +197,14 @@ export function SupportChat() {
         <p className="px-3 pb-1 text-xs text-charcoal/65">Wait for this reply, then send.</p>
       )}
       {!dead && (
-        <form className="flex items-end gap-2 rounded-b-none border-t border-line bg-warm p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3"
+        <form className="flex shrink-0 items-end gap-2 rounded-b-none border-t border-line bg-warm p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3"
           onSubmit={(e) => { e.preventDefault(); send(draft); }}>
           <label className="sr-only" htmlFor="support-input">Your message</label>
           <textarea id="support-input" rows={1} value={draft} maxLength={600}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(draft); } }}
-            placeholder="Ask about a jar, delivery or your order"
-            className="max-h-28 flex-1 resize-none rounded-xl border border-charcoal/20 bg-white px-4 py-3 text-sm placeholder:text-charcoal/65" />
+            placeholder="Ask us…"
+            className="max-h-28 min-h-11 flex-1 resize-none [field-sizing:content] rounded-xl border border-charcoal/20 bg-white px-4 py-3 text-sm placeholder:text-charcoal/65" />
           <button type="submit" disabled={busy || !draft.trim()}
             className="min-h-11 rounded-full bg-primary-dark px-4 text-sm font-semibold text-white disabled:opacity-60">
             Send

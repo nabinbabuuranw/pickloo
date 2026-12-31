@@ -43,7 +43,7 @@ export default async function DeliveryPage() {
   return (
     <PageShell
       title="Delivery Areas & Fees"
-      intro={`${PROMISE_SENTENCE} Delivery charge by area — choose your district and area at checkout and the fee below is added to your order total.`}
+      intro={`${PROMISE_SENTENCE} Delivery fees vary by district and area — choose yours at checkout to see the charge that applies. Where an area is listed below, its fee is shown there; where it is not, we confirm delivery and the charge by phone before dispatch.`}
     >
       <div className="mb-8 grid gap-3 sm:grid-cols-3">
         {DELIVERY_PROMISE_ZONES.map((zone) => (
@@ -81,7 +81,7 @@ export default async function DeliveryPage() {
                     <tr className="border-b border-line text-charcoal/65">
                       <th className="px-5 py-3 font-semibold">Area</th>
                       <th className="px-5 py-3 font-semibold">Delivery fee</th>
-                      <th className="px-5 py-3 font-semibold">Free delivery</th>
+                      <th className="px-5 py-3 font-semibold">Free-delivery threshold</th>
                       <th className="px-5 py-3 font-semibold">Minimum order</th>
                       <th className="px-5 py-3 font-semibold">Delivery time</th>
                       <th className="px-5 py-3 font-semibold">Cash on Delivery</th>
@@ -96,7 +96,7 @@ export default async function DeliveryPage() {
                         </td>
                         <td className="px-5 py-3">
                           {area.freeAbovePaisa !== null
-                            ? `Orders over ${formatNpr(area.freeAbovePaisa)}`
+                            ? `Orders of ${formatNpr(area.freeAbovePaisa)} or more`
                             : "—"}
                         </td>
                         <td className="px-5 py-3">
@@ -120,12 +120,12 @@ export default async function DeliveryPage() {
             </section>
           ))}
           <p className="text-sm text-charcoal/65">
-            Don&apos;t see your district? We may still be able to arrange it —
-            call or WhatsApp{" "}
+            Don&apos;t see your district? Call or WhatsApp{" "}
             <a className="font-semibold text-primary-dark underline" href={SITE.phoneHref}>
               {SITE.phoneDisplay}
-            </a>
-            . See also our{" "}
+            </a>{" "}
+            and we will confirm whether delivery is possible, and the
+            charge, before dispatch. See also our{" "}
             <Link href="/shipping" className="font-semibold text-primary-dark underline">
               Shipping Policy
             </Link>

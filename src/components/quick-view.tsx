@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { isPackshot, type Product, productAlt } from "@/lib/products";
 import { useStore } from "./store-provider";
 import { LiquidHeart } from "./liquid-heart";
@@ -42,6 +43,11 @@ export function QuickView({
 
   useEffect(() => {
     closeRef.current?.focus();
+    // Scroll lock: the page behind the dialog must not move (touch or
+    // wheel) while it is open. Restore whatever overflow was there before,
+    // so a lock held by something else (cart drawer) is never cleared.
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
       if (e.key === "Tab") {
@@ -54,13 +60,22 @@ export function QuickView({
       }
     }
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [onClose]);
 
-  return (
+  // Portal to <body>: the card that opens this is a transformed
+  // motion.article (hover lift / tap scale), and a transformed ancestor
+  // becomes the containing block for fixed descendants — the dialog would
+  // be sized/positioned to the card, not the viewport, and clipped by
+  // ancestors. At body level inset-0 is the viewport again.
+  return createPortal(
     <motion.div
+      data-quick-view-backdrop
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-charcoal-deep/60 p-0 sm:p-6"
-      onClick={onClose}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       initial={{ opacity: reduced ? 1 : 0 }}
       animate={{ opacity: 1 }}
       transition={motionTransition(MOTION.crossfadeDurationS, reduced)}
@@ -171,6 +186,7 @@ export function QuickView({
           </div>
         </div>
       </motion.div>
-    </motion.div>
+    </motion.div>,
+    document.body,
   );
 }

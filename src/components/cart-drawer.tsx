@@ -89,7 +89,7 @@ export function CartDrawer() {
           >
             <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line p-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))]">
               <h2 className="flex items-center gap-2 text-xl font-extrabold text-charcoal">
-                <CartIcon />Your Cart{itemCount > 0 ? ` (${itemCount})` : ""}
+                <CartIcon />Your Cart{itemCount > 0 ? ` · ${itemCount} jar${itemCount === 1 ? "" : "s"}` : ""}
               </h2>
               <button
                 ref={closeRef}
@@ -143,14 +143,14 @@ export function CartDrawer() {
                             </p>
                           )}
                           <p className="text-xs text-charcoal/65">
-                            {line.weightGrams} gm · {formatNpr(line.unitPricePaisa)} each
+                            {line.weightGrams} gm · {formatNpr(line.unitPricePaisa)} per jar
                           </p>
                           {stock != null && stock > 0 && stock <= 10 && (
-                            <motion.p key={stock} initial={reduced ? false : { opacity: 0.5 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)} className="mt-0.5 text-xs font-bold text-warning">Only {stock} left</motion.p>
+                            <motion.p key={stock} initial={reduced ? false : { opacity: 0.5 }} animate={{ opacity: 1 }} transition={motionTransition(MOTION.crossfadeDurationS, reduced)} className="mt-0.5 text-xs font-bold text-warning">Only {stock} jars left</motion.p>
                           )}
                           {over && (
                             <p role="alert" className="mt-0.5 text-xs font-bold text-primary-dark">
-                              Over limit — max {max}. Reduce quantity; nothing was changed for you.
+                              Over limit — max {max} jars. Reduce quantity; nothing was changed for you.
                             </p>
                           )}
                           <div className="mt-2 flex items-center gap-2">
@@ -185,7 +185,7 @@ export function CartDrawer() {
                   )}
                   <dl className="space-y-1.5 text-sm">
                     <div className="flex justify-between">
-                      <dt className="text-charcoal/65">Items</dt>
+                      <dt className="text-charcoal/65">Jars</dt>
                       <dd className="font-semibold"><MoneyValue paisa={subtotalPaisa} /></dd>
                     </div>
                     <div className="flex justify-between">

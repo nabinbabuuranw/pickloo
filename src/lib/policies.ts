@@ -15,7 +15,7 @@ export const POLICIES: Record<"shipping" | "returns" | "privacy" | "terms", Poli
     sections: [
       { heading: "Cash on Delivery", body: ["Pickloo orders are paid in cash when your jars arrive. No online payment is needed to place an order."] },
       { heading: "Delivery time", body: [PROMISE_SENTENCE] },
-      { heading: "Delivery charge", body: ["Where a delivery area fee applies, it is shown at checkout for your district and area and added to your order total. See the Delivery Areas & Fees page (/delivery) for the full list, including free-delivery thresholds. Where no area fee applies yet, the delivery charge is confirmed by phone after you place your order, before dispatch."] },
+      { heading: "Delivery charge", body: ["Where a delivery area fee applies, it is shown at checkout for your district and area and added to your order total. See the Delivery Areas & Fees page (/delivery) for the full list, including any free-delivery threshold that applies to an area. Where no area fee applies yet, the delivery charge is confirmed by phone after you place your order, before dispatch."] },
       { heading: "Order confirmation", body: ["After you order, we call the phone number you gave to confirm your delivery details and the delivery charge. Please keep that phone reachable."] },
       { heading: "Tracking your order", body: ["Use the Track Order page with your order ID (for example PKL-123456) and the phone number from your order to see its status."] },
     ],

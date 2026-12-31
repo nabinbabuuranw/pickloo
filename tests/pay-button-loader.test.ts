@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 const checkout = readFileSync("src/app/checkout/page.tsx", "utf8");
 
 describe("pay button loader + checkmark", () => {
-  it("keeps the disabled logic unchanged and reports busy", () => {
-    expect(checkout).toContain("disabled={placing || backend.loading}");
+  it("keeps the disabled logic (placing/checking + owner-brief formInvalid) and reports busy", () => {
+    expect(checkout).toContain("disabled={placing || backend.loading || formInvalid}");
     expect(checkout).toContain("aria-busy={placing}");
   });
 

@@ -139,14 +139,14 @@ describe("support improvements 2026-12-30", () => {
     expect(ctx).toContain("DELIVERY TIME:");
     expect(ctx).toContain("not set for any area yet");
   });
-  it("starters, retry, typing dots, reveal, busy hint, sr status", () => {
+  it("starters, retry, typing dots, no reveal, busy hint, sr status", () => {
     const w = read("src/components/support-chat.tsx");
     for (const o of ["250 gm ko kati ho?", "Biratnagar ma delivery charge kati?", "Cash on delivery cha?", "Where is my order?"])
       expect(w).toContain(o);
     expect(w).toContain("body.retry");
     expect(w).toContain("TypingDots");
     expect(w).toContain("typing-dot");
-    expect(w).toContain("revealText");
+    expect(w).not.toContain("revealText");
     expect(w).toContain("Wait for this reply, then send.");
     expect(w).toContain("Pickloo support is replying");
     expect(read("src/app/globals.css")).toContain("pickloo-typing");

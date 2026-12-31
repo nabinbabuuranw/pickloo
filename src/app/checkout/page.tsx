@@ -38,6 +38,13 @@ import {
   NEPAL_PROVINCE_DISTRICTS, NEPAL_PROVINCES_LIST,
 } from "@/lib/nepal-districts";
 import { DeliveryPromise } from "@/components/delivery-promise";
+import { SkeletonCheckout } from "@/components/skeleton";
+import { useCouponValidation } from "@/components/use-coupon-validation";
+import {
+  CHECKOUT_DRAFT_KEY, EMPTY_CHECKOUT_DRAFT, checkoutDraftErrors,
+  checkoutMissingLabels, isEmptyCheckoutDraft, parseCheckoutDraft,
+  type CheckoutDraft,
+} from "@/lib/checkout-draft";
 
 export default function CheckoutPage() {
   const { lines, subtotalPaisa, hydrated, couponCode, setCouponCode, clearCart, stockById } = useStore();
@@ -61,17 +68,64 @@ export default function CheckoutPage() {
       : `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`,
   );
   const [orderError, setOrderError] = useState("");
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [areaError, setAreaError] = useState("");
   const [submitted, setSubmitted] = useState<CheckoutInput | null>(null);
+  // Delivery-details draft: restored from localStorage on mount, saved on
+  // every change, cleared on a confirmed order (clearCheckoutDraft).
+  const [draft, setDraft] = useState<CheckoutDraft>({ ...EMPTY_CHECKOUT_DRAFT });
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  useEffect(() => {
+    try {
+      setDraft(parseCheckoutDraft(window.localStorage.getItem(CHECKOUT_DRAFT_KEY)));
+    } catch { /* blocked storage: start empty, checkout still works */ }
+    setDraftRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!draftRestored) return;
+    try {
+      if (isEmptyCheckoutDraft(draft))
+        window.localStorage.removeItem(CHECKOUT_DRAFT_KEY);
+      else
+        window.localStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify(draft));
+    } catch { /* blocked storage: draft simply does not persist */ }
+  }, [draft, draftRestored]);
+  function updateDraft<K extends keyof CheckoutDraft>(field: K, value: CheckoutDraft[K]) {
+    setDraft((d) => ({ ...d, [field]: value }));
+  }
+  function blurField(field: string) {
+    setTouched((t) => ({ ...t, [field]: true }));
+  }
+  function clearCheckoutDraft() {
+    try { window.localStorage.removeItem(CHECKOUT_DRAFT_KEY); } catch { /* ignore */ }
+    setDraft({ ...EMPTY_CHECKOUT_DRAFT });
+    setTouched({});
+    setSubmitAttempted(false);
+    setAreaError("");
+  }
+  // Same-schema client validation (server re-checks on POST). Errors show
+  // on blur / after a submit attempt; the missing line always explains a
+  // disabled submit. Delivery area is excluded on purpose (see below).
+  const draftErrors = checkoutDraftErrors(draft);
+  const missingLabels = checkoutMissingLabels(draft);
+  const formInvalid = missingLabels.length > 0;
+  const errors: Record<string, string> = {};
+  for (const [field, message] of Object.entries(draftErrors))
+    if (touched[field] || submitAttempted) errors[field] = message;
+  if (areaError) errors.deliveryArea = areaError;
   // Per-location delivery areas (real mode, Prompt 15): only
   // gate/charge once the owner activates an area in /admin/shipping;
   // while none is active, the legacy phone-confirmed flow applies.
   const [dbAreas, setDbAreas] = useState<DeliveryArea[]>([]);
   const [areasConfigured, setAreasConfigured] = useState(false);
-  const [district, setDistrict] = useState("");
-  const [areaId, setAreaId] = useState<number | null>(null);
+  const district = draft.district;
+  const areaId = draft.deliveryAreaId;
+  const setDistrict = (value: string) => updateDraft("district", value);
+  const setAreaId = (value: number | null) => updateDraft("deliveryAreaId", value);
   const [gateways, setGateways] = useState<string[]>([]);
-  const [payMethod, setPayMethod] = useState("cod");
+  const payMethod = draft.paymentMethod;
+  const setPayMethod = (value: string) => updateDraft("paymentMethod", value);
   const preorderSummary = cartPreorderSummary(lines);
   const hasPreorder = preorderSummary.hasPreorder;
   // Pre-orders are COD only (server enforces too): snap back to COD
@@ -96,45 +150,77 @@ export default function CheckoutPage() {
   const servedDbDistricts = [...new Set(dbAreas.map((a) => a.district))].sort();
   const districtAreas = dbAreas.filter((a) => a.district === district);
   const selectedArea = dbAreas.find((a) => a.id === areaId) ?? null;
-  const deliveryPreview = areasActive && district
-    ? resolveAreaDelivery({
-        district, areaId, subtotalPaisa,
-        paymentMethod: payMethod, areas: dbAreas,
-        supportPhone: SITE.phoneDisplay,
-      })
-    : null;
+  // A restored area id that no longer exists (or belongs to another
+  // district) is dropped once areas load — never silently charged for.
+  useEffect(() => {
+    if (!areasConfigured || areaId === null || dbAreas.length === 0) return;
+    const area = dbAreas.find((a) => a.id === areaId);
+    if (!area || (district && area.district !== district)) setAreaId(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areasConfigured, dbAreas, areaId, district]);
 
-  // Real backend: server prices DB coupons in the order transaction;
-  // display totals must not use the demo seed coupon (DEMO10 leak).
+  // Coupon: code lives in the shared store (same code in cart + checkout).
+  // Real backend validates via POST /api/coupons/validate (server priceOrder)
+  // and only a valid code is stored, with its discount shown; demo prices
+  // the demo seed coupon locally. Display totals must never use the demo
+  // seed coupon on the real backend (DEMO10 leak).
+  const couponValidation = useCouponValidation({
+    enabled: !demo, couponCode, setCouponCode, lines,
+  });
+  useEffect(() => { setCouponInput(couponCode); }, [couponCode]);
   const coupon = !demo
     ? undefined
     : db.coupons.find((c) => c.code === couponCode.trim().toUpperCase() && couponCode.trim() !== "");
   const totals = calculateOrderTotals(lines.map((l) => ({ ...l, categoryId: PRODUCTS.find((p) => p.id === l.productId)?.category })), coupon, null, { customerId: db.profile.id, usages: db.couponUsages });
-  function applyCoupon() { setCouponCode(couponInput.trim().toUpperCase()); }
+  const discountPaisa = demo ? totals.discountPaisa : couponValidation.discountPaisa;
+  const effectiveSubtotalPaisa = Math.max(0, subtotalPaisa - discountPaisa);
+  function applyCoupon() { couponValidation.applyCoupon(couponInput); }
+  function removeCoupon() {
+    couponValidation.removeCoupon();
+    setCouponInput("");
+    setOrderError("");
+  }
+  const deliveryPreview = areasActive && district
+    ? resolveAreaDelivery({
+        district, areaId,
+        // Free-delivery threshold is evaluated after coupon discount,
+        // matching priceOrderWithDelivery on the server.
+        subtotalPaisa: effectiveSubtotalPaisa,
+        paymentMethod: payMethod, areas: dbAreas,
+        supportPhone: SITE.phoneDisplay,
+      })
+    : null;
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
+    setSubmitAttempted(true);
     const data = {
-      fullName: String(form.get("fullName") ?? ""),
-      phone: String(form.get("phone") ?? ""),
-      email: String(form.get("email") ?? ""),
-      province: String(form.get("province") ?? ""),
-      district: String(form.get("district") ?? ""),
-      municipality: String(form.get("municipality") ?? ""),
-      ward: String(form.get("ward") ?? ""),
-      city: String(form.get("municipality") ?? ""),
-      locality: String(form.get("locality") ?? ""),
-      address: String(form.get("address") ?? ""),
-      deliveryInstructions: String(form.get("deliveryInstructions") ?? ""),
-      paymentMethod: String(form.get("paymentMethod") ?? ""),
+      fullName: draft.fullName,
+      phone: draft.phone,
+      email: draft.email,
+      province: draft.province,
+      district: draft.district,
+      municipality: draft.municipality,
+      ward: draft.ward,
+      city: draft.municipality,
+      locality: draft.locality,
+      address: draft.address,
+      deliveryInstructions: draft.deliveryInstructions,
+      paymentMethod: draft.paymentMethod,
     };
+    // Same schema the server re-checks; submit is disabled while this
+    // fails, so reaching here invalid means a race — show + focus it.
     const result = checkoutSchema.safeParse(data);
     if (!result.success) {
-      setErrors(fieldErrors(result.error));
+      const errs = fieldErrors(result.error);
       setSubmitted(null);
+      const firstField = Object.keys(errs)[0];
+      if (firstField) {
+        document.getElementById(firstField)?.scrollIntoView({ block: "center", behavior: "smooth" });
+        document.getElementById(firstField)?.focus({ preventScroll: true });
+      }
       return;
     }
-    setErrors({});
+    setAreaError("");
     setOrderError("");
     if (backend.loading || backend.status === "unknown") {
       setOrderError("Still checking whether ordering is available — please wait a moment and try again. No order was placed.");
@@ -148,9 +234,9 @@ export default function CheckoutPage() {
     if (areasActive && !areaId) {
       // Once areas are configured an area is required; a district with
       // no active area is unserved and cannot order online.
-      setErrors({ deliveryArea: district && districtAreas.length === 0
+      setAreaError(district && districtAreas.length === 0
         ? `We do not deliver to ${district} yet. Call or message ${SITE.phoneDisplay} and we will arrange it.`
-        : "Please select your delivery area." });
+        : "Please select your delivery area.");
       document.getElementById("deliveryArea")?.scrollIntoView({ block: "center", behavior: "smooth" });
       document.getElementById("deliveryArea")?.focus({ preventScroll: true });
       return;
@@ -203,7 +289,7 @@ export default function CheckoutPage() {
         }
         if (data.payment) {
           const pay = data.payment;
-          clearCart(); setCouponCode(""); setCouponInput("");
+          clearCart(); removeCoupon(); clearCheckoutDraft();
           if (pay.type === "redirect" && pay.url) { window.location.href = pay.url; return; }
           if (pay.type === "form" && pay.action) {
             const form = document.createElement("form");
@@ -236,7 +322,7 @@ export default function CheckoutPage() {
         setCreatedOrder(data.order as RealOrder);
         setSubmitted(result.data);
         clearCart();
-        setCouponCode(""); setCouponInput("");
+        removeCoupon(); clearCheckoutDraft();
       } catch {
         setOrderError("Network error — order was not placed. Please try again or call us.");
       } finally {
@@ -262,8 +348,15 @@ export default function CheckoutPage() {
     setCreatedOrder(created);
     setSubmitted(result.data);
     clearCart();
-    setCouponCode(""); setCouponInput("");
+    removeCoupon(); clearCheckoutDraft();
   }
+
+  // While ordering status is unknown (health check pending/failed) or the
+  // cart has not hydrated, show the shaped checkout skeleton instead of a
+  // form whose mode (real/demo/blocked) is not known yet. The status
+  // banner + Retry above it stay visible and reachable.
+  const statusUnknown = !submitted
+    && (!hydrated || backend.loading || backend.status === "unknown");
 
   if (hydrated && lines.length === 0 && !submitted) {
     return (
@@ -436,25 +529,35 @@ export default function CheckoutPage() {
             </Link>
           </div>
         </section>
+      ) : statusUnknown ? (
+        <SkeletonCheckout />
       ) : (
         <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2 bg-white rounded-[2rem] border border-line shadow-card p-6 sm:p-8 space-y-5">
             <h2 className="text-lg font-extrabold text-charcoal">Delivery Details</h2>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Full name" htmlFor="fullName" error={errors.fullName}>
-                <input id="fullName" name="fullName" autoComplete="name" className={inputClass}
+                <input id="fullName" name="fullName" autoComplete="name" required className={inputClass}
+                  value={draft.fullName} onChange={(e) => updateDraft("fullName", e.target.value)}
+                  onBlur={() => blurField("fullName")}
                   aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? "fullName-error" : undefined} />
               </Field>
               <Field label="Mobile number" htmlFor="phone" error={errors.phone} hint="Nepal mobile, e.g. 98XXXXXXXX">
-                <input id="phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" className={inputClass}
+                <input id="phone" name="phone" type="tel" autoComplete="tel" inputMode="tel" required className={inputClass}
+                  value={draft.phone} onChange={(e) => updateDraft("phone", e.target.value)}
+                  onBlur={() => blurField("phone")}
                   aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "phone-error" : undefined} />
               </Field>
               <Field label="Email (optional)" htmlFor="email" error={errors.email}>
                 <input id="email" name="email" type="email" autoComplete="email" className={inputClass}
+                  value={draft.email} onChange={(e) => updateDraft("email", e.target.value)}
+                  onBlur={() => blurField("email")}
                   aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} />
               </Field>
               <Field label="Province" htmlFor="province" error={errors.province}>
-                <select id="province" name="province" defaultValue="" className={inputClass}
+                <select id="province" name="province" required value={draft.province}
+                  onChange={(e) => updateDraft("province", e.target.value)}
+                  onBlur={() => blurField("province")} className={inputClass}
                   aria-invalid={Boolean(errors.province)} aria-describedby={errors.province ? "province-error" : undefined}>
                   <option value="" disabled>Select province</option>
                   {NEPAL_PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
@@ -462,8 +565,9 @@ export default function CheckoutPage() {
               </Field>
               <Field label="District" htmlFor="district" error={errors.district}>
                 {areasActive ? (
-                  <select id="district" name="district" value={district}
-                    onChange={(e) => { setDistrict(e.target.value); setAreaId(null); }}
+                  <select id="district" name="district" required value={district}
+                    onChange={(e) => { setDistrict(e.target.value); setAreaId(null); setAreaError(""); }}
+                    onBlur={() => blurField("district")}
                     className={inputClass}
                     aria-invalid={Boolean(errors.district)} aria-describedby={errors.district ? "district-error" : undefined}>
                     <option value="" disabled>Select your district</option>
@@ -478,14 +582,17 @@ export default function CheckoutPage() {
                     ))}
                   </select>
                 ) : deliveryConfigured() ? (
-                  <select id="district" name="district" defaultValue="" className={inputClass}
+                  <select id="district" name="district" required value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    onBlur={() => blurField("district")} className={inputClass}
                     aria-invalid={Boolean(errors.district)} aria-describedby={errors.district ? "district-error" : undefined}>
                     <option value="" disabled>Select district</option>
                     {servedDistricts().map((d) => <option key={d} value={d}>{d}</option>)}
                   </select>
                 ) : (
-                  <input id="district" name="district" autoComplete="address-level2" className={inputClass}
+                  <input id="district" name="district" autoComplete="address-level2" required className={inputClass}
                     value={district} onChange={(e) => setDistrict(e.target.value)}
+                    onBlur={() => blurField("district")}
                     aria-invalid={Boolean(errors.district)} aria-describedby={errors.district ? "district-error" : undefined} />
                 )}
               </Field>
@@ -495,9 +602,10 @@ export default function CheckoutPage() {
                   hint={district && districtAreas.length > 0
                     ? "Fee for your area is shown in the order summary."
                     : undefined}>
-                  <select id="deliveryArea" name="deliveryArea"
+                  <select id="deliveryArea" name="deliveryArea" required
                     value={areaId ?? ""} disabled={!district || districtAreas.length === 0}
-                    onChange={(e) => setAreaId(e.target.value ? Number(e.target.value) : null)}
+                    onChange={(e) => { setAreaId(e.target.value ? Number(e.target.value) : null); setAreaError(""); }}
+                    onBlur={() => blurField("deliveryArea")}
                     className={inputClass}
                     aria-invalid={Boolean(errors.deliveryArea)}
                     aria-describedby={errors.deliveryArea ? "deliveryArea-error" : undefined}>
@@ -530,26 +638,37 @@ export default function CheckoutPage() {
                 </Field>
               )}
               <Field label="Municipality" htmlFor="municipality" error={errors.municipality}>
-                <input id="municipality" name="municipality" autoComplete="address-level2" className={inputClass}
+                <input id="municipality" name="municipality" autoComplete="address-level2" required className={inputClass}
                   placeholder="e.g. Inaruwa"
+                  value={draft.municipality} onChange={(e) => updateDraft("municipality", e.target.value)}
+                  onBlur={() => blurField("municipality")}
                   aria-invalid={Boolean(errors.municipality)} aria-describedby={errors.municipality ? "municipality-error" : undefined} />
               </Field>
               <Field label="Ward (optional)" htmlFor="ward" error={errors.ward}>
                 <input id="ward" name="ward" inputMode="numeric" className={inputClass}
                   placeholder="e.g. 1"
+                  value={draft.ward} onChange={(e) => updateDraft("ward", e.target.value)}
+                  onBlur={() => blurField("ward")}
                   aria-invalid={Boolean(errors.ward)} aria-describedby={errors.ward ? "ward-error" : undefined} />
               </Field>
               <Field label="Locality / Tole" htmlFor="locality" error={errors.locality}>
-                <input id="locality" name="locality" className={inputClass}
+                <input id="locality" name="locality" required className={inputClass}
+                  value={draft.locality} onChange={(e) => updateDraft("locality", e.target.value)}
+                  onBlur={() => blurField("locality")}
                   aria-invalid={Boolean(errors.locality)} aria-describedby={errors.locality ? "locality-error" : undefined} />
               </Field>
             </div>
             <Field label="Full address" htmlFor="address" error={errors.address}>
-              <input id="address" name="address" autoComplete="street-address" className={inputClass}
+              <input id="address" name="address" autoComplete="street-address" required className={inputClass}
+                  value={draft.address} onChange={(e) => updateDraft("address", e.target.value)}
+                  onBlur={() => blurField("address")}
                 aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? "address-error" : undefined} />
             </Field>
             <Field label="Delivery instructions (optional)" htmlFor="deliveryInstructions" error={errors.deliveryInstructions}>
-              <textarea id="deliveryInstructions" name="deliveryInstructions" rows={3} className={inputClass} />
+              <textarea id="deliveryInstructions" name="deliveryInstructions" rows={3} className={inputClass}
+                value={draft.deliveryInstructions}
+                onChange={(e) => updateDraft("deliveryInstructions", e.target.value)}
+                onBlur={() => blurField("deliveryInstructions")} />
             </Field>
 
             <fieldset>
@@ -661,13 +780,13 @@ export default function CheckoutPage() {
               }</dd></div>
               {areasActive && selectedArea?.freeAbovePaisa !== null && selectedArea && (
                 <p className="text-xs text-charcoal/65">
-                  {subtotalPaisa >= (selectedArea.freeAbovePaisa ?? 0)
+                  {effectiveSubtotalPaisa >= (selectedArea.freeAbovePaisa ?? 0)
                     ? `Free delivery unlocked — orders over ${formatNpr(selectedArea.freeAbovePaisa ?? 0)} in ${selectedArea.areaName} ship free.`
-                    : `Free delivery on orders over ${formatNpr(selectedArea.freeAbovePaisa ?? 0)} in ${selectedArea.areaName} — add ${formatNpr((selectedArea.freeAbovePaisa ?? 0) - subtotalPaisa)} more.`}
+                    : `Free delivery on orders over ${formatNpr(selectedArea.freeAbovePaisa ?? 0)} in ${selectedArea.areaName} — add ${formatNpr((selectedArea.freeAbovePaisa ?? 0) - effectiveSubtotalPaisa)} more.`}
                 </p>
               )}
               {areasActive && selectedArea?.minOrderPaisa !== null && selectedArea
-                && subtotalPaisa < (selectedArea.minOrderPaisa ?? 0) && (
+                && effectiveSubtotalPaisa < (selectedArea.minOrderPaisa ?? 0) && (
                 <p role="alert" className="text-xs font-medium text-primary-dark">
                   Minimum order for {selectedArea.areaName} is {formatNpr(selectedArea.minOrderPaisa ?? 0)}.
                 </p>
@@ -697,13 +816,13 @@ export default function CheckoutPage() {
               {!areasActive && deliveryConfigured() && (
                 <p className="text-xs text-charcoal/65">We deliver to: {DELIVERY_CONFIG.zones.map((z) => `${z.district} (${formatNpr(z.feePaisa)})`).join(", ")}.</p>
               )}
-              {totals.discountPaisa > 0 && (
+              {discountPaisa > 0 && (
                 <div className="flex justify-between text-primary-dark">
-                  <dt>Coupon {coupon?.code}</dt><dd className="font-semibold">−{formatNpr(totals.discountPaisa)}</dd>
+                  <dt>Coupon {demo ? coupon?.code : couponCode}</dt><dd className="font-semibold">−{formatNpr(discountPaisa)}</dd>
                 </div>
               )}
               <div className="border-t border-line pt-3 flex justify-between font-bold">
-                <dt>{deliveryPreview?.status === "charged" ? "Total (incl. delivery)" : "Total (before delivery)"}</dt><dd className="text-primary-dark"><MoneyValue paisa={totals.totalPaisa + (deliveryPreview?.feePaisa ?? 0)} /></dd>
+                <dt>{deliveryPreview?.status === "charged" ? "Total (incl. delivery)" : "Total (before delivery)"}</dt><dd className="text-primary-dark"><MoneyValue paisa={effectiveSubtotalPaisa + (deliveryPreview?.feePaisa ?? 0)} /></dd>
               </div>
             </dl>
             <div className="mt-4">
@@ -712,43 +831,98 @@ export default function CheckoutPage() {
                 <input id="coupon" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                   placeholder="Coupon code" className="w-full rounded-xl border border-charcoal/20 px-3 py-2 text-sm uppercase focus:outline-2 focus:outline-primary-dark" />
                 <button type="button" onClick={applyCoupon}
-                  className="rounded-full border border-charcoal/25 font-semibold px-4 text-sm hover:border-primary-dark hover:text-primary-dark">Apply</button>
+                  disabled={couponValidation.validation.status === "checking" || !couponInput.trim()}
+                  className="rounded-full border border-charcoal/25 font-semibold px-4 text-sm hover:border-primary-dark hover:text-primary-dark disabled:opacity-60">
+                  {couponValidation.validation.status === "checking" ? "Checking…" : "Apply"}
+                </button>
               </div>
-              {couponCode && (!demo
+              {!demo && couponValidation.validation.status === "checking" && (
+                <p role="status" className="mt-1.5 text-xs text-charcoal/65">
+                  Checking coupon {couponValidation.validation.code}…
+                </p>
+              )}
+              {!demo && couponValidation.validation.status === "invalid" && (
+                <p role="alert" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-primary-dark">
+                  {couponValidation.validation.error}
+                  {couponCode && (
+                    <button type="button" onClick={removeCoupon}
+                      className="rounded-full border border-primary-dark/30 px-2 py-0.5 font-semibold hover:border-primary-dark">
+                      Remove {couponCode}
+                    </button>
+                  )}
+                </p>
+              )}
+              {!demo && couponCode && couponValidation.validation.status === "valid" && (
+                <p role="status" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-primary-dark">
+                  Coupon {couponCode} applied — you save {formatNpr(discountPaisa)}.
+                  <button type="button" onClick={removeCoupon}
+                    className="rounded-full border border-primary-dark/30 px-2 py-0.5 font-semibold hover:border-primary-dark">
+                    Remove
+                  </button>
+                </p>
+              )}
+              {!demo && couponCode && couponValidation.validation.status === "idle" && (
+                <p role="status" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-primary-dark">
+                  Coupon {couponCode}
+                  <button type="button" onClick={removeCoupon}
+                    className="rounded-full border border-primary-dark/30 px-2 py-0.5 font-semibold hover:border-primary-dark">
+                    Remove
+                  </button>
+                </p>
+              )}
+              {demo && couponCode && (
+                totals.couponError
                 ? (
-                  <p role="status" className="mt-1.5 flex items-center gap-2 text-xs text-primary-dark">
-                    Coupon {couponCode} will be checked when you place the order.
-                    <button type="button"
-                      onClick={() => { setCouponCode(""); setCouponInput(""); setOrderError(""); }}
+                  <p role="alert" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-primary-dark">
+                    {totals.couponError}
+                    <button type="button" onClick={removeCoupon}
+                      className="rounded-full border border-primary-dark/30 px-2 py-0.5 font-semibold hover:border-primary-dark">
+                      Remove {couponCode}
+                    </button>
+                  </p>
+                )
+                : (
+                  <p role="status" className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-primary-dark">
+                    Coupon {coupon?.code} applied (demo) — you save {formatNpr(discountPaisa)}.
+                    <button type="button" onClick={removeCoupon}
                       className="rounded-full border border-primary-dark/30 px-2 py-0.5 font-semibold hover:border-primary-dark">
                       Remove
                     </button>
                   </p>
                 )
-                : totals.couponError
-                ? <p role="alert" className="text-xs text-primary-dark mt-1.5">{totals.couponError}</p>
-                : <p role="status" className="text-xs text-primary-dark mt-1.5">Coupon {coupon?.code} applied (demo).</p>)}
+              )}
             </div>
             {orderError && (
               <div role="alert" className="mt-4 text-sm font-medium text-primary-dark">
                 <p>{orderError}</p>
                 {couponCode && /coupon/i.test(orderError) && (
                   <button type="button"
-                    onClick={() => { setCouponCode(""); setCouponInput(""); setOrderError(""); }}
+                    onClick={removeCoupon}
                     className="mt-2 rounded-full border border-primary-dark/30 px-4 py-1.5 text-xs font-semibold hover:border-primary-dark">
                     Remove the code and try again
                   </button>
                 )}
               </div>
             )}
+            {formInvalid && (
+              <p className="mt-4 text-sm font-medium text-primary-dark" role="status">
+                Still needed: {missingLabels.join(", ")}.
+              </p>
+            )}
             {real && areasActive && !areaId && (
               <p className="mt-4 text-sm font-medium text-primary-dark" role="status">
                 Choose your delivery area above to continue.
               </p>
             )}
+            {/* Disabled while placing/checking, and (owner brief, overriding
+                the earlier placing/backend-only rule) while required fields
+                are empty/invalid — the "Still needed" line above says why.
+                A missing delivery area alone does NOT disable submit, so
+                clicking still shows and focuses the area error. Blocked /
+                degraded backend also stays clickable to show its error. */}
             <button
               type="submit"
-              disabled={placing || backend.loading}
+              disabled={placing || backend.loading || formInvalid}
               aria-busy={placing}
               className="mt-5 w-full rounded-full bg-primary-dark text-white font-semibold py-3 transition-[background-color,opacity] duration-200 hover:bg-primary-darker disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
             >

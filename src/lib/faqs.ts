@@ -30,7 +30,7 @@ export const FAQS: { question: string; answer: string }[] = [
   {
     question: "What are the delivery areas and charges?",
     answer:
-      "We deliver to areas across Nepal, each with its own fee shown at checkout once you pick your district and area. Some areas have free delivery above a set order value. See the Delivery Areas page for the full list. If your area is not listed, call us and we will arrange something.",
+      "Delivery fees vary by district and area, and the fee for your area is shown at checkout once you pick it. Do not assume delivery is free: if a free-delivery threshold applies to your area, it will be listed on the Delivery Areas & Fees page and shown at checkout. If your area is not listed, call or WhatsApp us and we will confirm whether we can deliver, and the charge, before dispatch.",
   },
   {
     question: "What are the ingredients, allergens and shelf life?",

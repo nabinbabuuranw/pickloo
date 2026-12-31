@@ -3,10 +3,17 @@ import { describe, expect, it } from "vitest";
 
 const checkout = readFileSync("src/app/checkout/page.tsx", "utf8");
 
-describe("checkout submit is never dead for a validation reason", () => {
-  it("disables submit only while placing or checking availability", () => {
-    expect(checkout).toContain("disabled={placing || backend.loading}");
-    expect(checkout).not.toContain('disabled={placing || backend.loading || mode === "blocked"');
+describe("checkout submit disabled rules", () => {
+  it("disables while placing/checking, and (owner brief override) while required fields are empty/invalid", () => {
+    // Earlier rule was placing/backend only; the owner brief overrides it
+    // for empty/invalid fields, with a "Still needed" line saying why.
+    expect(checkout).toContain("disabled={placing || backend.loading || formInvalid}");
+    expect(checkout).toContain("Still needed: {missingLabels.join");
+    // Blocked/degraded backend and a missing delivery area alone must NOT
+    // disable submit: clicking has to reach their errors.
+    expect(checkout).not.toContain('disabled={placing || backend.loading || formInvalid || mode === "blocked"');
+    expect(checkout).not.toContain("formInvalid || !areaId");
+    expect(checkout).not.toContain("formInvalid || areasActive");
   });
 
   it("makes the delivery-area error reachable and focuses the field", () => {

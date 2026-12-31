@@ -39,7 +39,7 @@ const BOTTOM_NAV = [
 // Desktop pill has room for two more shop links; phones keep five
 // equal columns so every tap target stays above 44px at 320px wide.
 const BOTTOM_NAV_DESKTOP_EXTRA = [
-  { href: "/best-sellers", label: "Best Sellers" },
+  { href: "/best-sellers", label: "Full Range" },
   { href: "/offers", label: "Offers" },
 ];
 // Work surfaces keep their own chrome: no floating pill over admin or
@@ -57,7 +57,7 @@ function BottomNavIcon({ name, active }: { name: string; active: boolean }) {
   if (name === "Account") return (<svg {...common}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3.2" /><path d="M5.5 19.5c1.6-2.4 4-3.6 6.5-3.6s4.9 1.2 6.5 3.6" /></svg>);
   if (name === "Cart") return <CartIcon active={active} />;
   if (name === "Categories") return (<svg {...common}><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></svg>);
-  if (name === "Best Sellers") return (<svg {...common}><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z" /></svg>);
+  if (name === "Full Range") return (<svg {...common}><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z" /></svg>);
   if (name === "Offers") return (<svg {...common}><path d="M3.5 12.5v-9h9l8 8-9 9-8-8Z" /><circle cx="8" cy="8" r="1.6" /></svg>);
   // Shop: shopping bag.
   return (<svg {...common}><path d="M5 8h14l-1.2 12.2a1.8 1.8 0 0 1-1.8 1.6H8a1.8 1.8 0 0 1-1.8-1.6L5 8Z" /><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10" /></svg>);
@@ -186,7 +186,7 @@ export function Header() {
       {/* Live region present from first render: the real add-to-cart
           confirmation for screen readers, plane or no plane. */}
       <p aria-live="polite" className="sr-only">
-        {hydrated && itemCount > 0 ? `${itemCount} item${itemCount === 1 ? "" : "s"} in your cart` : ""}
+        {hydrated && itemCount > 0 ? `${itemCount} jar${itemCount === 1 ? "" : "s"} in your cart` : ""}
       </p>
       <div className={pageContainer}>
         <div className="flex items-center gap-3 sm:gap-6 py-3">
@@ -225,7 +225,7 @@ export function Header() {
               href="/cart"
               data-cart-target="header"
               className="relative grid min-h-11 min-w-11 place-items-center px-2 py-2 text-sm font-medium hover:text-primary-dark"
-              aria-label={`Cart, ${hydrated ? itemCount : 0} item${hydrated && itemCount === 1 ? "" : "s"}`}
+              aria-label={`Cart, ${hydrated ? itemCount : 0} jar${hydrated && itemCount === 1 ? "" : "s"}`}
             >
               <CartIcon />
               {hydrated && itemCount > 0 && (
@@ -268,7 +268,7 @@ export function Header() {
               prefetch={item.href === "/" || item.href === "/shop" ? undefined : false}
               {...(item.href === "/cart" ? { "data-cart-target": "mobile" } : {})}
               aria-current={active ? "page" : undefined}
-              aria-label={item.href === "/cart" ? `Cart, ${count} item${count === 1 ? "" : "s"}` : item.label}
+              aria-label={item.href === "/cart" ? `Cart, ${count} jar${count === 1 ? "" : "s"}` : item.label}
               className={`${desktopOnly ? "hidden lg:flex" : "flex"} min-h-12 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none focus-visible:outline-2 focus-visible:outline-primary-dark lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-4 lg:text-[13px] ${active ? "font-extrabold" : "font-semibold text-charcoal/65 hover:text-primary-dark"}`}
             >
               <motion.span className="relative block h-6 w-6 shrink-0" animate={{ scale: active && !reduced ? MOTION.bottomNavActiveScale : 1 }} transition={motionTransition(MOTION.bottomNavDurationS, reduced)}>

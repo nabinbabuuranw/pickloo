@@ -23,16 +23,17 @@ describe("size snap + haptic tick", () => {
     expect(hapticTick(false)).toBe(false);
   });
 
-  it("selector snaps to every size with a sliding pill", () => {
-    expect(snap).toContain("snap-x snap-mandatory");
-    expect(snap).toContain("snap-center");
+  it("size chips wrap with a sliding pill, never a scroll strip", () => {
+    expect(snap).toContain("flex flex-wrap");
+    expect(snap).toContain("flex-[1_1_8.5rem]");
+    expect(snap).not.toContain("overflow-x-auto");
+    expect(snap).not.toContain("snap-x");
     expect(snap).toContain("useSlidingPill");
-    expect(snap).toContain("scrollIntoView");
     expect(page).toContain("<SizeSnap");
   });
 
   it("haptic fires on change tap only, never on load", () => {
-    expect(snap).toContain("onClick={(event) => snapTo(i, event.currentTarget)}");
+    expect(snap).toContain("onClick={() => snapTo(i)}");
     expect(snap).not.toContain("useEffect");
     expect(gallery).toContain("onClick={() => hapticTick(reduced)}");
   });

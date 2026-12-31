@@ -179,7 +179,7 @@ export default async function HomePage() {
         <div className="mt-8 grid gap-8 text-base leading-relaxed text-charcoal/80 sm:grid-cols-3">
           <p><strong className="text-charcoal">From Inaruwa.</strong> Pickloo is made in Inaruwa-1, Sunsari, Nepal. One signature chicken pickle — <span lang="ne">चिकन अचार</span> — spicy and masala-daar.</p>
           <p><strong className="text-charcoal">Three jar sizes.</strong> Choose 250 gm, 500 gm or 1000 gm. The same flavour, sized for a first taste, the family table, or full chatkara.</p>
-          <p><strong className="text-charcoal">Cash on delivery.</strong> Order online and pay in cash when your jar arrives, with delivery across Nepal and the charge shown at checkout.</p>
+          <p><strong className="text-charcoal">Cash on delivery.</strong> Order online and pay in cash when your jar arrives, with delivery areas and the charge shown at checkout — and where your area is not listed, we confirm by phone before dispatch.</p>
         </div>
         {featured && <Link href={`/products/${featured.slug}`} className={`${primaryButton} mt-8 inline-block px-7 py-3`}>Start with the {featured.weightGrams} gm jar · {formatNpr(featured.pricePaisa)}</Link>}
       </section>
@@ -328,6 +328,7 @@ export default async function HomePage() {
           title="The Pickloo Family"
           note="The full Pickloo Family range — three jar sizes, one signature flavour."
           href="/best-sellers"
+          linkLabel="View the full range →"
         />
         <AutoRow label="The Pickloo Family" className="skeleton-crossfade mt-6">
           {PRODUCTS.map((product) => <ProductCard key={product.id} product={product} />)}

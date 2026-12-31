@@ -13,8 +13,8 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     links: [
       { href: "/shop", label: "All Products" },
       { href: "/categories", label: "Categories" },
-      { href: "/best-sellers", label: "Best Sellers" },
-      { href: "/new-arrivals", label: "New Arrivals" },
+      { href: "/best-sellers", label: "Full Range" },
+      { href: "/new-arrivals", label: "Current Range" },
       { href: "/offers", label: "Offers" },
       { href: "/search", label: "Search" },
       { href: "/cart", label: "Cart" },
