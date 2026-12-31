@@ -29,9 +29,9 @@ describe("prompt12 mobile bottom nav icons", () => {
     expect(header).toContain("relative block h-6 w-6 shrink-0");
     expect(header).toContain("aria-label={item.href === \"/cart\"");
   });
-  it("360/390/430 widths: 4 equal columns each exceed 44px, no clipping", () => {
-    expect(header).toContain("grid grid-cols-4");
-    for (const w of [360, 390, 430]) expect(w / 4).toBeGreaterThan(44);
+  it("320/360/390 widths: 5 equal columns each exceed 44px, no clipping", () => {
+    expect(header).toContain("grid grid-cols-5");
+    for (const w of [320, 360, 390]) expect(w / 5).toBeGreaterThan(44);
     // icon 24 + gap 2 + label 11 + py 12 = 49 <= min-h-14 (56)
     expect(24 + 2 + 11 + 12).toBeLessThanOrEqual(56);
   });

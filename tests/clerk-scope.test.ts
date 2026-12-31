@@ -33,11 +33,10 @@ describe("Clerk off the storefront", () => {
     expect(read("src/components/dashboard.tsx")).not.toContain('from "@clerk/nextjs"');
   });
 
-  it("prefetch off for footer, mobile menu and later desktop nav only", () => {
+  it("prefetch off for footer and bottom-nav links beyond Home/Shop", () => {
     expect(read("src/components/footer.tsx")).toContain("prefetch={false}");
     const header = read("src/components/header.tsx");
-    expect(header).toContain("prefetch={i < 4 ? undefined : false}");
-    expect(header).toContain("prefetch={false}");
+    expect(header).toContain('prefetch={item.href === "/" || item.href === "/shop" ? undefined : false}');
     // Buy path untouched.
     expect(read("src/components/product-card.tsx")).not.toContain("prefetch={false}");
   });

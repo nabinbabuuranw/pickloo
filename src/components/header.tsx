@@ -25,16 +25,26 @@ const ClerkScope = dynamic(
 );
 import { clerkConfigured, hasClerkSessionCookie } from "@/lib/clerk";
 
-const NAV = [
+// Primary navigation lives at the bottom (owner request 2026-12-31):
+// a full-width bar on phones, a floating pill on desktop. The top bar
+// keeps only logo, search, wishlist, cart and account. About/Contact/
+// Track Order stay in the footer, so nothing is unreachable.
+const BOTTOM_NAV = [
   { href: "/", label: "Home" },
   { href: "/shop", label: "Shop" },
   { href: "/categories", label: "Categories" },
-  { href: "/best-sellers", label: "Best Sellers" },
-  { href: "/new-arrivals", label: "New Arrivals" },
-  { href: "/offers", label: "Offers" },
-  { href: "/about", label: "About Us" },
-  { href: "/contact", label: "Contact" },
+  { href: "/cart", label: "Cart" },
+  { href: "/account", label: "Account" },
 ];
+// Desktop pill has room for two more shop links; phones keep five
+// equal columns so every tap target stays above 44px at 320px wide.
+const BOTTOM_NAV_DESKTOP_EXTRA = [
+  { href: "/best-sellers", label: "Best Sellers" },
+  { href: "/offers", label: "Offers" },
+];
+// Work surfaces keep their own chrome: no floating pill over admin or
+// checkout actions on desktop. Phones keep the bar everywhere, as before.
+const NO_DESKTOP_PILL = ["/admin", "/staff", "/support", "/inventory", "/delivery-dashboard", "/finance", "/checkout", "/login", "/register"];
 
 function BottomNavIcon({ name, active }: { name: string; active: boolean }) {
   const common = {
@@ -46,6 +56,9 @@ function BottomNavIcon({ name, active }: { name: string; active: boolean }) {
   if (name === "Home") return (<svg {...common}><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V21h14V9.5" /><path d="M9.5 21v-6h5v6" /></svg>);
   if (name === "Account") return (<svg {...common}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3.2" /><path d="M5.5 19.5c1.6-2.4 4-3.6 6.5-3.6s4.9 1.2 6.5 3.6" /></svg>);
   if (name === "Cart") return <CartIcon active={active} />;
+  if (name === "Categories") return (<svg {...common}><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.5" /></svg>);
+  if (name === "Best Sellers") return (<svg {...common}><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z" /></svg>);
+  if (name === "Offers") return (<svg {...common}><path d="M3.5 12.5v-9h9l8 8-9 9-8-8Z" /><circle cx="8" cy="8" r="1.6" /></svg>);
   // Shop: shopping bag.
   return (<svg {...common}><path d="M5 8h14l-1.2 12.2a1.8 1.8 0 0 1-1.8 1.6H8a1.8 1.8 0 0 1-1.8-1.6L5 8Z" /><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10" /></svg>);
 }
@@ -151,7 +164,6 @@ export function Header() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const [menuOpen, setMenuOpen] = useState(false);
   // Clerk UI chunk loads only for visitors with a session cookie;
   // signed-out storefront visitors never download it. Re-checked on
   // navigation so the avatar appears right after sign-in.
@@ -161,6 +173,7 @@ export function Header() {
   }, [pathname]);
 
   return (
+    <>
     <header
       ref={headerRef}
       data-scrolled={scrolled ? "true" : undefined}
@@ -187,8 +200,8 @@ export function Header() {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 ml-auto md:ml-0">
-            <Link href="/track-order" className="hidden xl:inline px-2 py-2 text-sm font-medium hover:text-primary-dark">
-              Track Order
+            <Link href="/search" className="grid min-h-11 min-w-11 place-items-center px-2 py-2 hover:text-primary-dark md:hidden" aria-label="Search products">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
             </Link>
             <Link href="/account" className="hidden px-2 py-2 text-sm font-medium hover:text-primary-dark min-[420px]:inline" aria-label="Customer dashboard">
               Account
@@ -228,69 +241,36 @@ export function Header() {
                 </motion.span>
               )}
             </Link>
-            <button
-              type="button"
-              className="grid h-11 w-11 place-items-center lg:hidden px-2 py-2 text-xl"
-              aria-expanded={menuOpen}
-              aria-label="Toggle navigation menu"
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
-            </button>
           </div>
         </div>
 
-        <nav aria-label="Primary" className="hidden lg:flex items-center gap-1 border-t border-charcoal/5">
-          {NAV.map((item, i) => {
-            const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch={i < 4 ? undefined : false}
-                aria-current={active ? "page" : undefined}
-                className={`px-3.5 py-3 text-[13px] font-semibold uppercase tracking-[0.08em] border-b-2 focus-visible:outline-2 focus-visible:outline-primary-dark ${
-                  active
-                    ? "border-primary-dark text-primary-dark"
-                    : "border-transparent text-charcoal hover:text-primary-dark"
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {menuOpen && (
-          <div className="lg:hidden pb-4">
-            <div className="md:hidden mb-3">
-              <SearchBox id="site-search-mobile" onNavigate={() => setMenuOpen(false)} />
-            </div>
-            <nav aria-label="Mobile" className="grid gap-1">
-              {[...NAV, { href: "/track-order", label: "Track Order" }, { href: "/faq", label: "FAQ" }].map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  prefetch={false}
-                  onClick={() => setMenuOpen(false)}
-                  className="px-3 py-2 rounded-lg text-sm font-medium hover:bg-warm hover:text-primary-dark"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-        )}
       </div>
-      <nav aria-label="Mobile quick navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {[{href:"/",label:"Home"},{href:"/shop",label:"Shop"},{href:"/cart",label:"Cart"},{href:"/account",label:"Account"}].map((item)=>{
-          const active = item.href==="/" ? pathname==="/" : pathname.startsWith(item.href);
+    </header>
+    {/* Outside <header>: its backdrop-filter would trap this fixed bar
+        at the header's bottom edge instead of the viewport's. */}
+      <nav
+        aria-label="Primary"
+        className={`fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgb(37_37_37/0.08)] lg:inset-x-auto lg:left-1/2 lg:bottom-5 lg:flex lg:-translate-x-1/2 lg:items-center lg:gap-1 lg:rounded-full lg:border lg:p-1.5 lg:pb-1.5 lg:shadow-dialog ${NO_DESKTOP_PILL.some((r) => pathname.startsWith(r)) ? "lg:hidden" : ""}`}
+      >
+        {[...BOTTOM_NAV.slice(0, 3), ...BOTTOM_NAV_DESKTOP_EXTRA, ...BOTTOM_NAV.slice(3)].map((item) => {
+          const desktopOnly = BOTTOM_NAV_DESKTOP_EXTRA.some((e) => e.href === item.href);
+          const active =
+            item.href === "/"
+              ? pathname === "/"
+              : item.href === "/shop"
+                ? pathname.startsWith("/shop") || pathname.startsWith("/products")
+                : pathname.startsWith(item.href);
           const count = hydrated ? itemCount : 0;
           return (
-            <Link key={item.href} href={item.href} {...(item.href === "/cart" ? { "data-cart-target": "mobile" } : {})}
+            <Link
+              key={item.href}
+              href={item.href}
+              prefetch={item.href === "/" || item.href === "/shop" ? undefined : false}
+              {...(item.href === "/cart" ? { "data-cart-target": "mobile" } : {})}
               aria-current={active ? "page" : undefined}
               aria-label={item.href === "/cart" ? `Cart, ${count} item${count === 1 ? "" : "s"}` : item.label}
-              className={`flex min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none ${active ? "font-extrabold text-primary-dark" : "font-semibold text-charcoal/65"}`}>
+              className={`${desktopOnly ? "hidden lg:flex" : "flex"} min-h-14 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none focus-visible:outline-2 focus-visible:outline-primary-dark lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-4 lg:text-[13px] ${active ? "font-extrabold text-primary-dark lg:bg-warm" : "font-semibold text-charcoal/65 hover:text-primary-dark"}`}
+            >
               <motion.span className="relative block h-6 w-6 shrink-0" animate={{ scale: active && !reduced ? MOTION.bottomNavActiveScale : 1 }} transition={motionTransition(MOTION.bottomNavDurationS, reduced)}>
                 <BottomNavIcon name={item.label} active={active} />
                 {item.href === "/cart" && count > 0 && (
@@ -299,11 +279,11 @@ export function Header() {
                   </motion.span>
                 )}
               </motion.span>
-              <span>{item.label}</span>
+              <span className="whitespace-nowrap">{item.label}</span>
             </Link>
           );
         })}
       </nav>
-    </header>
+    </>
   );
 }
