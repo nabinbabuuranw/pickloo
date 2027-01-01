@@ -21,6 +21,7 @@ import { SkeletonCart } from "@/components/skeleton";
 import { useDelayedFlag } from "@/components/delayed-skeleton";
 import { DeliveryPromise } from "@/components/delivery-promise";
 import { useCouponValidation } from "@/components/use-coupon-validation";
+import { LoadingLoop } from "@/components/loading-loop";
 import { checkoutMode } from "@/lib/backend-state";
 
 export default function CartPage() {
@@ -198,7 +199,7 @@ export default function CartPage() {
                 <button type="button" onClick={() => couponValidation.applyCoupon(couponInput)}
                   disabled={couponValidation.validation.status === "checking" || !couponInput.trim()}
                   className="rounded-full border border-charcoal/25 font-semibold px-4 text-sm hover:border-primary-dark hover:text-primary-dark disabled:opacity-60">
-                  {couponValidation.validation.status === "checking" ? "Checking…" : "Apply"}
+                  {couponValidation.validation.status === "checking" ? <span className="inline-flex items-center gap-1.5"><LoadingLoop size={16} label="Checking coupon" />Checking…</span> : "Apply"}
                 </button>
               </div>
               {!demo && couponValidation.validation.status === "checking" && (

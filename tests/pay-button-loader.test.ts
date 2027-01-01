@@ -10,7 +10,7 @@ describe("pay button loader + checkmark", () => {
   });
 
   it("shows a loader inside the button while placing, size-stable", () => {
-    expect(checkout).toContain('animate={reduced ? { rotate: 0 } : { rotate: 360 }}');
+    expect(checkout).toContain('<LoadingLoop size={22} label="Placing your order" />'); // crown loop, static under reduced motion (globals.css)
     expect(checkout).toContain('className="relative block h-6"');
     expect(checkout).toContain("w-full rounded-full");
   });

@@ -5,6 +5,7 @@ import { useReducedMotion } from "motion/react";
 import { FadeImage } from "@/components/motion/fade-image";
 import { useDraggableFab } from "@/components/use-draggable-fab";
 import { SITE } from "@/lib/site";
+import { LoadingLoop } from "@/components/loading-loop";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -31,7 +32,8 @@ const OPENERS = [
 function TypingDots() {
   return (
     <p className="max-w-[85%] rounded-2xl rounded-tl-md bg-warm px-4 py-2.5 text-sm leading-relaxed text-charcoal" aria-hidden="true">
-      <span className="flex h-5 items-center gap-1">
+      <span className="flex h-5 items-center gap-1.5">
+        <LoadingLoop size={18} label="Pickloo support is replying" />
         {[0, 1, 2].map((i) => (
           <span key={i} className="typing-dot inline-block h-1.5 w-1.5 rounded-full bg-charcoal/45"
             style={{ animationDelay: `${i * 160}ms` }} />

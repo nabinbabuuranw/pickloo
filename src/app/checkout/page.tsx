@@ -7,6 +7,7 @@ import { formatNpr } from "@/lib/money";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition } from "@/lib/motion";
 import { MoneyValue } from "@/components/motion/money-value";
+import { LoadingLoop } from "@/components/loading-loop";
 import { PRODUCTS } from "@/lib/products";
 import {
   NEPAL_PROVINCES,
@@ -833,7 +834,7 @@ export default function CheckoutPage() {
                 <button type="button" onClick={applyCoupon}
                   disabled={couponValidation.validation.status === "checking" || !couponInput.trim()}
                   className="rounded-full border border-charcoal/25 font-semibold px-4 text-sm hover:border-primary-dark hover:text-primary-dark disabled:opacity-60">
-                  {couponValidation.validation.status === "checking" ? "Checking…" : "Apply"}
+                  {couponValidation.validation.status === "checking" ? <span className="inline-flex items-center gap-1.5"><LoadingLoop size={16} label="Checking coupon" />Checking…</span> : "Apply"}
                 </button>
               </div>
               {!demo && couponValidation.validation.status === "checking" && (
@@ -973,12 +974,7 @@ function SubmitLabel({ label, placing, succeeded }: { label: string; placing: bo
             </>
           ) : placing ? (
             <>
-              <motion.svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"
-                animate={reduced ? { rotate: 0 } : { rotate: 360 }}
-                transition={reduced ? { duration: 0 } : { duration: 0.8, repeat: Infinity, ease: "linear" }}>
-                <circle cx="12" cy="12" r="9" opacity="0.3" />
-                <path d="M21 12a9 9 0 0 0-9-9" />
-              </motion.svg>
+              <LoadingLoop size={22} label="Placing your order" />
               {label}
             </>
           ) : label}

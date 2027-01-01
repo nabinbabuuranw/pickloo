@@ -10,6 +10,7 @@ import { formatNpr } from "@/lib/money";
 import { ORDER_STATUS_LABELS } from "@/lib/order-status";
 import type { DemoOrder } from "@/lib/demo-db";
 import { useBackend } from "@/components/use-backend";
+import { LoadingLoop } from "@/components/loading-loop";
 import type { RealOrder } from "@/lib/orders-shared";
 
 export default function TrackOrderPage() {
@@ -80,8 +81,8 @@ export default function TrackOrderPage() {
               aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "phone-error" : undefined} />
           </Field>
           <button type="submit"
-            className="rounded-full bg-primary-dark text-white font-semibold px-7 py-3 hover:bg-primary-darker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark">
-            {searching ? "Searching…" : "Track Order"}
+            aria-busy={searching} className="rounded-full bg-primary-dark text-white font-semibold px-7 py-3 min-w-44 hover:bg-primary-darker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark">
+            {searching ? <span className="inline-flex items-center gap-2"><LoadingLoop size={20} label="Searching for your order" />Searching…</span> : "Track Order"}
           </button>
           {notFound && (
             <p role="alert" className="text-sm text-primary-dark">
