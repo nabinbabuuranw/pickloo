@@ -172,7 +172,7 @@ export default function CheckoutPage() {
   const coupon = !demo
     ? undefined
     : db.coupons.find((c) => c.code === couponCode.trim().toUpperCase() && couponCode.trim() !== "");
-  const totals = calculateOrderTotals(lines.map((l) => ({ ...l, categoryId: PRODUCTS.find((p) => p.id === l.productId)?.category })), coupon, null, { customerId: db.profile.id, usages: db.couponUsages });
+  const totals = calculateOrderTotals(lines.map((l) => ({ ...l, categoryId: l.category ?? PRODUCTS.find((p) => p.id === l.productId)?.category })), coupon, null, { customerId: db.profile.id, usages: db.couponUsages });
   const discountPaisa = demo ? totals.discountPaisa : couponValidation.discountPaisa;
   const effectiveSubtotalPaisa = Math.max(0, subtotalPaisa - discountPaisa);
   function applyCoupon() { couponValidation.applyCoupon(couponInput); }

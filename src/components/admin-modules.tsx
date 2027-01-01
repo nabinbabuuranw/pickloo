@@ -16,8 +16,10 @@ import {
   CMS_CONTENT_KEYS, POLICY_CONTENT_KEYS, REFUND_STATUSES, RETURN_STATUSES,
 } from "@/lib/site-content";
 import {
-  AdminShell, RealDeliveryPage, adminSend, useAdminResource,
+  AdminHealthReadinessCard, AdminShell, RealDeliveryPage, adminSend,
+  useAdminResource,
 } from "./admin-real";
+import Link from "next/link";
 import { RealDeliveryAreasPage } from "./admin-shipping-areas";
 import { periodLabel, type PeriodId } from "@/lib/periods";
 import { PeriodToggle } from "./period-toggle";
@@ -710,19 +712,32 @@ export function RealPaymentsPage() {
 
 export function RealRefundsPage() {
   const { data, error, load } = useAdminResource("refunds");
-  const [form, setForm] = useState({ orderId: "", amountNpr: "", reason: "", gateway: "cod", providerReference: "", isManual: true });
+  // Restock defaults OFF: a refund alone must never add jars back to
+  // stock. Only tick it when the jars physically came back sellable.
+  const blank = { orderId: "", amountNpr: "", reason: "", gateway: "cod",
+    providerReference: "", isManual: true, restockItems: false };
+  const [form, setForm] = useState(blank);
   const [msg, setMsg] = useState("");
   async function submit(e: FormEvent) {
     e.preventDefault();
     try {
-      await adminSend("POST", "/api/admin/refunds", {
+      const result = await adminSend("POST", "/api/admin/refunds", {
         orderId: form.orderId,
         amountPaisa: Math.round(Number(form.amountNpr) * 100),
         reason: form.reason, gateway: form.gateway,
         providerReference: form.providerReference, isManual: form.isManual,
+        restockItems: form.restockItems,
       });
-      setForm({ orderId: "", amountNpr: "", reason: "", gateway: "cod", providerReference: "", isManual: true });
-      setMsg("Refund recorded (capped at the order total) and customer notified in-app.");
+      const recorded = result?.data ?? result?.refund ?? {};
+      const restockConfirmed = recorded.restock_items === true
+        || recorded.restockItems === true
+        || Boolean(recorded.restocked_at);
+      setForm(blank);
+      setMsg(!form.restockItems
+        ? "Refund recorded (capped at the order total) and customer notified in-app. Stock was not changed."
+        : restockConfirmed
+          ? "Refund recorded and returned items restocked. Customer notified in-app."
+          : "Refund recorded, but the server did not confirm a restock — check Inventory and add the returned jars there if they came back sellable.");
       load();
     } catch (err) { setMsg(err instanceof Error ? err.message : "Save failed"); }
   }
@@ -742,7 +757,7 @@ export function RealRefundsPage() {
                         : r.status === "cancelled" ? "red" : "amber"}>{r.status}</Badge></p>
                     <p className="text-sm text-charcoal/65">{r.reason}</p>
                     <p className="text-xs text-charcoal/65">
-                      {r.gateway ?? "cod"}{r.is_manual ? " · manual refund" : ""}{r.provider_reference ? ` · ref ${r.provider_reference}` : ""} · {r.customer_name} · order total {formatNpr(r.order_total_paisa)}
+                      {r.gateway ?? "cod"}{r.is_manual ? " · manual refund" : ""}{r.provider_reference ? ` · ref ${r.provider_reference}` : ""}{(r.restock_items || r.restocked_at) ? " · items restocked" : ""} · {r.customer_name} · order total {formatNpr(r.order_total_paisa)}
                       {r.actor ? ` · by ${r.actor}` : ""} ·{" "}
                       {new Date(r.created_at).toLocaleString("en-GB")}
                     </p>
@@ -785,13 +800,34 @@ export function RealRefundsPage() {
               <input id="rf-ref" className={inputClass} value={form.providerReference}
                 placeholder="Required unless manual"
                 onChange={(e) => setForm({ ...form, providerReference: e.target.value })} /></Field>
-            <label className="flex items-center gap-2 text-sm font-medium self-end pb-2">
-              <input type="checkbox" checked={form.isManual} className="w-4 h-4 accent-primary-dark"
+            <label className="flex min-h-11 items-center gap-3 text-sm font-medium self-end">
+              <input type="checkbox" checked={form.isManual} className="h-5 w-5 shrink-0 accent-primary-dark"
                 onChange={(e) => setForm({ ...form, isManual: e.target.checked })} />
               Manual refund (no gateway refund API)
             </label>
-            <div className="flex flex-wrap items-center gap-3">
-              <button className={btnPrimary} type="submit">Record refund</button>
+            <div className="sm:col-span-3">
+              <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+                <input type="checkbox" checked={form.restockItems}
+                  className="h-5 w-5 shrink-0 accent-primary-dark"
+                  onChange={(e) => setForm({ ...form, restockItems: e.target.checked })} />
+                Restock returned items to inventory
+              </label>
+              <p className="mt-1 text-xs text-charcoal/65">
+                Off by default. Tick only if the jars physically came back in
+                sellable condition — a refund by itself never adds stock.
+                The result message confirms whether the server restocked.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
+              <button className={`${btnPrimary} w-full sm:w-auto`} type="submit">Record refund</button>
+              <Link href="/admin/audit-logs?action=refund&period=all"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-dark underline">
+                Refund history / audit log
+              </Link>
+              <Link href="/admin/inventory"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-dark underline">
+                Inventory
+              </Link>
               <Msg msg={msg} />
             </div>
           </form>
@@ -862,6 +898,7 @@ export function RealSettingsPage() {
   return (
     <AdminShell title="Settings" error={data === null ? error : ""}>
       <div className="space-y-6">
+      <AdminHealthReadinessCard />
       <NotificationRecipientsCard />
       <Card title="Store settings">
         {!value ? <Loading /> : (

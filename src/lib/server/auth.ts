@@ -49,10 +49,14 @@ export function adminEmails(): string[] {
  * staff_roles super_admin row. Fails closed. (RBAC in ./rbac.)
  */
 export async function requireAdmin(): Promise<
-  { ok: true; user: SessionUser } | { ok: false; status: number; error: string }
+  | { ok: true; user: SessionUser; role: import("@/lib/roles").StaffRole }
+  | { ok: false; status: number; error: string }
 > {
   const { requireSuperAdmin } = await import("./rbac");
   const gate = await requireSuperAdmin();
   if (!gate.ok) return gate;
-  return { ok: true, user: gate.actor.user };
+  // requireModule("admin") only passes for super_admin; surface the
+  // role so price/archive gates in admin-resources see the real actor
+  // instead of assuming it.
+  return { ok: true, user: gate.actor.user, role: gate.actor.role ?? "super_admin" };
 }

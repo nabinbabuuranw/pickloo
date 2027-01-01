@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { PRODUCTS, foodInfoRows, getProductBySlug, productAlt } from "@/lib/products";
+import { notFound, redirect } from "next/navigation";
+import { PRODUCTS, foodInfoRows, productAlt } from "@/lib/products";
+import { isArchivedProduct, resolveCatalogueProduct } from "@/lib/cart-logic";
 import { pageMetadata } from "@/lib/seo";
-import { getCatalogue } from "@/lib/server/catalogue";
+import { getArchivedProductRedirect, getCatalogue } from "@/lib/server/catalogue";
 import { formatNpr } from "@/lib/money";
 import { SITE } from "@/lib/site";
 import { ProductGallery } from "@/components/product-gallery";
@@ -22,6 +23,13 @@ import { containerClass } from "@/lib/layout";
 import { MoneyValue } from "@/components/motion/money-value";
 import { SizeSnap } from "@/components/size-snap";
 
+// ISR: admin price/name/image edits and archiving reach the page
+// within a minute instead of waiting for a redeploy. Known static
+// slugs prerender; DB-only slugs render on demand (dynamicParams)
+// and then revalidate on the same cadence.
+export const revalidate = 60;
+export const dynamicParams = true;
+
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ slug: p.slug }));
 }
@@ -32,9 +40,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const { products } = await getCatalogue();
-  const product = products.find((p) => p.slug === slug) ?? getProductBySlug(slug);
-  if (!product) return { title: "Product not found" };
+  const { products, fromDb, degraded } = await getCatalogue();
+  const resolved = resolveCatalogueProduct(products, slug, { fromDb, degraded });
+  if (resolved.kind !== "found") return { title: "Product not found" };
+  const product = resolved.product;
   return pageMetadata({
     title: `${product.name} ${product.weightGrams} gm Chicken Pickle`,
     description: `${product.weightGrams} gm jar of Pickloo chicken achar (चिकन अचार), ${formatNpr(product.pricePaisa)}. Spicy, masala-daar, made in Inaruwa, Sunsari. Cash on delivery.`,
@@ -52,13 +61,21 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { products: catalogue, degraded, stale } = await getCatalogue();
-  const product = catalogue.find((p) => p.slug === slug) ?? getProductBySlug(slug);
-  if (!product) notFound();
+  const { products: catalogue, fromDb, degraded, stale } = await getCatalogue();
+  // DB product by slug wins. Archived (flagged, or a known jar missing
+  // from the authoritative DB catalogue) redirects to the shop rather
+  // than resurrecting from the static fallback at a stale price;
+  // degraded/no-DB keeps the static fallback page up (banner below);
+  // unknown slugs 404.
+  const resolved = resolveCatalogueProduct(catalogue, slug, { fromDb, degraded });
+  if (resolved.kind === "archived") redirect((await getArchivedProductRedirect(slug)) || "/shop");
+  if (resolved.kind !== "found") { const to = await getArchivedProductRedirect(slug); if (to) redirect(to); }
+  if (resolved.kind !== "found") notFound();
+  const product = resolved.product;
 
   const foodRows = foodInfoRows(product);
   const related = catalogue
-    .filter((p) => p.id !== product.id && p.category === product.category)
+    .filter((p) => !isArchivedProduct(p) && p.id !== product.id && p.category === product.category)
     .slice(0, 3);
 
   // Structured data: real price; availability ONLY when DB stock is set
@@ -182,7 +199,7 @@ export default async function ProductPage({
             <p className="text-sm font-semibold" id="size-label">Jar size</p>
             <SizeSnap
               currentId={product.id}
-              options={catalogue.map((p) => ({
+              options={catalogue.filter((p) => !isArchivedProduct(p)).map((p) => ({
                 id: p.id,
                 slug: p.slug,
                 weightGrams: p.weightGrams,

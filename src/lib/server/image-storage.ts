@@ -104,11 +104,38 @@ export async function uploadProductImage(
   throw new Error(STORAGE_SETUP_HINT);
 }
 
+/**
+ * Only URLs this storage actually issued may be deleted: site-path
+ * defaults (/images/...) are never deletable, blob URLs must be on a
+ * Vercel Blob host, S3 URLs under the configured public base.
+ */
+export function isDeletableStoredImageUrl(
+  url: string,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (!url || url.startsWith("/")) return false;
+  const kind = imageStorageKind(env);
+  if (kind === "vercel-blob") {
+    try {
+      const host = new URL(url).hostname;
+      return host.endsWith(".public.blob.vercel-storage.com") ||
+        host === "blob.vercel-storage.com";
+    } catch {
+      return false;
+    }
+  }
+  if (kind === "s3") {
+    const base = (env.IMAGE_STORAGE_PUBLIC_URL ?? "").replace(/\/$/, "");
+    return Boolean(base) && url.startsWith(base + "/");
+  }
+  return false;
+}
+
 /** Delete a previously uploaded image; logs, never throws to caller. */
 export async function deleteStoredImage(url: string): Promise<boolean> {
   try {
     const kind = imageStorageKind();
-    if (!kind || url.startsWith("/")) return false; // site defaults kept
+    if (!kind || !isDeletableStoredImageUrl(url)) return false;
     if (kind === "vercel-blob") {
       const res = await fetch("https://blob.vercel-storage.com/delete", {
         method: "POST",
@@ -134,4 +161,15 @@ export async function deleteStoredImage(url: string): Promise<boolean> {
     console.error("[image-storage] delete failed", url, err);
     return false;
   }
+}
+
+/**
+ * Best-effort orphan cleanup for a set of URLs (image removed or
+ * replaced, upload partially failed). Dedupes, skips non-deletable
+ * URLs, never throws; returns how many deletions storage confirmed.
+ */
+export async function deleteStoredImages(urls: readonly string[]): Promise<number> {
+  const unique = [...new Set(urls.filter(Boolean))];
+  const results = await Promise.all(unique.map((u) => deleteStoredImage(u)));
+  return results.filter(Boolean).length;
 }

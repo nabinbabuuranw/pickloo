@@ -22,7 +22,9 @@ export interface Product {
   /** Owner-supplied brand/product photo (2026-12-27). */
   image: string;
   imageAlt: string;
-  gallery: { src: string; alt: string }[];
+  /** Inline blur placeholder for the primary image, when uploaded. */
+  imageBlurDataUrl?: string;
+  gallery: { src: string; alt: string; blurDataUrl?: string }[];
   /** DB stock when known; null/undefined = unknown, never claim availability. */
   stock?: number | null;
   /** Per-variant low-stock threshold (DB, default 10). */

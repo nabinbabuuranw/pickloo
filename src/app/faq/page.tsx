@@ -2,8 +2,11 @@ import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { PageShell, PendingNotice } from "@/components/ui";
-import { FAQS } from "@/lib/faqs";
-import { getPublishedContent } from "@/lib/server/storefront-content";
+import { buildFaqs } from "@/lib/faqs";
+import { getCatalogue } from "@/lib/server/catalogue";
+import {
+  contentParagraphs, getPublishedContent,
+} from "@/lib/server/storefront-content";
 import { ScrollStagger, ScrollStaggerItem } from "@/components/scroll-reveal";
 
 export const metadata = pageMetadata({
@@ -16,11 +19,18 @@ export const metadata = pageMetadata({
 
 
 export default async function FaqPage() {
-  const published = await getPublishedContent("faq");
+  // Sizes/prices/availability derive from the live catalogue and the
+  // intro from owner-published CMS content — no hardcoded claims that
+  // can go stale when the admin edits products.
+  const [published, catalogue] = await Promise.all([
+    getPublishedContent("faq"),
+    getCatalogue(),
+  ]);
+  const faqs = buildFaqs(catalogue.products);
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: FAQS.map((f) => ({
+    mainEntity: faqs.map((f) => ({
       "@type": "Question",
       name: f.question,
       acceptedAnswer: { "@type": "Answer", text: f.answer },
@@ -32,11 +42,11 @@ export default async function FaqPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      {published && (
-        <p className="mb-6 max-w-3xl text-charcoal/75">{published.body}</p>
-      )}
+      {published && contentParagraphs(published.body).map((para) => (
+        <p key={para} className="mb-6 max-w-3xl text-charcoal/75">{para}</p>
+      ))}
       <div className="space-y-3 max-w-3xl">
-        {[FAQS.slice(0, 6), FAQS.slice(6)].filter((g) => g.length > 0).map((group, gi) => (
+        {[faqs.slice(0, 6), faqs.slice(6)].filter((g) => g.length > 0).map((group, gi) => (
         <ScrollStagger key={gi} className="space-y-3">
         {group.map((faq) => (
           <ScrollStaggerItem key={faq.question}><details className="bg-white rounded-2xl border border-line px-6 py-4 group">

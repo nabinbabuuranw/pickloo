@@ -18,7 +18,7 @@ import { MoneyValue } from "./motion/money-value";
 /** Mobile cart drawer: header / scrollable list / summary footer. */
 export function CartDrawer() {
   const {
-    cartDrawerOpen, closeCartDrawer, lines, subtotalPaisa, itemCount,
+    cartDrawerOpen, closeCartDrawer, lines, unavailableLines, subtotalPaisa, itemCount,
     updateQuantity, removeFromCart, stockById,
   } = useStore();
   const reduced = useReducedMotion();
@@ -102,7 +102,7 @@ export function CartDrawer() {
               </button>
             </div>
 
-            {lines.length === 0 ? (
+            {lines.length === 0 && unavailableLines.length === 0 ? (
               <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
                 <CartIcon className="h-14 w-14 text-charcoal/40" />
                 <p className="font-bold text-charcoal">Your cart is empty</p>
@@ -114,6 +114,17 @@ export function CartDrawer() {
               </div>
             ) : (
               <>
+                {unavailableLines.length > 0 && (
+                  <div className="mx-5 mt-4 rounded-2xl border border-warning-border bg-warning-soft p-4 text-sm text-warning" role="alert">
+                    <p className="font-bold">No longer available — not in total</p>
+                    {unavailableLines.map((line) => (
+                      <p key={line.productId} className="mt-1 flex items-center justify-between gap-2">
+                        <span>{line.name} × {line.quantity}</span>
+                        <button type="button" onClick={() => removeFromCart(line.productId)} className="min-h-11 font-semibold underline">Remove</button>
+                      </p>
+                    ))}
+                  </div>
+                )}
                 <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5">
                   {lines.map((line) => {
                     const product = getProductById(line.productId);

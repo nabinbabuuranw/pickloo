@@ -60,8 +60,9 @@ describe("storage config + auth gate", () => {
   it("upload route is admin-only and sharp-processed", () => {
     const route = read("src/app/api/admin/uploads/route.ts");
     expect(route).toContain("requireAdmin");
-    expect(route).toContain("sharp");
-    expect(route).toContain("webp");
+    // Sharp decode/variants live in server/image-processing (stage 4).
+    expect(route).toContain("processProductImage");
+    expect(read("src/lib/server/image-processing.ts")).toContain("sharp");
     expect(route).toContain("STORAGE_NOT_CONFIGURED");
   });
 });

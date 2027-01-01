@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Badge, Card, DashboardShell } from "@/components/dashboard";
 import { PanelSkeleton } from "@/components/delayed-skeleton";
+import { AdminHealthReadinessCard } from "@/components/admin-real";
 
 /**
  * Launch readiness (also at /admin/launch-readiness): every
@@ -35,6 +36,8 @@ export default function LaunchPage() {
   }, []);
 
   const doneCount = items?.filter((i) => i.done).length ?? 0;
+  const notDoneCount = items?.filter((i) => i.done === false).length ?? 0;
+  const ownerCount = items?.filter((i) => i.done === null).length ?? 0;
   return (
     <DashboardShell kind="admin" title="Launch Readiness" real>
       {error ? (
@@ -43,11 +46,19 @@ export default function LaunchPage() {
         <Card><PanelSkeleton /></Card>
       ) : (
         <div className="space-y-4">
+          <AdminHealthReadinessCard />
           <Card title={`Launch checklist — ${doneCount}/${items.length} done`}>
             <p className="text-sm text-charcoal/65">
+              {notDoneCount} not done · {ownerCount} owner to confirm.
               Everything the owner still has to confirm or fill, in one place,
               read live from the database and environment.
               “Owner to confirm” items cannot be verified from data alone.
+            </p>
+            <p className="mt-3 text-sm">
+              <Link href="/admin/audit-logs"
+                className="inline-flex min-h-11 items-center font-semibold text-primary-dark underline">
+                History / audit log — who changed what
+              </Link>
             </p>
           </Card>
           {items.map((item) => (

@@ -23,9 +23,10 @@ import { DeliveryPromise } from "@/components/delivery-promise";
 import { useCouponValidation } from "@/components/use-coupon-validation";
 import { LoadingLoop } from "@/components/loading-loop";
 import { checkoutMode } from "@/lib/backend-state";
+import type { CartLine } from "@/lib/cart-logic";
 
 export default function CartPage() {
-  const { lines, subtotalPaisa, updateQuantity, removeFromCart, clearCart, hydrated,
+  const { lines, unavailableLines, subtotalPaisa, updateQuantity, removeFromCart, clearCart, hydrated,
     couponCode, setCouponCode, stockById, lowStockThresholdById, cartReadError } = useStore();
   const { db } = useDemo();
   const backend = useBackend();
@@ -46,7 +47,7 @@ export default function CartPage() {
     ? undefined
     : db.coupons.find((c) => c.code === couponCode.trim().toUpperCase() && couponCode.trim() !== "");
   const showCartSkeleton = useDelayedFlag(!hydrated, 150, 300);
-  const totals = calculateOrderTotals(lines.map((l) => ({ ...l, categoryId: PRODUCTS.find((p) => p.id === l.productId)?.category })), coupon, null, { customerId: db.profile.id, usages: db.couponUsages });
+  const totals = calculateOrderTotals(lines.map((l) => ({ ...l, categoryId: l.category ?? PRODUCTS.find((p) => p.id === l.productId)?.category })), coupon, null, { customerId: db.profile.id, usages: db.couponUsages });
   const discountPaisa = demo ? totals.discountPaisa : couponValidation.discountPaisa;
   const totalPaisa = Math.max(0, subtotalPaisa - discountPaisa);
   function removeCoupon() {
@@ -67,6 +68,11 @@ export default function CartPage() {
             <Link href="/shop" className="inline-flex min-h-11 items-center rounded-full border border-warning px-5 text-sm font-semibold">Browse Products</Link>
           </div>
         </div>
+      ) : lines.length === 0 && unavailableLines.length > 0 ? (
+        <div className="space-y-4">
+          <UnavailableLines lines={unavailableLines} onRemove={removeFromCart} />
+          <EmptyState icon={<CartIcon className="mx-auto mb-5 h-14 w-14 text-charcoal/50" />} title="No available jars" message="The jars above are no longer available. Browse the shop for current jars." actionHref="/shop" actionLabel="Browse Products" />
+        </div>
       ) : lines.length === 0 ? (
         <div className="motion-fade-rise"><EmptyState
           icon={<CartIcon className="mx-auto mb-5 h-14 w-14 text-charcoal/50" />}
@@ -78,6 +84,7 @@ export default function CartPage() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-4">
+            {unavailableLines.length > 0 && <UnavailableLines lines={unavailableLines} onRemove={removeFromCart} />}
             {lines.map((line) => {
               const product = getProductById(line.productId);
               return (
@@ -276,5 +283,22 @@ export default function CartPage() {
         </div>
       )}
     </PageShell>
+  );
+}
+
+function UnavailableLines({ lines, onRemove }: { lines: CartLine[]; onRemove: (id: string) => void }) {
+  return (
+    <div className="rounded-[1.75rem] border border-warning-border bg-warning-soft p-5 text-warning" role="alert">
+      <p className="font-bold">Some jars are no longer available</p>
+      <p className="mt-1 text-sm">They are not included in your total and will not be ordered.</p>
+      <ul className="mt-3 space-y-2">
+        {lines.map((line) => (
+          <li key={line.productId} className="flex items-center justify-between gap-3 text-sm">
+            <span>{line.name} {line.weightGrams ? `${line.weightGrams} gm` : ""} × {line.quantity}</span>
+            <button type="button" onClick={() => onRemove(line.productId)} className="min-h-11 shrink-0 rounded-full border border-warning px-4 font-semibold">Remove</button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

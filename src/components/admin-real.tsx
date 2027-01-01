@@ -1,7 +1,8 @@
 "use client";
 
 import { ProductImagesEditor } from "./product-images-editor";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { Badge, btnGhost, btnPrimary, Card, DashboardShell, Stat } from "./dashboard";
 import { Field, inputClass } from "./ui";
 import { formatNpr } from "@/lib/money";
@@ -79,6 +80,188 @@ export function AdminShell({ title, error, children }: { title: string; error: s
   );
 }
 
+/**
+ * Accessible confirmation dialog for consequential admin actions
+ * (archive / restore / price change). Native <dialog> so focus is
+ * trapped and Esc cancels; the safe choice is autofocused and the
+ * destructive/confirm button is never the default. Full-width sheet
+ * on phones, centred card on larger screens.
+ */
+export function AdminConfirmDialog({
+  open, title, body, confirmLabel, cancelLabel = "Cancel", busy = false,
+  onConfirm, onCancel,
+}: {
+  open: boolean;
+  title: string;
+  body: React.ReactNode;
+  confirmLabel: string;
+  cancelLabel?: string;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (open && !el.open) el.showModal();
+    if (!open && el.open) el.close();
+  }, [open ]);
+  return (
+    <dialog ref={ref} aria-labelledby="admin-confirm-title"
+      onClose={onCancel}
+      onClick={(e) => { if (e.target === ref.current && !busy) onCancel(); }}
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[1.75rem] border border-line bg-white p-6 text-charcoal shadow-dialog backdrop:bg-charcoal-deep/50">
+      {open && (
+        <>
+          <h3 id="admin-confirm-title" className="text-lg font-extrabold">{title}</h3>
+          <div className="mt-2 text-sm leading-relaxed text-charcoal/70">{body}</div>
+          <div className="mt-6 grid gap-2 sm:flex sm:flex-wrap">
+            <button type="button" autoFocus disabled={busy} onClick={onCancel}
+              className={`${btnPrimary} w-full sm:w-auto`}>
+              {cancelLabel}
+            </button>
+            <button type="button" disabled={busy} onClick={onConfirm}
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-primary-dark px-5 py-2.5 text-sm font-semibold text-primary-dark transition-colors hover:bg-primary-dark hover:text-white focus-visible:outline-2 focus-visible:outline-primary-dark disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
+              {busy ? "Working…" : confirmLabel}
+            </button>
+          </div>
+        </>
+      )}
+    </dialog>
+  );
+}
+
+/**
+ * Health + launch-readiness surfacing for admin surfaces. Reads the
+ * admin-only detail from /api/health and /api/admin/readiness and
+ * links to the full checklist and the audit/history view. Anything
+ * the APIs do not return is shown as unknown, never assumed healthy.
+ */
+export function AdminHealthReadinessCard() {
+  const [health, setHealth] = useState<any>(null);
+  const [readiness, setReadiness] = useState<any>(null);
+  const [healthError, setHealthError] = useState("");
+  const [readinessError, setReadinessError] = useState("");
+  const load = useCallback(() => {
+    fetch("/api/health")
+      .then(async (r) => {
+        const body = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error("Health check failed.");
+        setHealth(body); setHealthError("");
+      })
+      .catch((e) => setHealthError(e instanceof Error ? e.message : "Health check failed."));
+    fetch("/api/admin/readiness")
+      .then(async (r) => {
+        const body = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(body.error ?? "Readiness unavailable.");
+        setReadiness(body); setReadinessError("");
+      })
+      .catch((e) => setReadinessError(e instanceof Error ? e.message : "Readiness unavailable."));
+  }, []);
+  useEffect(load, [load]);
+
+  const detailKnown = health && "dbConfigured" in health;
+  const openItems: any[] = (readiness?.items ?? []).filter((i: any) => i.done !== true);
+  const badge = (ok: boolean | null, okLabel: string, badLabel: string) => (
+    <Badge tone={ok === null ? "amber" : ok ? "green" : "red"}>
+      {ok === null ? "Unknown" : ok ? okLabel : badLabel}
+    </Badge>
+  );
+  return (
+    <Card title="Store health & launch readiness">
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div>
+          <p className="text-sm font-bold">Health</p>
+          {healthError ? (
+            <p role="alert" className="mt-2 text-sm text-primary-dark">{healthError}</p>
+          ) : !health ? (
+            <p className="mt-2 text-sm text-charcoal/65">Checking…</p>
+          ) : !detailKnown ? (
+            <p className="mt-2 text-sm text-charcoal/65">
+              Overall: {health.ok ? "OK" : "degraded"}. Detail needs an admin
+              sign-in — sign in with an ADMIN_EMAILS account to see database,
+              catalogue and notification status.
+            </p>
+          ) : (
+            <ul className="mt-2 space-y-2 text-sm">
+              <li className="flex flex-wrap items-center gap-2">
+                Database{" "}
+                {badge(!health.dbConfigured ? null : health.dbState === "ok" ? true : health.dbState === "warming" ? null : false,
+                  "Connected", "Down")}
+                <span className="text-charcoal/65">
+                  {!health.dbConfigured ? "not configured (demo mode)"
+                    : health.dbState === "warming" ? "waking up — not a fault"
+                    : health.dbState}
+                </span>
+              </li>
+              <li className="flex flex-wrap items-center gap-2">
+                Catalogue{" "}
+                {badge(!health.catalogueDegraded, "Live", "Degraded")}
+                <span className="text-charcoal/65">
+                  {health.catalogueDegraded
+                    ? health.catalogueStale
+                      ? "serving last-good copy while the database recovers"
+                      : "serving the code fallback — admin edits are not live"
+                    : "serving database products"}
+                </span>
+              </li>
+              <li className="flex flex-wrap items-center gap-2">
+                Sign-in (Clerk) {badge(Boolean(health.clerkConfigured), "Configured", "Not configured")}
+                Owner email {badge(Boolean(health.ownerEmailConfigured), "Configured", "Not configured")}
+              </li>
+              <li className="text-charcoal/70">
+                Online gateways:{" "}
+                {health.paymentGateways?.length
+                  ? health.paymentGateways.join(", ")
+                  : "none configured — Cash on Delivery only"}
+                {" · "}Notifications:{" "}
+                {["email", "telegram", "whatsapp"]
+                  .map((ch) => `${ch} ${health.notificationChannels?.[ch] ? "on" : "off"}`)
+                  .join(", ")}
+              </li>
+              {health.blockers?.length > 0 && (
+                <li role="alert" className="font-semibold text-primary-dark">
+                  Blockers: {health.blockers.join(", ")}
+                </li>
+              )}
+            </ul>
+          )}
+        </div>
+        <div>
+          <p className="text-sm font-bold">Launch readiness</p>
+          {readinessError ? (
+            <p role="alert" className="mt-2 text-sm text-primary-dark">{readinessError}</p>
+          ) : !readiness ? (
+            <p className="mt-2 text-sm text-charcoal/65">Checking…</p>
+          ) : (
+            <>
+              <p className="mt-2 text-sm text-charcoal/70">
+                {readiness.counts.done}/{readiness.counts.total} done ·{" "}
+                {readiness.counts.notDone} not done ·{" "}
+                {readiness.counts.ownerConfirm} owner to confirm
+              </p>
+              {openItems.length > 0 && (
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-charcoal/70">
+                  {openItems.slice(0, 5).map((i: any) => (
+                    <li key={i.label}>{i.label}{i.done === null ? " (owner to confirm)" : ""}</li>
+                  ))}
+                  {openItems.length > 5 && <li>+{openItems.length - 5} more on the checklist</li>}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Link href="/admin/launch-readiness" className={btnGhost}>Launch readiness checklist</Link>
+        <Link href="/admin/audit-logs" className={btnGhost}>History / audit log</Link>
+        <button type="button" className={btnGhost} onClick={load}>Refresh health</button>
+      </div>
+    </Card>
+  );
+}
+
 export function RealStatsPage() {
   const { data, error } = useAdminResource("stats");
   const { data: orders } = useAdminResource("customers");
@@ -96,6 +279,7 @@ export function RealStatsPage() {
             <Stat label="Active products" value={String(data.products ?? 0)}
               hint={`${data.open_tickets ?? 0} open tickets · ${data.pending_reviews ?? 0} reviews to moderate`} />
           </div>
+          <AdminHealthReadinessCard />
           <Card title="Recent customers">
             {!orders || orders.length === 0 ? (
               <p className="text-charcoal/65">No orders yet — customers appear here after their first order.</p>
@@ -122,6 +306,20 @@ export function RealProductsPage() {
     slug: "", name: "", weightGrams: "", priceNpr: "", compareAtNpr: "",
     stock: "", image: "", description: "",
   });
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "archived">("all");
+  const [msg, setMsg] = useState("");
+  // Controlled price drafts: polling never overwrites a half-typed
+  // price, and nothing saves until the confirm dialog is accepted.
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState<null | {
+    kind: "archive" | "restore" | "price";
+    slug: string;
+    name: string;
+    pricePaisa?: number;
+    previousPricePaisa?: number;
+  }>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const set = (k: string) => (e: { target: { value: string } }) =>
     setForm({ ...form, [k]: e.target.value });
   async function create(e: FormEvent) {
@@ -136,24 +334,88 @@ export function RealProductsPage() {
         image: form.image, description: form.description,
       });
       setForm({ slug: "", name: "", weightGrams: "", priceNpr: "", compareAtNpr: "", stock: "", image: "", description: "" });
+      setMsg("Product added. Check its price and stock below before sharing the shop link.");
       load();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create product");
     }
   }
-  async function patch(slug: string, body: unknown) {
+  async function patch(slug: string, body: unknown): Promise<boolean> {
     try {
       await adminSend("PATCH", `/api/admin/products/${encodeURIComponent(slug)}`, body);
+      setError("");
       load();
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Update failed");
+      return false;
     }
   }
+  function requestPriceChange(p: any) {
+    const draft = priceDrafts[p.slug];
+    if (draft === undefined) return;
+    const pricePaisa = Math.round(Number(draft) * 100);
+    if (!Number.isFinite(pricePaisa) || pricePaisa <= 0) {
+      setError(`Price for ${p.name} ${p.weight_grams} gm must be more than Rs. 0 — nothing was saved.`);
+      setPriceDrafts((d) => { const next = { ...d }; delete next[p.slug]; return next; });
+      return;
+    }
+    if (pricePaisa === p.price_paisa) {
+      setPriceDrafts((d) => { const next = { ...d }; delete next[p.slug]; return next; });
+      return;
+    }
+    setPending({
+      kind: "price", slug: p.slug,
+      name: `${p.name} ${p.weight_grams} gm`,
+      pricePaisa, previousPricePaisa: p.price_paisa,
+    });
+  }
+  async function runPending() {
+    if (!pending) return;
+    setConfirmBusy(true);
+    try {
+      if (pending.kind === "archive") {
+        await adminSend("DELETE", `/api/admin/products/${encodeURIComponent(pending.slug)}`);
+        setMsg(`${pending.name} archived — hidden from the shop. Restore it here any time.`);
+      } else if (pending.kind === "restore") {
+        if (!await patch(pending.slug, { isActive: true })) return;
+        setMsg(`${pending.name} restored — visible in the shop again.`);
+      } else {
+        if (!await patch(pending.slug, { pricePaisa: pending.pricePaisa })) return;
+        setPriceDrafts((d) => { const next = { ...d }; delete next[pending.slug]; return next; });
+        setMsg(`${pending.name} price updated to ${formatNpr(pending.pricePaisa ?? 0)}.`);
+      }
+      setError("");
+      load();
+      setPending(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Update failed — nothing was changed.");
+      setPending(null);
+    } finally {
+      setConfirmBusy(false);
+    }
+  }
+  const visible = (Array.isArray(data) ? data : []).filter((p: any) =>
+    (statusFilter === "all" || (statusFilter === "active") === Boolean(p.is_active)) &&
+    `${p.name} ${p.weight_grams} gm ${p.slug} ${p.sku ?? ""}`
+      .toLowerCase().includes(search.trim().toLowerCase()));
+  const fieldClass = `${inputClass} mt-1 w-full text-base sm:text-sm`;
+  const priceChangePct = pending?.kind === "price" && pending.previousPricePaisa
+    ? Math.round(((pending.pricePaisa ?? 0) - pending.previousPricePaisa)
+        / pending.previousPricePaisa * 100)
+    : 0;
   return (
     <AdminShell title="Products" error={data === null ? error : ""}>
       <div className="space-y-6">
-        <LiveBadge lastUpdated={lastUpdated} />
-        {error && data !== null && <p role="alert" className="text-primary-dark">{error}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <LiveBadge lastUpdated={lastUpdated} />
+          <Link href="/admin/audit-logs?entity=product&period=all"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-dark underline">
+            Product history / audit log
+          </Link>
+        </div>
+        {error && data !== null && <p role="alert" className="font-semibold text-primary-dark">{error}</p>}
+        {msg && <p role="status" className="font-semibold text-primary-dark">{msg}</p>}
         {Array.isArray(data) && data.some((p: any) => p.stock === null) && (
           <div role="alert" className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             <p className="font-bold">Some products have no stock count.</p>
@@ -163,64 +425,122 @@ export function RealProductsPage() {
         )}
         <Card title="Catalogue (database)">
           {!data ? <PanelSkeleton /> : (
+            <>
+              <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                <Field label="Search products" htmlFor="prod-search">
+                  <input id="prod-search" type="search" className={`${inputClass} text-base sm:text-sm`}
+                    value={search} onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Name, size, slug or SKU" />
+                </Field>
+                <div className="grid grid-cols-3 gap-1" role="group" aria-label="Filter by status">
+                  {(["all", "active", "archived"] as const).map((f) => (
+                    <button key={f} type="button" aria-pressed={statusFilter === f}
+                      onClick={() => setStatusFilter(f)}
+                      className={`min-h-11 rounded-full px-3 text-sm font-semibold capitalize focus-visible:outline-2 focus-visible:outline-primary-dark ${
+                        statusFilter === f
+                          ? "bg-primary-dark text-white"
+                          : "border border-charcoal/25 bg-white"}`}>
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="mb-2 text-sm text-charcoal/65" role="status">
+                Showing {visible.length} of {data.length} product(s). Price,
+                archive and restore ask for confirmation first; other fields
+                save when you leave the field.
+              </p>
+              {visible.length === 0 ? (
+                <p className="py-6 text-charcoal/65">No products match this search/filter.</p>
+              ) : (
             <ul className="divide-y divide-line">
-              {data.map((p: any) => (
-                <li key={p.slug} className="py-4 flex flex-wrap items-center gap-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold">{p.name} {p.weight_grams} gm
-                      {!p.is_active && <Badge tone="red">Archived</Badge>}</p>
-                    <p className="text-sm text-charcoal/65">
-                      {formatNpr(p.price_paisa)}
-                      {p.compare_at_paisa ? ` · compare-at ${formatNpr(p.compare_at_paisa)}` : ""}
-                      {" · stock: "}{p.stock === null ? "unknown (not tracked)" : p.stock}
-                    </p>
+              {visible.map((p: any) => {
+                const priceDraft = priceDrafts[p.slug];
+                const priceDirty = priceDraft !== undefined
+                  && Math.round(Number(priceDraft) * 100) !== p.price_paisa;
+                return (
+                <li key={p.slug} className="space-y-4 py-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold">{p.name} {p.weight_grams} gm{" "}
+                        {!p.is_active && <Badge tone="red">Archived</Badge>}</p>
+                      <p className="text-sm text-charcoal/65">
+                        {formatNpr(p.price_paisa)}
+                        {p.compare_at_paisa ? ` · compare-at ${formatNpr(p.compare_at_paisa)}` : ""}
+                        {" · stock: "}{p.stock === null ? "unknown (not tracked)" : p.stock}
+                        {" · "}/{p.slug}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/admin/audit-logs?entity=product&period=all&search=${encodeURIComponent(p.slug)}`}
+                      className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-dark underline">
+                      History
+                    </Link>
                   </div>
-                  <label className="text-xs font-semibold">Price (NPR)
-                    <input type="number" min="0" defaultValue={p.price_paisa / 100}
-                      className={`${inputClass} mt-1 w-28`}
-                      onBlur={(e) => {
-                        const v = Math.round(Number(e.target.value) * 100);
-                        if (v !== p.price_paisa) patch(p.slug, { pricePaisa: v });
-                      }} />
-                  </label>
-                  <label className="text-xs font-semibold">SKU
-                    <input defaultValue={p.sku ?? ""} placeholder="Owner SKU"
-                      className={`${inputClass} mt-1 w-28`}
+                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  <div>
+                    <label htmlFor={`price-${p.slug}`} className="block text-xs font-semibold">Price (NPR)</label>
+                    <input id={`price-${p.slug}`} type="number" inputMode="decimal"
+                      min="1" step="1"
+                      value={priceDraft ?? String(p.price_paisa / 100)}
+                      className={fieldClass}
+                      onChange={(e) => setPriceDrafts((d) => ({ ...d, [p.slug]: e.target.value }))}
+                      onBlur={() => requestPriceChange(p)} />
+                    {priceDirty && (
+                      <button type="button" onClick={() => requestPriceChange(p)}
+                        className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-primary-dark px-4 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark">
+                        Review price change
+                      </button>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor={`sku-${p.slug}`} className="block text-xs font-semibold">SKU</label>
+                    <input id={`sku-${p.slug}`} key={`${p.slug}-sku-${p.sku ?? ""}`}
+                      defaultValue={p.sku ?? ""} placeholder="Owner SKU"
+                      className={fieldClass}
                       onBlur={(e) => { if (e.target.value !== (p.sku ?? "")) patch(p.slug, { sku: e.target.value }); }} />
-                  </label>
-                  <label className="text-xs font-semibold">Stock (blank = unknown, change is logged)
-                    <input type="number" min="0" defaultValue={p.stock ?? ""}
-                      className={`${inputClass} mt-1 w-28`}
+                  </div>
+                  <div>
+                    <label htmlFor={`stock-${p.slug}`} className="block text-xs font-semibold">Stock (blank = unknown, logged)</label>
+                    <input id={`stock-${p.slug}`} key={`${p.slug}-stock-${p.stock ?? ""}`}
+                      type="number" inputMode="numeric" min="0" defaultValue={p.stock ?? ""}
+                      className={fieldClass}
                       onBlur={(e) => {
                         const v = e.target.value === "" ? null : Number(e.target.value);
                         if (v !== p.stock) patch(p.slug, { stock: v });
                       }} />
-                  </label>
-                  <label className="text-xs font-semibold">Low-stock threshold
-                    <input type="number" min="0" defaultValue={p.low_stock_threshold ?? 10}
-                      className={`${inputClass} mt-1 w-28`}
+                  </div>
+                  <div>
+                    <label htmlFor={`threshold-${p.slug}`} className="block text-xs font-semibold">Low-stock threshold</label>
+                    <input id={`threshold-${p.slug}`}
+                      key={`${p.slug}-threshold-${p.low_stock_threshold ?? 10}`}
+                      type="number" inputMode="numeric" min="0"
+                      defaultValue={p.low_stock_threshold ?? 10}
+                      className={fieldClass}
                       onBlur={(e) => {
                         const v = Number(e.target.value);
                         if (Number.isInteger(v) && v >= 0 && v !== (p.low_stock_threshold ?? 10))
                           patch(p.slug, { lowStockThreshold: v });
                       }} />
-                  </label>
+                  </div>
+                  </div>
                   <div className="w-full rounded-2xl border border-charcoal/10 p-3">
-                    <label className="flex items-center gap-2 text-sm font-semibold">
-                      <input type="checkbox" className="h-5 w-5 accent-primary-dark"
+                    <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+                      <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary-dark"
                         checked={Boolean(p.allow_preorder)}
                         onChange={(e) => patch(p.slug, { allowPreorder: e.target.checked })} />
                       Allow pre-orders when out of stock (Cash on Delivery only, max 10 per order)
                     </label>
-                    <label className="mt-2 block text-xs font-semibold">Expected dispatch date
-                      <input type="date" className={`${inputClass} mt-1 w-44`}
-                        defaultValue={p.preorder_dispatch_date ? String(p.preorder_dispatch_date).slice(0, 10) : ""}
-                        onBlur={(e) => {
-                          const v = e.target.value || null;
-                          const current = p.preorder_dispatch_date ? String(p.preorder_dispatch_date).slice(0, 10) : null;
-                          if (v !== current) patch(p.slug, { preorderDispatchDate: v });
-                        }} />
-                    </label>
+                    <label htmlFor={`dispatch-${p.slug}`} className="mt-2 block text-xs font-semibold">Expected dispatch date</label>
+                    <input id={`dispatch-${p.slug}`} type="date"
+                      key={`${p.slug}-dispatch-${p.preorder_dispatch_date ?? ""}`}
+                      className={`${fieldClass} sm:w-52`}
+                      defaultValue={p.preorder_dispatch_date ? String(p.preorder_dispatch_date).slice(0, 10) : ""}
+                      onBlur={(e) => {
+                        const v = e.target.value || null;
+                        const current = p.preorder_dispatch_date ? String(p.preorder_dispatch_date).slice(0, 10) : null;
+                        if (v !== current) patch(p.slug, { preorderDispatchDate: v });
+                      }} />
                     {Boolean(p.allow_preorder) && !p.preorder_dispatch_date && (
                       <p role="alert" className="mt-2 text-xs font-semibold text-primary-dark">
                         Warning: pre-orders are on but no dispatch date is set — customers will see “Pre-order” with no date. Set a date you can honour.
@@ -244,7 +564,7 @@ export function RealProductsPage() {
                     )}
                   </div>
                   <details className="w-full">
-                    <summary className="cursor-pointer text-sm font-semibold text-primary-dark">Product images</summary>
+                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary-dark">Product images</summary>
                     <div className="mt-3">
                       <ProductImagesEditor
                         initial={Array.isArray(p.images) ? p.images : []}
@@ -252,7 +572,7 @@ export function RealProductsPage() {
                     </div>
                   </details>
                   <details className="w-full">
-                    <summary className="cursor-pointer text-sm font-semibold text-primary-dark">Food info (ingredients, allergens, licence…)</summary>
+                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary-dark">Food info (ingredients, allergens, licence…)</summary>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       {([
                         ["ingredients","Ingredients",p.ingredients],
@@ -262,42 +582,94 @@ export function RealProductsPage() {
                         ["storage","Storage instructions",p.storage_instructions],
                         ["foodLicence","Food licence no.",p.food_licence],
                       ] as const).map(([key,label,value]) => (
-                        <label key={key} className="text-xs font-semibold">{label}
-                          <input defaultValue={value ?? ""} placeholder="Owner-confirmed only — blank hides it on the storefront"
-                            className={`${inputClass} mt-1`}
+                        <div key={key}>
+                          <label htmlFor={`${key}-${p.slug}`} className="block text-xs font-semibold">{label}</label>
+                          <input id={`${key}-${p.slug}`} key={`${p.slug}-${key}-${value ?? ""}`}
+                            defaultValue={value ?? ""} placeholder="Owner-confirmed only — blank hides it on the storefront"
+                            className={fieldClass}
                             onBlur={(e) => { if (e.target.value !== (value ?? "")) patch(p.slug, { [key]: e.target.value }); }} />
-                        </label>
+                        </div>
                       ))}
                     </div>
                   </details>
                   {p.is_active ? (
-                    <button className={btnGhost}
-                      onClick={() => adminSend("DELETE", `/api/admin/products/${encodeURIComponent(p.slug)}`).then(load)}>
-                      Archive
+                    <button type="button" className={`${btnGhost} w-full sm:w-auto`}
+                      onClick={() => setPending({ kind: "archive", slug: p.slug, name: `${p.name} ${p.weight_grams} gm` })}>
+                      Archive product
                     </button>
                   ) : (
-                    <button className={btnGhost} onClick={() => patch(p.slug, { isActive: true })}>
-                      Restore
+                    <button type="button" className={`${btnGhost} w-full sm:w-auto`}
+                      onClick={() => setPending({ kind: "restore", slug: p.slug, name: `${p.name} ${p.weight_grams} gm` })}>
+                      Restore product
                     </button>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ul>
+              )}
+            </>
           )}
         </Card>
         <Card title="Add product">
           <form onSubmit={create} className="grid gap-4 sm:grid-cols-2" noValidate>
             <Field label="Slug (url)" htmlFor="p-slug"><input id="p-slug" className={inputClass} value={form.slug} onChange={set("slug")} placeholder="pickloo-250 gm" /></Field>
             <Field label="Name" htmlFor="p-name"><input id="p-name" className={inputClass} value={form.name} onChange={set("name")} /></Field>
-            <Field label="Weight (grams)" htmlFor="p-weight"><input id="p-weight" type="number" className={inputClass} value={form.weightGrams} onChange={set("weightGrams")} /></Field>
-            <Field label="Price (NPR)" htmlFor="p-price"><input id="p-price" type="number" className={inputClass} value={form.priceNpr} onChange={set("priceNpr")} /></Field>
-            <Field label="Compare-at price (NPR, optional)" htmlFor="p-compare"><input id="p-compare" type="number" className={inputClass} value={form.compareAtNpr} onChange={set("compareAtNpr")} /></Field>
-            <Field label="Stock (blank = unknown)" htmlFor="p-stock"><input id="p-stock" type="number" className={inputClass} value={form.stock} onChange={set("stock")} /></Field>
+            <Field label="Weight (grams)" htmlFor="p-weight"><input id="p-weight" type="number" inputMode="numeric" min="1" className={inputClass} value={form.weightGrams} onChange={set("weightGrams")} /></Field>
+            <Field label="Price (NPR)" htmlFor="p-price"><input id="p-price" type="number" inputMode="decimal" min="1" className={inputClass} value={form.priceNpr} onChange={set("priceNpr")} /></Field>
+            <Field label="Compare-at price (NPR, optional)" htmlFor="p-compare"><input id="p-compare" type="number" inputMode="decimal" min="0" className={inputClass} value={form.compareAtNpr} onChange={set("compareAtNpr")} /></Field>
+            <Field label="Stock (blank = unknown)" htmlFor="p-stock"><input id="p-stock" type="number" inputMode="numeric" min="0" className={inputClass} value={form.stock} onChange={set("stock")} /></Field>
             <Field label="Image URL (or /images/pickloo/... path)" htmlFor="p-image"><input id="p-image" className={inputClass} value={form.image} onChange={set("image")} /></Field>
             <Field label="Description" htmlFor="p-desc"><input id="p-desc" className={inputClass} value={form.description} onChange={set("description")} /></Field>
-            <div><button className={btnPrimary} type="submit">Add product</button></div>
+            <div><button className={`${btnPrimary} w-full sm:w-auto`} type="submit">Add product</button></div>
           </form>
         </Card>
+        <AdminConfirmDialog
+          open={pending !== null}
+          busy={confirmBusy}
+          title={
+            pending?.kind === "archive" ? `Archive ${pending.name}?`
+            : pending?.kind === "restore" ? `Restore ${pending.name}?`
+            : pending ? `Change price of ${pending.name}?` : ""
+          }
+          confirmLabel={
+            pending?.kind === "archive" ? "Archive product"
+            : pending?.kind === "restore" ? "Restore product"
+            : "Save new price"
+          }
+          cancelLabel={pending?.kind === "price" ? "Keep current price" : "Cancel"}
+          onCancel={() => { if (!confirmBusy) setPending(null); }}
+          onConfirm={runPending}
+          body={pending?.kind === "archive" ? (
+            <p>
+              It disappears from the shop, homepage and FAQ right away.
+              Existing orders, stock count and history are kept, and you can
+              restore it here at any time. Nothing is deleted.
+            </p>
+          ) : pending?.kind === "restore" ? (
+            <p>
+              It becomes visible and orderable in the shop again at its
+              current price and stock count. Check both above first — if
+              stock is unknown or 0, customers may still be unable to order.
+            </p>
+          ) : pending ? (
+            <>
+              <p>
+                Price changes from{" "}
+                <strong>{formatNpr(pending.previousPricePaisa ?? 0)}</strong> to{" "}
+                <strong>{formatNpr(pending.pricePaisa ?? 0)}</strong>
+                {priceChangePct !== 0 && ` (${priceChangePct > 0 ? "+" : ""}${priceChangePct}%)`}.
+                The shop, homepage and FAQ update immediately; orders already
+                placed keep the price the customer agreed to.
+              </p>
+              {Math.abs(priceChangePct) >= 20 && (
+                <p role="alert" className="mt-2 font-semibold text-primary-dark">
+                  This is a large change — double-check the amount before saving.
+                </p>
+              )}
+            </>
+          ) : null}
+        />
       </div>
     </AdminShell>
   );
@@ -711,11 +1083,20 @@ export function RealCustomersPage() {
 export function RealAuditPage() {
   const [rows, setRows] = useState<any[] | null>(null);
   const [error, setError] = useState("");
-  const [period, setPeriod] = useState<PeriodId>("30d");
-  const [actor, setActor] = useState("");
-  const [action, setAction] = useState("");
-  const [entity, setEntity] = useState("");
-  const [search, setSearch] = useState("");
+  // Deep links (e.g. a product's History link) pre-fill the filters:
+  // /admin/audit-logs?entity=product&period=all&search=<slug>
+  const initial = typeof window === "undefined"
+    ? new URLSearchParams()
+    : new URLSearchParams(window.location.search);
+  const initialPeriod = initial.get("period");
+  const [period, setPeriod] = useState<PeriodId>(
+    initialPeriod === "today" || initialPeriod === "7d"
+      || initialPeriod === "30d" || initialPeriod === "all"
+      ? initialPeriod : "30d");
+  const [actor, setActor] = useState(initial.get("actor") ?? "");
+  const [action, setAction] = useState(initial.get("action") ?? "");
+  const [entity, setEntity] = useState(initial.get("entity") ?? "");
+  const [search, setSearch] = useState(initial.get("search") ?? "");
 
   const load = useCallback(async () => {
     const params = new URLSearchParams({ period });
@@ -751,8 +1132,14 @@ export function RealAuditPage() {
       ? Object.entries(value).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ")
       : "";
   return (
-    <AdminShell title="Audit Logs" error={rows === null ? error : ""}>
-      <Card title="Audit Logs">
+    <AdminShell title="History / Audit Logs" error={rows === null ? error : ""}>
+      <div className="space-y-6">
+      <AdminHealthReadinessCard />
+      <Card title="History / Audit Logs">
+        <p className="mb-4 text-sm text-charcoal/65">
+          Every admin change — prices, archive/restore, orders, refunds,
+          settings — with who did it and before/after values where recorded.
+        </p>
         <div className="mb-4 space-y-3">
           <PeriodToggle value={period} onChange={setPeriod} label="Audit period" />
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -801,6 +1188,7 @@ export function RealAuditPage() {
           </ul>
         )}
       </Card>
+      </div>
     </AdminShell>
   );
 }

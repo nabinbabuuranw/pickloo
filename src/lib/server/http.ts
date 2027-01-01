@@ -39,3 +39,28 @@ export function serverError(err: unknown) {
     500,
   );
 }
+
+/**
+ * Map a typed client-visible error (AdminResourceError,
+ * ImageProcessingError: Error + 4xx status, optional code) or a zod
+ * validation failure to its response; null = not client-visible,
+ * caller falls back to serverError (no internals leaked).
+ */
+export function clientErrorResponse(err: unknown): NextResponse | null {
+  if (!(err instanceof Error)) return null;
+  const status = (err as { status?: unknown }).status;
+  if (typeof status === "number" && status >= 400 && status < 500) {
+    const code = (err as { code?: unknown }).code;
+    return json(
+      { error: err.message, ...(typeof code === "string" ? { code } : {}) },
+      status,
+    );
+  }
+  if (err.name === "ZodError") {
+    const issues = (err as { issues?: { path?: unknown[]; message?: string }[] }).issues;
+    const first = issues?.[0];
+    const where = first?.path?.length ? `${first.path.join(".")}: ` : "";
+    return json({ error: `${where}${first?.message ?? "Invalid input."}` }, 400);
+  }
+  return null;
+}

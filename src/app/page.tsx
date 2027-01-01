@@ -6,7 +6,7 @@ import {
   getActiveCollections, getPinnedOffers, getPublishedContent,
 } from "@/lib/server/storefront-content";
 import { SITE } from "@/lib/site";
-import { FAQS } from "@/lib/faqs";
+import { buildFaqs } from "@/lib/faqs";
 import { formatNpr } from "@/lib/money";
 import { ProductCard } from "@/components/product-card";
 import { MorphLink } from "@/components/motion/morph-link";
@@ -63,18 +63,34 @@ const primaryButton =
 const outlineButton =
   "cine-btn rounded-full border border-secondary-dark text-secondary-dark font-semibold hover:bg-secondary-dark hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-dark";
 
-export const metadata = pageMetadata({
-  title: "Chicken Pickle from Inaruwa, Nepal",
-  description:
-    "Pickloo makes small-batch chicken pickle, spicy, masala-daar achar in 250 gm, 500 gm and 1000 gm jars. Cash on delivery across Nepal.",
-  path: "/",
-  image: "/images/pickloo/hero-three-jars.jpg",
-});
+// Description derives from the live catalogue (sizes on sale right
+// now) so archiving/adding a jar cannot leave stale size claims.
+export async function generateMetadata() {
+  const { products } = await getCatalogue();
+  const sizes = products.map((p) => `${p.weightGrams} gm`).join(", ");
+  return pageMetadata({
+    title: "Chicken Pickle from Inaruwa, Nepal",
+    description: sizes
+      ? `Pickloo makes small-batch chicken pickle, spicy, masala-daar achar in ${sizes} jars. Cash on delivery across Nepal.`
+      : "Pickloo makes small-batch chicken pickle, spicy, masala-daar achar in Inaruwa, Nepal. Cash on delivery across Nepal.",
+    path: "/",
+    image: "/images/pickloo/hero-three-jars.jpg",
+  });
+}
+
+const COUNT_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six"];
+function countWord(n: number): string {
+  return COUNT_WORDS[n] ?? String(n);
+}
 
 export default async function HomePage() {
   const nyPhase = newYearPhase();
   const { products: PRODUCTS, categories: CATEGORIES } = await getCatalogue();
-  const featured = PRODUCTS.find((p) => p.weightGrams === 500) ?? PRODUCTS[0];
+  // Featured = middle jar of the live range; FAQ copy derives from the
+  // same catalogue, so sizes/prices/stock claims never go stale.
+  const featured = PRODUCTS[Math.floor(PRODUCTS.length / 2)] ?? PRODUCTS[0];
+  const faqs = buildFaqs(PRODUCTS);
+  const sizeList = PRODUCTS.map((p) => `${p.weightGrams} gm`).join(", ");
   // Owner-published admin content; null/[] keeps current verified copy.
   const [heroContent, pinnedOffers, collections] = await Promise.all([
     getPublishedContent("hero"), getPinnedOffers(), getActiveCollections(),
@@ -104,15 +120,17 @@ export default async function HomePage() {
             </p>
             <p className="mt-4 max-w-2xl text-white/85">
               Pickloo is a small-batch chicken pickle from Inaruwa, Sunsari. In Nepali it is{" "}
-              <span lang="ne">चिकन अचार</span>, or <em>mangsher achar</em>. Three jar sizes,
-              cash on delivery across Nepal.
+              <span lang="ne">चिकन अचार</span>, or <em>mangsher achar</em>.{" "}
+              {PRODUCTS.length > 0
+                ? `${countWord(PRODUCTS.length)} jar size${PRODUCTS.length === 1 ? "" : "s"} (${sizeList}), cash on delivery across Nepal.`
+                : "Cash on delivery across Nepal."}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               {featured && <Link href={`/products/${featured.slug}`} className={`${primaryButton} px-7 py-3`}>Buy the {featured.weightGrams} gm jar · {formatNpr(featured.pricePaisa)}</Link>}
               <Link href="/about" className="rounded-full border border-white/40 px-7 py-3 font-semibold text-white transition-colors hover:border-secondary-light hover:text-secondary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-light">Our Story</Link>
             </div>
             <ul className="pk-trust mt-8 max-w-lg" aria-label="Pickloo facts">
-              <li><b>3 jars</b><span>250 gm, 500 gm and 1000 gm</span></li>
+              <li><b>{PRODUCTS.length} jar{PRODUCTS.length === 1 ? "" : "s"}</b><span>{sizeList || "See the shop"}</span></li>
               <li><b>COD</b><span>Cash on delivery, Nepal</span></li>
               <li><b>Inaruwa</b><span>Made in Sunsari, Nepal</span></li>
             </ul>
@@ -122,7 +140,7 @@ export default async function HomePage() {
             <ScrollReveal variant="zoom"><div className={`pk-frame cine-float relative mx-auto aspect-[1280/674] max-w-lg overflow-hidden rounded-[2rem] bg-label-black ${nyPhase === "off" ? "ring-1 ring-gold/40" : "ring-2 ring-brand-yellow"}`}>
               <ScrollParallax className="h-full w-full"><FadeImage
                 src="/images/pickloo/hero-three-jars.jpg"
-                alt="Three Pickloo chicken pickle jars — 250 gm, 500 gm and 1000 gm"
+                alt="Pickloo chicken pickle jars"
                 fill
                 priority
                 sizes="(max-width: 1024px) 90vw, 448px"
@@ -178,7 +196,7 @@ export default async function HomePage() {
         <h2 id="story-heading" className="mt-3 max-w-2xl text-4xl font-bold leading-tight text-charcoal sm:text-5xl">Chicken pickle from Inaruwa, for the meals you already love.</h2>
         <div className="mt-8 grid gap-8 text-base leading-relaxed text-charcoal/80 sm:grid-cols-3">
           <p><strong className="text-charcoal">From Inaruwa.</strong> Pickloo is made in Inaruwa-1, Sunsari, Nepal. One signature chicken pickle — <span lang="ne">चिकन अचार</span> — spicy and masala-daar.</p>
-          <p><strong className="text-charcoal">Three jar sizes.</strong> Choose 250 gm, 500 gm or 1000 gm. The same flavour, sized for a first taste, the family table, or full chatkara.</p>
+          <p><strong className="text-charcoal">{countWord(PRODUCTS.length)} jar size{PRODUCTS.length === 1 ? "" : "s"}.</strong> {PRODUCTS.length > 0 ? <>Choose {sizeList}. The same flavour, sized for a first taste, the family table, or full chatkara.</> : "Jar sizes are confirmed on the shop page and by phone."}</p>
           <p><strong className="text-charcoal">Cash on delivery.</strong> Order online and pay in cash when your jar arrives, with delivery areas and the charge shown at checkout — and where your area is not listed, we confirm by phone before dispatch.</p>
         </div>
         {featured && <Link href={`/products/${featured.slug}`} className={`${primaryButton} mt-8 inline-block px-7 py-3`}>Start with the {featured.weightGrams} gm jar · {formatNpr(featured.pricePaisa)}</Link>}
@@ -278,10 +296,10 @@ export default async function HomePage() {
         </ScrollStagger>
       </section>
 
-      {/* Size ritual — the three jars as a journey, not cards */}
+      {/* Size ritual — the live jars as a journey, not cards */}
       <ScrollReveal variant="left"><section className={sectionClass} aria-labelledby="ritual-heading">
         <Eyebrow>Choose your jar</Eyebrow>
-        <h2 id="ritual-heading" className="mt-2 text-3xl font-bold text-charcoal sm:text-4xl">One flavour. Three rituals.</h2>
+        <h2 id="ritual-heading" className="mt-2 text-3xl font-bold text-charcoal sm:text-4xl">One flavour. {countWord(PRODUCTS.length)} ritual{PRODUCTS.length === 1 ? "" : "s"}.</h2>
         <RitualRow
           items={PRODUCTS.map((p, i) => (
             <MorphLink key={p.id} slug={p.slug} href={`/products/${p.slug}`} data-morph-root className={`group relative block text-center ${i === 1 ? "sm:-translate-y-6" : ""}`}>
@@ -289,7 +307,7 @@ export default async function HomePage() {
                 <FadeImage src={p.image} alt={p.imageAlt} fill sizes="(max-width: 640px) 90vw, 320px" className="object-contain" />
                 <span className="absolute right-3 top-3 grid h-12 w-12 rotate-[-8deg] place-items-center rounded-full bg-charcoal text-[11px] font-extrabold leading-tight text-white ring-2 ring-secondary">{p.weightGrams}<span className="-mt-1">g</span></span>
               </MorphPhoto>
-              <span className="mt-4 block text-xs font-bold uppercase tracking-[0.2em] text-secondary-dark">{["First taste", "The family jar", "Full chatkara"][i]}</span>
+              <span className="mt-4 block text-xs font-bold uppercase tracking-[0.2em] text-secondary-dark">{["First taste", "The family jar", "Full chatkara"][i] ?? `${p.weightGrams} gm jar`}</span>
               <span className="mt-1 block text-lg font-extrabold text-charcoal group-hover:text-primary-dark">{p.name}</span>
               <span className="mt-1 block"><span className="font-extrabold">{formatNpr(p.pricePaisa)}</span></span>
             </MorphLink>
@@ -326,7 +344,7 @@ export default async function HomePage() {
           id="best-heading"
           eyebrow="Shop the range"
           title="The Pickloo Family"
-          note="The full Pickloo Family range — three jar sizes, one signature flavour."
+          note={`The full Pickloo Family range — ${PRODUCTS.length} jar size${PRODUCTS.length === 1 ? "" : "s"}, one signature flavour.`}
           href="/best-sellers"
           linkLabel="View the full range →"
         />
@@ -381,7 +399,7 @@ export default async function HomePage() {
           linkLabel="All Questions →"
         />
         <ScrollStagger className="mt-6 grid gap-3 lg:grid-cols-2 items-start">
-          {FAQS.slice(0, 6).map((faq) => (
+          {faqs.slice(0, 6).map((faq) => (
             <ScrollStaggerItem key={faq.question}><details className="cine-card bg-white rounded-2xl border border-line px-6 py-4 group">
               <summary className="font-bold text-charcoal cursor-pointer list-none flex justify-between gap-4">
                 {faq.question}

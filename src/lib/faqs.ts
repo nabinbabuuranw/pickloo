@@ -1,7 +1,32 @@
+import { formatNpr } from "./money";
 import { SITE } from "./site";
 
-/** Verified FAQ content shared by /faq and the homepage FAQ section. */
-export const FAQS: { question: string; answer: string }[] = [
+/**
+ * FAQ content shared by /faq and the homepage FAQ section.
+ *
+ * Sizes, prices and availability are DERIVED from the live catalogue
+ * (buildFaqs) — never hardcoded here, so an admin price/archive/stock
+ * change cannot leave stale claims on the storefront. The static FAQS
+ * list keeps only catalogue-independent answers (plus generic
+ * "see the shop" pointers) for demo/support contexts that have no
+ * catalogue to derive from.
+ */
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+/** Catalogue shape buildFaqs needs (server Product satisfies this). */
+export interface FaqCatalogueProduct {
+  name: string;
+  weightGrams: number;
+  pricePaisa: number;
+  /** null/undefined = stock unknown; never claim availability then. */
+  stock?: number | null;
+  allowPreorder?: boolean;
+}
+
+const BASE_FAQS: FaqItem[] = [
   {
     question: "What is Pickloo?",
     answer:
@@ -10,12 +35,12 @@ export const FAQS: { question: string; answer: string }[] = [
   {
     question: "What sizes are available?",
     answer:
-      "Our chicken pickle comes in 250 gm (Cute Little Pickloo), 500 gm (Lovely Medium Pickloo) and 1000 gm (Hot Large Pickloo) jars.",
+      "Jar sizes are listed on the shop page with their current prices — check there for the sizes on sale right now.",
   },
   {
     question: "How much does it cost?",
     answer:
-      "Rs. 475 (250 gm), Rs. 950 (500 gm) and Rs. 1,800 (1000 gm).",
+      "Current jar prices are shown on the shop and product pages. Delivery is charged by area and shown at checkout.",
   },
   {
     question: "How do I pay?",
@@ -57,3 +82,63 @@ export const FAQS: { question: string; answer: string }[] = [
     answer: `Call ${SITE.phoneDisplay}, email ${SITE.email}, or find us on Instagram and TikTok as @pickloo.np.`,
   },
 ];
+
+/** Catalogue-independent FAQs (demo/support fallback; no price claims). */
+export const FAQS: FaqItem[] = BASE_FAQS;
+
+function joinList(parts: string[]): string {
+  if (parts.length <= 1) return parts[0] ?? "";
+  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/**
+ * Availability sentence derived from tracked stock only. Unknown stock
+ * (null) makes NO availability claim; a tracked 0 is stated plainly,
+ * with pre-order wording only when the owner enabled it.
+ */
+export function availabilityAnswer(products: FaqCatalogueProduct[]): string {
+  if (products.length === 0)
+    return "No jars are listed right now — call or WhatsApp us and we will tell you what is available.";
+  const notes = products.map((p) => {
+    const label = `${p.name} ${p.weightGrams} gm`;
+    if (p.stock === null || p.stock === undefined)
+      return `${label}: stock is confirmed when you order`;
+    if (p.stock <= 0)
+      return p.allowPreorder
+        ? `${label}: sold out, pre-order open`
+        : `${label}: sold out`;
+    return `${label}: in stock`;
+  });
+  return `${joinList(notes)}. The product page shows the live status for each jar.`;
+}
+
+/**
+ * FAQs with sizes/prices/availability derived from the live catalogue.
+ * Pass the active products from getCatalogue(); an empty catalogue
+ * degrades to honest "not listed right now" copy, never stale numbers.
+ */
+export function buildFaqs(products: FaqCatalogueProduct[]): FaqItem[] {
+  const sorted = [...products].sort((a, b) => a.weightGrams - b.weightGrams);
+  const sizes = sorted.length
+    ? `Our chicken pickle comes in ${joinList(
+        sorted.map((p) => `${p.weightGrams} gm (${p.name})`),
+      )} jars.`
+    : "No jar sizes are listed right now — call or WhatsApp us and we will tell you what is available.";
+  const prices = sorted.length
+    ? `${joinList(
+        sorted.map((p) => `${formatNpr(p.pricePaisa)} (${p.weightGrams} gm)`),
+      )}. Delivery is charged by area and shown at checkout.`
+    : "No prices are listed right now because no jars are on sale — call or WhatsApp us for the latest.";
+  return BASE_FAQS.map((faq) => {
+    if (faq.question === "What sizes are available?")
+      return { ...faq, answer: sizes };
+    if (faq.question === "How much does it cost?")
+      return { ...faq, answer: prices };
+    if (faq.question === "Can I order on this website right now?")
+      return {
+        ...faq,
+        answer: `Yes — order on this website with Cash on Delivery, or call/WhatsApp us. ${availabilityAnswer(sorted)}`,
+      };
+    return faq;
+  });
+}

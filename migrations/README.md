@@ -48,3 +48,7 @@ statements are `IF NOT EXISTS`/additive) and on a fresh database.
 | 0002_delivery_zones.sql | 2026-12-27 | delivery_zones table + orders delivery snapshot columns (zip-core replace, additive, no seed) |
 | 0003_runtime_schema_sync.sql | 2026-12-28 | Full runtime SCHEMA sync (36 tables: payment_attempts, delivery_areas, purchases, collections, offers, site_content, brands, gallery, email_attempts, returns + added columns), generated from db.ts, additive, no seed |
 | 0005_preorders.sql | 2026-12-28 | Pre-orders: products.allow_preorder + dispatch date, order_items pre-order snapshot + allocated flags, additive, default off |
+| 0007_order_archive.sql | 2026-12-31 | Cancelled-order archive columns (orders.archived_at/by), additive |
+| 0008_notification_recipients.sql | — | notification_recipients table (owner-managed email/WhatsApp recipients) |
+| 0009_check_constraints.sql | — | CHECK constraints on orders/order_items status + amounts (only when data complies) |
+| 0010_product_archive_content_history_images.sql | 2027-01-01 | Product archive (archived_at/by, redirect_to default /shop), content_history snapshots, product/gallery image alt + blur fields, additive |

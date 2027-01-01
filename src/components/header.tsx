@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useStore } from "./store-provider";
 import { SITE } from "@/lib/site";
-import { PRODUCTS } from "@/lib/products";
+import { searchCatalogue } from "@/lib/cart-logic";
 import { formatNpr } from "@/lib/money";
 import { Wordmark } from "./brand";
 import dynamic from "next/dynamic";
@@ -65,19 +65,16 @@ function BottomNavIcon({ name, active }: { name: string; active: boolean }) {
 
 function SearchBox({ id, onNavigate }: { id: string; onNavigate?: () => void }) {
   const router = useRouter();
+  // Live catalogue from the store provider (DB price/name, archived
+  // hidden); static fallback until /api/products lands.
+  const { catalogue } = useStore();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
 
-  const suggestions = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return PRODUCTS.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        `${p.weightGrams} gm`.includes(q) ||
-        "chicken pickle".includes(q),
-    ).slice(0, 5);
-  }, [query]);
+  const suggestions = useMemo(
+    () => searchCatalogue(catalogue, query),
+    [catalogue, query],
+  );
 
   function onSearch(e: FormEvent) {
     e.preventDefault();
@@ -169,6 +166,7 @@ export function Header() {
   // navigation so the avatar appears right after sign-in.
   const [hasSession, setHasSession] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [hoveredLink, setHoveredLink] = useState<string | null>(null);
   const searchBtnRef = useRef<HTMLButtonElement>(null);
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
@@ -183,29 +181,44 @@ export function Header() {
 
   return (
     <>
-    <header
-      ref={headerRef}
-      data-scrolled={scrolled ? "true" : undefined}
-      className={`pk-header sticky top-0 z-40 border-b transition-[box-shadow,border-color] duration-200 ${
-        scrolled
-          ? "border-charcoal/15 shadow-[0_8px_24px_rgb(37_37_37/0.10)]"
-          : "border-line shadow-[0_1px_0_rgb(37_37_37/0.04)]"
-      }`}
-    >
-      <div aria-hidden="true" className="pk-progressive-blur"><span /><span /><span /><span /></div>
+    <header ref={headerRef} data-scrolled={scrolled ? "true" : undefined} className="pk-header sticky top-0 z-40 pt-2 sm:pt-3">
       {/* Live region present from first render: the real add-to-cart
           confirmation for screen readers, plane or no plane. */}
       <p aria-live="polite" className="sr-only">
         {hydrated && itemCount > 0 ? `${itemCount} jar${itemCount === 1 ? "" : "s"} in your cart` : ""}
       </p>
       <div className={pageContainer}>
-        <div className="flex items-center gap-3 sm:gap-6 py-3">
+       <motion.div
+        data-floating-nav
+        data-scrolled={scrolled ? "true" : undefined}
+        data-search-open={searchOpen ? "true" : undefined}
+        initial={reduced ? false : { y: -18, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={motionTransition(0.45, reduced)}
+        className="pk-floating-nav relative"
+       >
+        <div aria-hidden="true" className="pk-progressive-blur"><span /><span /><span /><span /></div>
+        <div className={`relative z-[1] flex items-center gap-2 px-3 transition-[padding] duration-300 sm:gap-4 sm:px-5 ${scrolled ? "py-1.5" : "py-2.5"}`}>
           <Link href="/" className="flex min-h-11 shrink-0 flex-col justify-center leading-none" aria-label="PICKLOO home">
 <Wordmark />
-            <span className="mt-0.5 hidden text-[11px] text-charcoal/70 sm:block">{SITE.tagline}</span>
+            <span className="sr-only">{SITE.tagline}</span>
           </Link>
 
-          <div className="hidden md:block flex-1 max-w-xl ml-auto">
+          <nav aria-label="Shop" className="ml-2 hidden items-center gap-1 lg:flex" onMouseLeave={() => setHoveredLink(null)}>
+            {BOTTOM_NAV.slice(0, 3).concat(BOTTOM_NAV_DESKTOP_EXTRA[1]).map((item) => {
+              const active = item.href === "/" ? pathname === "/" : item.href === "/shop" ? pathname.startsWith("/shop") || pathname.startsWith("/products") : pathname.startsWith(item.href);
+              const lit = hoveredLink === item.href || (hoveredLink === null && active);
+              return (
+                <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
+                  onMouseEnter={() => setHoveredLink(item.href)} onFocus={() => setHoveredLink(item.href)}
+                  className={`pk-top-link ${lit ? "text-white" : "text-charcoal/75 hover:text-maroon"}`}>
+                  {lit && <motion.span layoutId="pk-top-pill" className="pk-top-pill" transition={motionTransition(reduced ? 0 : 0.28, reduced)} />}
+                  <span className="relative z-[1]">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="hidden md:block flex-1 max-w-md ml-auto">
             <SearchBox id="site-search" />
           </div>
 
@@ -254,11 +267,12 @@ export function Header() {
           </div>
         </div>
         {searchOpen && (
-          <div className="pk-search-expand flex items-center gap-2 pb-3 md:hidden" onKeyDown={(e) => { if (e.key === "Escape") closeSearch(); }}>
+          <div className="pk-search-expand relative z-[1] flex items-center gap-2 px-3 pb-3 md:hidden" onKeyDown={(e) => { if (e.key === "Escape") closeSearch(); }}>
             <div className="min-w-0 flex-1"><SearchBox id="site-search-mobile" onNavigate={() => setSearchOpen(false)} /></div>
             <button type="button" onClick={closeSearch} aria-label="Close search" className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full border border-charcoal/20 bg-white font-bold">×</button>
           </div>
         )}
+       </motion.div>
       </div>
     </header>
     {/* Outside <header>: its backdrop-filter would trap this fixed bar

@@ -503,6 +503,44 @@ h1, h2 { text-wrap: balance; }
 .pk-story p strong { font-family: var(--font-display); }
 @media (min-width: 1024px) { .pk-buy-panel { position: sticky; top: 6rem; } }
 
+/* ===== Floating navbar (HextaUI Navbar 1 inspired, original code) =====
+   MIT inspiration only; no component code copied, no 21st credit spent.
+   Cream glass pill, gold hairline, maroon sliding link pill. Search
+   expand, progressive blur and the bottom nav keep their behaviour. */
+.pk-header { background: transparent; }
+.pk-floating-nav {
+  isolation: isolate;
+  border: 1px solid rgb(201 162 39 / 0.55);
+  border-radius: 999px;
+  background-color: rgb(248 241 229 / 0.78);
+  box-shadow: 0 14px 36px rgb(37 37 37 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.75);
+  transition: border-radius 300ms cubic-bezier(.22,1,.36,1), box-shadow 300ms ease, transform 300ms cubic-bezier(.22,1,.36,1);
+}
+.pk-floating-nav[data-scrolled="true"] {
+  box-shadow: 0 18px 44px rgb(122 16 38 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.8);
+}
+@media (min-width: 1024px) {
+  .pk-floating-nav[data-scrolled="true"] { transform: translateY(2px) scale(0.995); }
+}
+.pk-floating-nav[data-search-open="true"] { border-radius: 1.75rem; }
+.pk-floating-nav .pk-progressive-blur { border-radius: inherit; overflow: hidden; }
+.pk-top-link {
+  position: relative; display: inline-flex; align-items: center;
+  min-height: 2.75rem; padding: 0.55rem 0.9rem; border-radius: 999px;
+  font-size: 0.875rem; font-weight: 700; white-space: nowrap;
+  transition: color 200ms ease;
+}
+.pk-top-link:focus-visible { outline: 2px solid var(--color-primary-dark); outline-offset: 2px; }
+.pk-top-pill {
+  position: absolute; inset: 0; border-radius: 999px;
+  background: var(--color-maroon);
+  box-shadow: 0 8px 20px rgb(122 16 38 / 0.35), inset 0 0 0 1px rgb(201 162 39 / 0.65);
+}
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
+  .pk-floating-nav { background-color: rgb(248 241 229 / 0.97); transition: none; transform: none; }
+  .pk-top-link { transition: none; }
+}
+
 /* ===== Winter snowfall overlay (2027-01-01) =====
    One fixed canvas over page content (z-index 35, below header/nav 40 and
    dialogs), pointer-events none so it never blocks a tap. Numbers/season
@@ -535,3 +573,4 @@ h1, h2 { text-wrap: balance; }
   .pk-search-expand { animation: none; }
   .pk-nav { transition: none; }
 }
+

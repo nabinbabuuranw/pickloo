@@ -686,6 +686,41 @@ DO $$ BEGIN
     ALTER TABLE order_items ADD CONSTRAINT order_items_amounts_check CHECK (quantity > 0 AND unit_price_paisa >= 0);
   END IF;
 END $$;
+-- Product archive + content history + image alt/blur (2027-01-01,
+-- migration 0010). Archive never deletes: archived_at hides the
+-- product, redirect_to (same-site only, default /shop) takes its URL.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS archived_by TEXT;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS redirect_to TEXT NOT NULL DEFAULT '/shop';
+ALTER TABLE products ADD COLUMN IF NOT EXISTS image_alt TEXT NOT NULL DEFAULT '';
+ALTER TABLE products ADD COLUMN IF NOT EXISTS image_blur_data_url TEXT NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS products_archived_idx
+  ON products (archived_at) WHERE archived_at IS NOT NULL;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'products_redirect_to_check') THEN
+    ALTER TABLE products ADD CONSTRAINT products_redirect_to_check
+      CHECK (redirect_to LIKE '/%' AND redirect_to NOT LIKE '//%'
+             AND position(chr(92) IN redirect_to) = 0
+             AND redirect_to !~ '[[:space:]]' AND length(redirect_to) <= 500);
+  END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS content_history (
+  id BIGSERIAL PRIMARY KEY,
+  entity TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  action TEXT NOT NULL,
+  actor TEXT NOT NULL DEFAULT '',
+  actor_role TEXT NOT NULL DEFAULT '',
+  before_json JSONB,
+  after_json JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS content_history_entity_idx
+  ON content_history (entity, entity_id, created_at DESC);
+ALTER TABLE gallery_images ADD COLUMN IF NOT EXISTS alt TEXT NOT NULL DEFAULT '';
+ALTER TABLE gallery_images ADD COLUMN IF NOT EXISTS blur_data_url TEXT NOT NULL DEFAULT '';
+ALTER TABLE refunds ADD COLUMN IF NOT EXISTS restock_items BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE refunds ADD COLUMN IF NOT EXISTS restocked_at TIMESTAMPTZ;
 `;
 
 async function seedCatalogue(): Promise<void> {

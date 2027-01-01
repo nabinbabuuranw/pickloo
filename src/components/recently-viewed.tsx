@@ -1,34 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { PRODUCTS, type Product } from "@/lib/products";
+import { useEffect, useMemo, useState } from "react";
+import { recentlyViewedProducts } from "@/lib/cart-logic";
+import { useStore } from "./store-provider";
 import { ProductCard } from "./product-card";
 
 const KEY = "pickloo-recently-viewed";
 
 /**
  * Recently viewed jars (Phase 3), stored only in this browser's
- * localStorage. Records the current product and shows the others viewed.
+ * localStorage. Records the current product and shows the others
+ * viewed, resolved against the live catalogue from the store
+ * provider (DB price/name/image; archived/missing jars drop out
+ * instead of rendering stale static cards). Before /api/products
+ * lands the static fallback catalogue is used, then it swaps live.
  */
 export function RecentlyViewed({ currentId }: { currentId: string }) {
-  const [items, setItems] = useState<Product[]>([]);
+  const { catalogue } = useStore();
+  const [viewedIds, setViewedIds] = useState<string[]>([]);
 
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(KEY);
-      const ids: string[] = raw ? (JSON.parse(raw) as string[]) : [];
-      const others = ids
-        .filter((id) => id !== currentId)
-        .map((id) => PRODUCTS.find((p) => p.id === id))
-        .filter((p): p is Product => Boolean(p))
-        .slice(0, 3);
-      setItems(others);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      const ids = Array.isArray(parsed)
+        ? parsed.filter((id): id is string => typeof id === "string")
+        : [];
+      setViewedIds(ids);
       const next = [currentId, ...ids.filter((id) => id !== currentId)].slice(0, 6);
       window.localStorage.setItem(KEY, JSON.stringify(next));
     } catch {
       /* localStorage unavailable — section simply stays hidden */
     }
   }, [currentId]);
+
+  const items = useMemo(
+    () => recentlyViewedProducts(catalogue, viewedIds, currentId),
+    [catalogue, viewedIds, currentId],
+  );
 
   if (items.length === 0) return null;
 

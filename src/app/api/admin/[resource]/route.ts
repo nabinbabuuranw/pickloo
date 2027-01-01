@@ -1,13 +1,13 @@
 import { adminCreate, adminList } from "@/lib/server/admin-resources";
 import { requireAdmin } from "@/lib/server/auth";
-import { guardDb, json, readJson, serverError } from "@/lib/server/http";
+import { clientErrorResponse, guardDb, json, readJson, serverError } from "@/lib/server/http";
 
 export const dynamic = "force-dynamic";
 
 const READABLE = ["products","categories","coupons","delivery","reviews",
   "contact","newsletter","tickets","audit","customers","stats",
   "offers","gallery","brands","collections","content","returns",
-  "payments","refunds","notifications","settings"];
+  "payments","refunds","notifications","settings","content-history"];
 const CREATABLE = ["products","categories","coupons","offers","gallery",
   "brands","collections","content","returns","refunds"];
 
@@ -38,12 +38,12 @@ export async function POST(
   if (!CREATABLE.includes(resource))
     return json({ error: "Create not supported for this resource" }, 404);
   try {
-    const created = await adminCreate(resource, await readJson(req), admin.user.email);
+    const created = await adminCreate(resource, await readJson(req), admin.user.email, admin.role);
     return json({ data: created }, 201);
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
     if (/duplicate key|unique/i.test(message))
       return json({ error: "That slug/code already exists." }, 409);
-    return serverError(err);
+    return clientErrorResponse(err) ?? serverError(err);
   }
 }

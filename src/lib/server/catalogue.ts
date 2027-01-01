@@ -95,14 +95,14 @@ export async function getCatalogue(
     };
   try {
     const rows = await query(
-      "SELECT * FROM products WHERE is_active = true ORDER BY weight_grams, name",
+      "SELECT * FROM products WHERE is_active = true AND archived_at IS NULL ORDER BY weight_grams, name",
     );
     const cats = await query(
       "SELECT * FROM categories WHERE is_active = true ORDER BY name",
     );
     const products: Product[] = rows.map((r: any) => {
       const code = PRODUCTS.find((p) => p.slug === r.slug);
-      const dbImages: { url: string; alt: string }[] =
+      const dbImages: { url: string; alt: string; blurDataUrl?: string }[] =
         Array.isArray(r.images) ? r.images.filter((i: any) => i?.url) : [];
       return {
         id: r.slug,
@@ -114,9 +114,10 @@ export async function getCatalogue(
         category: r.category_slug,
         description: r.description || code?.description || "",
         image: dbImages[0]?.url || r.image || code?.image || "/images/pickloo/crown.jpg",
-        imageAlt: dbImages[0]?.alt || code?.imageAlt || `${r.name} ${r.weight_grams} gm`,
+        imageAlt: dbImages[0]?.alt || r.image_alt || code?.imageAlt || `${r.name} ${r.weight_grams} gm`,
+        imageBlurDataUrl: dbImages[0]?.blurDataUrl || r.image_blur_data_url || undefined,
         gallery: dbImages.length
-          ? dbImages.map((i) => ({ src: i.url, alt: i.alt || r.name }))
+          ? dbImages.map((i) => ({ src: i.url, alt: i.alt || r.name, blurDataUrl: i.blurDataUrl }))
           : code?.gallery ?? (r.image ? [{ src: r.image, alt: r.name }] : []),
         stock: r.stock,
         lowStockThreshold: r.low_stock_threshold ?? 10,
@@ -185,6 +186,27 @@ export async function getDbCoupons(): Promise<CouponDef[]> {
     usageLimit: r.usage_limit ?? null,
     perCustomerLimit: r.per_customer_limit ?? null,
   }));
+}
+
+/**
+ * Archived-product redirect for the product page: returns the
+ * same-site target (default /shop) when the slug is archived, else
+ * null. Backend helper — the page wiring is a storefront change.
+ */
+export async function getArchivedProductRedirect(
+  slug: string,
+): Promise<string | null> {
+  if (!dbConfigured) return null;
+  try {
+    const rows = await query(
+      `SELECT redirect_to FROM products
+        WHERE slug = $1 AND archived_at IS NOT NULL`,
+      [slug],
+    );
+    return rows[0] ? (rows[0].redirect_to || "/shop") : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

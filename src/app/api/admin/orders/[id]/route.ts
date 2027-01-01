@@ -72,7 +72,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   if (!admin.ok) return json({ error: admin.error }, admin.status);
   const { id } = await params;
   try {
-    const done = await adminArchive("orders", id, admin.user.email);
+    const done = await adminArchive("orders", id, admin.user.email, admin.role);
     if (!done) return json({ error: "Order not found or not a cancelled, unarchived order" }, 404);
     return json({ ok: true });
   } catch (err) { return serverError(err); }

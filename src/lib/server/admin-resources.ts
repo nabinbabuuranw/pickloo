@@ -6,8 +6,26 @@ import { auditLog } from "./audit";
 import { publishGateError } from "@/lib/publish-gate";
 import { parsePeriod, periodRange } from "@/lib/periods";
 import {
-  notifyLowStockAlerts, setStockLevel, type LowStockAlert,
+  applyStockChange, notifyLowStockAlerts, setStockLevel, type LowStockAlert,
 } from "./stock";
+import type { StaffRole } from "@/lib/roles";
+import {
+  archiveActionError, normalizeRedirectTo, priceChangeError,
+} from "@/lib/product-archive";
+import {
+  isValidBlurDataUrl, normalizeProductImages, orphanedImageUrls,
+  MAX_ALT_LENGTH, MAX_BLUR_DATA_URL_LENGTH,
+} from "@/lib/image-upload";
+import { clientExecutor, recordContentHistory } from "./content-history";
+
+/** Admin mutation refused for a client-visible reason (403/400/...). */
+export class AdminResourceError extends Error {
+  status: number;
+  constructor(message: string, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
 
 /**
  * Admin CRUD resources (all behind Clerk + ADMIN_EMAILS allowlist in the
@@ -28,13 +46,31 @@ export const productSchema = z.object({
   preorderDispatchDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   stockReason: z.string().trim().max(300).optional(),
   isActive: z.boolean().optional(),
+  // Archive redirect target (same-site path only, default /shop).
+  redirectTo: z.string().trim().max(500)
+    .refine((v) => normalizeRedirectTo(v) !== null,
+      "Redirect must be a same-site path like /shop")
+    .optional(),
   image: z.string().max(500).optional(),
+  imageAlt: z.string().trim().max(MAX_ALT_LENGTH).optional(),
+  imageBlurDataUrl: z.string().max(MAX_BLUR_DATA_URL_LENGTH)
+    .refine((v) => v === "" || isValidBlurDataUrl(v),
+      "Blur placeholder must be a small inline image data URL")
+    .optional(),
   // Ordered product images; first is primary (cards/gallery/OG).
   images: z.array(z.object({
     url: z.string().trim().min(1).max(1000)
       .refine((v) => v.startsWith("/") || /^https:\/\//.test(v),
         "Image must be a site path or https URL"),
-    alt: z.string().trim().max(300).default(""),
+    alt: z.string().trim().max(MAX_ALT_LENGTH).default(""),
+    cardUrl: z.string().trim().max(1000)
+      .refine((v) => v.startsWith("/") || /^https:\/\//.test(v),
+        "Card image must be a site path or https URL")
+      .optional(),
+    blurDataUrl: z.string().max(MAX_BLUR_DATA_URL_LENGTH)
+      .refine((v) => isValidBlurDataUrl(v),
+        "Blur placeholder must be a small inline image data URL")
+      .optional(),
   })).max(12).optional(),
   categorySlug: z.string().max(100).optional(),
   description: z.string().max(2000).optional(),
@@ -93,6 +129,11 @@ export const gallerySchema = z.object({
     .refine((v) => v.startsWith("/") || /^https?:\/\//.test(v),
       "Image must be a site path or http(s) URL (upload storage not connected)"),
   caption: z.string().trim().max(300).optional(),
+  alt: z.string().trim().max(MAX_ALT_LENGTH).optional(),
+  blurDataUrl: z.string().max(MAX_BLUR_DATA_URL_LENGTH)
+    .refine((v) => v === "" || isValidBlurDataUrl(v),
+      "Blur placeholder must be a small inline image data URL")
+    .optional(),
   sortOrder: z.number().int().min(-1000).max(1000).optional(),
   isActive: z.boolean().optional(),
 });
@@ -136,6 +177,7 @@ export const refundCreateSchema = z.object({
   gateway: z.enum(["cod", "esewa", "khalti", "fonepay"]).optional(),
   providerReference: z.string().trim().max(200).optional(),
   isManual: z.boolean().optional(),
+  restockItems: z.boolean().optional().default(false),
 }).refine((d) => d.isManual !== false || Boolean(d.providerReference?.trim()),
   { message: "Provider reference is required for a gateway refund (or mark it manual)" });
 export const refundUpdateSchema = z.object({
@@ -180,7 +222,8 @@ async function setCollectionProducts(
   });
 }
 
-const ADMIN_ROLE = "super_admin";
+type ActorRole = StaffRole | null | undefined;
+const roleOf = (role: ActorRole) => role ?? "";
 
 export async function adminList(
   resource: string, actorEmail = "", params?: URLSearchParams,
@@ -248,7 +291,7 @@ export async function adminList(
            FROM orders`,
       );
       const [counts] = await query(
-        `SELECT (SELECT COUNT(*)::int FROM products WHERE is_active) AS products,
+        `SELECT (SELECT COUNT(*)::int FROM products WHERE is_active AND archived_at IS NULL) AS products,
                 (SELECT COUNT(*)::int FROM support_tickets WHERE status NOT IN ('resolved','closed')) AS open_tickets,
                 (SELECT COUNT(*)::int FROM newsletter_subscribers) AS subscribers,
                 (SELECT COUNT(*)::int FROM reviews WHERE status = 'pending') AS pending_reviews`,
@@ -313,6 +356,21 @@ export async function adminList(
       const rows = await query("SELECT * FROM store_settings WHERE id = 1");
       return rows[0] ?? null;
     }
+    case "content-history": {
+      const clauses: string[] = [];
+      const values: unknown[] = [];
+      const bind = (v: unknown) => { values.push(v); return `$${values.length}`; };
+      const entity = params?.get("entity")?.trim();
+      const entityId = params?.get("entityId")?.trim();
+      if (entity) clauses.push(`entity = ${bind(entity)}`);
+      if (entityId) clauses.push(`entity_id = ${bind(entityId)}`);
+      const limit = Math.min(200, Math.max(1,
+        Number(params?.get("limit")) || 50));
+      return query(
+        `SELECT * FROM content_history
+          ${clauses.length ? `WHERE ${clauses.join(" AND ")}` : ""}
+          ORDER BY created_at DESC, id DESC LIMIT ${bind(limit)}`, values);
+    }
     default:
       return null;
   }
@@ -320,13 +378,19 @@ export async function adminList(
 
 export async function adminCreate(
   resource: string, body: unknown, actor: string,
+  actorRole: ActorRole = null,
 ): Promise<unknown> {
   if (resource === "products") {
     const d = productSchema.parse(body);
+    // Creating a product sets its price: super_admin only.
+    const priceError = priceChangeError(actorRole,
+      { pricePaisa: d.pricePaisa, compareAtPaisa: d.compareAtPaisa }, null);
+    if (priceError) throw new AdminResourceError(priceError, 403);
     if (d.isActive !== false) {
       const gate = publishGateError(d);
       if (gate) throw new Error(gate);
     }
+    const images = normalizeProductImages(d.images ?? [], d.name, d.weightGrams);
     const alerts: LowStockAlert[] = [];
     // Insert with stock NULL, then an 'opening' movement when a count
     // was given — no products.stock write without a movement.
@@ -335,16 +399,20 @@ export async function adminCreate(
         `INSERT INTO products (slug, name, weight_grams, price_paisa, compare_at_paisa,
            stock, low_stock_threshold, is_active, image, category_slug, description, sku,
            ingredients, allergens, net_weight, shelf_life, storage_instructions, food_licence, images,
-           allow_preorder, preorder_dispatch_date)
-         VALUES ($1,$2,$3,$4,$5,NULL,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19,$20) RETURNING *`,
+           allow_preorder, preorder_dispatch_date, redirect_to, image_alt, image_blur_data_url)
+         VALUES ($1,$2,$3,$4,$5,NULL,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19,$20,$21,$22,$23) RETURNING *`,
         [d.slug, d.name, d.weightGrams, d.pricePaisa, d.compareAtPaisa ?? null,
-         d.lowStockThreshold ?? 10, d.isActive ?? true, d.images?.[0]?.url ?? d.image ?? "",
+         d.lowStockThreshold ?? 10, d.isActive ?? true, images[0]?.url ?? d.image ?? "",
          d.categorySlug ?? "chicken-pickle", d.description ?? "", d.sku ?? "",
          d.ingredients ?? "", d.allergens ?? "", d.netWeight ?? "",
          d.shelfLife ?? "", d.storage ?? "", d.foodLicence ?? "",
-         JSON.stringify(d.images ?? []),
-         d.allowPreorder ?? false, d.preorderDispatchDate ?? null],
+         JSON.stringify(images),
+         d.allowPreorder ?? false, d.preorderDispatchDate ?? null,
+         normalizeRedirectTo(d.redirectTo),
+         images[0]?.alt ?? d.imageAlt ?? "",
+         images[0]?.blurDataUrl ?? d.imageBlurDataUrl ?? ""],
       );
+      let created = inserted.rows[0];
       if (d.stock !== undefined && d.stock !== null) {
         const change = await setStockLevel(client, {
           slug: d.slug, stock: d.stock, kind: "opening",
@@ -354,12 +422,16 @@ export async function adminCreate(
         if (change?.alert) alerts.push(change.alert);
         const fresh = await client.query(
           "SELECT * FROM products WHERE slug = $1", [d.slug]);
-        return fresh.rows[0];
+        created = fresh.rows[0];
       }
-      return inserted.rows[0];
+      await recordContentHistory(clientExecutor(client), {
+        entity: "product", entityId: d.slug, action: "product.create",
+        actor, actorRole: roleOf(actorRole), before: null, after: created,
+      });
+      return created;
     });
     await notifyLowStockAlerts(alerts).catch(() => undefined);
-    await auditLog(actor, "product.create", d.slug, { entity: "product", entityId: d.slug, actorRole: ADMIN_ROLE, before: null, after: row as Record<string, unknown> });
+    await auditLog(actor, "product.create", d.slug, { entity: "product", entityId: d.slug, actorRole: roleOf(actorRole), before: null, after: row as Record<string, unknown> });
     return row;
   }
   if (resource === "categories") {
@@ -382,7 +454,7 @@ export async function adminCreate(
        d.perCustomerLimit ?? null, d.isActive ?? true,
        d.startsAt || null, d.expiresAt || null],
     );
-    await auditLog(actor, "coupon.create", d.code, { entity: "coupon", entityId: d.code, actorRole: ADMIN_ROLE, before: null, after: rows[0] });
+    await auditLog(actor, "coupon.create", d.code, { entity: "coupon", entityId: d.code, actorRole: roleOf(actorRole), before: null, after: rows[0] });
     return rows[0];
   }
   if (resource === "offers") {
@@ -399,9 +471,11 @@ export async function adminCreate(
   if (resource === "gallery") {
     const d = gallerySchema.parse(body);
     const rows = await query(
-      `INSERT INTO gallery_images (url, caption, sort_order, is_active)
-       VALUES ($1,$2,$3,$4) RETURNING *`,
-      [d.url, d.caption ?? "", d.sortOrder ?? 0, d.isActive ?? true]);
+      `INSERT INTO gallery_images (url, caption, sort_order, is_active, alt, blur_data_url)
+       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+      [d.url, d.caption ?? "", d.sortOrder ?? 0, d.isActive ?? true,
+       d.alt?.trim() || d.caption?.trim() || "Pickloo gallery photo",
+       d.blurDataUrl ?? ""]);
     await auditLog(actor, "gallery.create", d.url);
     return rows[0];
   }
@@ -429,18 +503,28 @@ export async function adminCreate(
   if (resource === "content") {
     // Upsert by key so the editor can add blocks (e.g. privacy) too.
     const d = contentSchema.parse(body);
-    const rows = await query(
-      `INSERT INTO site_content (key, title, body, is_published)
-       VALUES ($1,$2,$3,$4)
-       ON CONFLICT (key) DO UPDATE SET
-         title = COALESCE(NULLIF(EXCLUDED.title,''), site_content.title),
-         body = EXCLUDED.body, is_published = EXCLUDED.is_published,
-         updated_at = now()
-       RETURNING *`,
-      [d.key, d.title ?? "", d.body ?? "", d.isPublished ?? false]);
+    const row = await withTransaction(async (client) => {
+      const before = await client.query(
+        "SELECT * FROM site_content WHERE key = $1", [d.key]);
+      const rows = await client.query(
+        `INSERT INTO site_content (key, title, body, is_published)
+         VALUES ($1,$2,$3,$4)
+         ON CONFLICT (key) DO UPDATE SET
+           title = COALESCE(NULLIF(EXCLUDED.title,''), site_content.title),
+           body = EXCLUDED.body, is_published = EXCLUDED.is_published,
+           updated_at = now()
+         RETURNING *`,
+        [d.key, d.title ?? "", d.body ?? "", d.isPublished ?? false]);
+      await recordContentHistory(clientExecutor(client), {
+        entity: "content", entityId: d.key, action: "content.upsert",
+        actor, actorRole: roleOf(actorRole),
+        before: before.rows[0] ?? null, after: rows.rows[0],
+      });
+      return rows.rows[0];
+    });
     await auditLog(actor, "content.upsert",
       `${d.key} published=${d.isPublished ?? false}`);
-    return rows[0];
+    return row;
   }
   if (resource === "returns") {
     const d = returnCreateSchema.parse(body);
@@ -467,11 +551,35 @@ export async function adminCreate(
         [d.orderId]);
       if (Number(prior.rows[0].total) + d.amountPaisa > rows[0].total_paisa)
         throw new Error("Refund exceeds the order total.");
+      // Restock is opt-in (default off) and exactly-once per order:
+      // a second refund with the box ticked never restocks twice.
+      let restockedAt: string | null = null;
+      if (d.restockItems) {
+        const priorRestock = await client.query(
+          "SELECT id FROM refunds WHERE order_id = $1 AND restocked_at IS NOT NULL LIMIT 1",
+          [d.orderId]);
+        if (!priorRestock.rows[0]) {
+          const items = await client.query(
+            "SELECT product_slug, quantity FROM order_items WHERE order_id = $1",
+            [d.orderId]);
+          for (const item of items.rows) {
+            try {
+              await applyStockChange(client, {
+                slug: item.product_slug, delta: item.quantity, kind: "return",
+                reason: `Refund restock — order ${d.orderId}`,
+                orderId: d.orderId, actor,
+              });
+            } catch { /* unknown-stock product: nothing to restock */ }
+          }
+          restockedAt = new Date().toISOString();
+        }
+      }
       const inserted = await client.query(
-        `INSERT INTO refunds (order_id, amount_paisa, reason, actor, gateway, provider_reference, is_manual)
-         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+        `INSERT INTO refunds (order_id, amount_paisa, reason, actor, gateway, provider_reference, is_manual, restock_items, restocked_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
         [d.orderId, d.amountPaisa, d.reason, actor, d.gateway ?? "cod",
-         d.providerReference ?? "", d.isManual ?? !d.providerReference]);
+         d.providerReference ?? "", d.isManual ?? !d.providerReference,
+         d.restockItems, restockedAt]);
       return { refund: inserted.rows[0], cust: rows[0] };
     });
     await auditLog(actor, "refund.record", `${d.orderId} ${d.amountPaisa}`);
@@ -485,11 +593,20 @@ export async function adminCreate(
 
 export async function adminUpdate(
   resource: string, id: string, body: unknown, actor: string,
+  actorRole: ActorRole = null,
 ): Promise<unknown> {
   if (resource === "products") {
     const d = productSchema.partial().parse(body);
     const [beforeProduct] = await query(
       "SELECT * FROM products WHERE slug = $1", [id]);
+    // Price/compare-at changes are super_admin only; re-saving the
+    // same price from the full admin form is not a change.
+    if (beforeProduct) {
+      const priceError = priceChangeError(actorRole,
+        { pricePaisa: d.pricePaisa, compareAtPaisa: d.compareAtPaisa },
+        beforeProduct);
+      if (priceError) throw new AdminResourceError(priceError, 403);
+    }
     if (beforeProduct && !beforeProduct.is_active && d.isActive === true) {
       const gate = publishGateError({
         stock: d.stock !== undefined ? d.stock : beforeProduct.stock,
@@ -502,6 +619,11 @@ export async function adminUpdate(
       });
       if (gate) throw new Error(gate);
     }
+    const images = d.images
+      ? normalizeProductImages(d.images,
+          d.name ?? beforeProduct?.name,
+          d.weightGrams ?? beforeProduct?.weight_grams)
+      : undefined;
     const alerts: LowStockAlert[] = [];
     // Stock is NOT written by this UPDATE: a changed stock value goes
     // through setStockLevel so it always leaves a ledger movement
@@ -523,20 +645,29 @@ export async function adminUpdate(
            images = COALESCE($19::jsonb, images),
            allow_preorder = COALESCE($20, allow_preorder),
            preorder_dispatch_date = CASE WHEN $21::boolean THEN $22 ELSE preorder_dispatch_date END,
+           redirect_to = COALESCE($23, redirect_to),
+           image_alt = COALESCE($24, image_alt),
+           image_blur_data_url = COALESCE($25, image_blur_data_url),
+           archived_at = CASE WHEN $8::boolean THEN NULL ELSE archived_at END,
+           archived_by = CASE WHEN $8::boolean THEN NULL ELSE archived_by END,
            updated_at = now()
          WHERE slug = $1 RETURNING *`,
         [id, d.name ?? null, d.weightGrams ?? null, d.pricePaisa ?? null,
          d.compareAtPaisa !== undefined, d.compareAtPaisa ?? null,
          d.lowStockThreshold ?? null,
-         d.isActive ?? null, d.images ? (d.images[0]?.url ?? "") : (d.image ?? null), d.categorySlug ?? null,
+         d.isActive ?? null, images ? (images[0]?.url ?? "") : (d.image ?? null), d.categorySlug ?? null,
          d.description ?? null, d.sku ?? null,
          d.ingredients ?? null, d.allergens ?? null, d.netWeight ?? null,
          d.shelfLife ?? null, d.storage ?? null, d.foodLicence ?? null,
-         d.images ? JSON.stringify(d.images) : null,
+         images ? JSON.stringify(images) : null,
          d.allowPreorder ?? null,
-         d.preorderDispatchDate !== undefined, d.preorderDispatchDate ?? null],
+         d.preorderDispatchDate !== undefined, d.preorderDispatchDate ?? null,
+         d.redirectTo !== undefined ? normalizeRedirectTo(d.redirectTo) : null,
+         images ? (images[0]?.alt ?? "") : (d.imageAlt ?? null),
+         images ? (images[0]?.blurDataUrl ?? "") : (d.imageBlurDataUrl ?? null)],
       );
       if (!rows.rows[0]) return null;
+      let updated = rows.rows[0];
       if (d.stock !== undefined) {
         const change = await setStockLevel(client, {
           slug: id, stock: d.stock, kind: "correction",
@@ -547,21 +678,27 @@ export async function adminUpdate(
         if (change) {
           const fresh = await client.query(
             "SELECT * FROM products WHERE slug = $1", [id]);
-          return fresh.rows[0];
+          updated = fresh.rows[0];
         }
       }
-      return rows.rows[0];
+      await recordContentHistory(clientExecutor(client), {
+        entity: "product", entityId: id, action: "product.update",
+        actor, actorRole: roleOf(actorRole),
+        before: beforeProduct ?? null, after: updated,
+      });
+      return updated;
     });
     await notifyLowStockAlerts(alerts).catch(() => undefined);
-    if (row && d.images && beforeProduct) {
-      const { deleteStoredImage } = await import("./image-storage");
+    if (row && images && beforeProduct) {
+      // Removed/replaced images: delete stored files incl. the 800px
+      // card sibling, so storage does not accumulate orphans. Site
+      // defaults are excluded inside orphanedImageUrls.
+      const { deleteStoredImages } = await import("./image-storage");
       const before = Array.isArray(beforeProduct.images) ? beforeProduct.images : [];
-      const kept = new Set(d.images.map((i) => i.url));
-      for (const old of before as { url?: string }[])
-        if (old?.url && !kept.has(old.url)) void deleteStoredImage(old.url);
+      void deleteStoredImages(orphanedImageUrls(before, images));
     }
     if (row) await auditLog(actor, "product.update", id, {
-      entity: "product", entityId: id, actorRole: ADMIN_ROLE,
+      entity: "product", entityId: id, actorRole: roleOf(actorRole),
       before: beforeProduct ?? null, after: row as Record<string, unknown>,
     });
     return row;
@@ -597,7 +734,7 @@ export async function adminUpdate(
        d.expiresAt !== undefined, d.expiresAt || null],
     );
     if (rows[0]) await auditLog(actor, "coupon.update", id, {
-      entity: "coupon", entityId: id.toUpperCase(), actorRole: ADMIN_ROLE,
+      entity: "coupon", entityId: id.toUpperCase(), actorRole: roleOf(actorRole),
       before: beforeCoupon ?? null, after: rows[0],
     });
     return rows[0] ?? null;
@@ -614,7 +751,7 @@ export async function adminUpdate(
       [d.areas ?? null, d.feePaisa !== undefined, d.feePaisa ?? null, d.note ?? null],
     );
     if (rows[0]) await auditLog(actor, "delivery.update", "", {
-      entity: "settings", entityId: "delivery", actorRole: ADMIN_ROLE,
+      entity: "settings", entityId: "delivery", actorRole: roleOf(actorRole),
       before: beforeDelivery ?? null, after: rows[0],
     });
     return rows[0] ?? null;
@@ -628,7 +765,7 @@ export async function adminUpdate(
       [Number(id), d.status],
     );
     if (rows[0]) await auditLog(actor, "review.moderate", `${id} -> ${d.status}`, {
-      entity: "review", entityId: id, actorRole: ADMIN_ROLE,
+      entity: "review", entityId: id, actorRole: roleOf(actorRole),
       before: beforeReview ?? null, after: rows[0],
     });
     return rows[0] ?? null;
@@ -642,7 +779,7 @@ export async function adminUpdate(
       [id, d.status],
     );
     if (rows[0]) await auditLog(actor, "ticket.status", `${id} -> ${d.status}`, {
-      entity: "ticket", entityId: id, actorRole: ADMIN_ROLE,
+      entity: "ticket", entityId: id, actorRole: roleOf(actorRole),
       before: beforeTicket ? { status: beforeTicket.status, priority: beforeTicket.priority, assigned_to: beforeTicket.assigned_to } : null,
       after: { status: rows[0].status, priority: rows[0].priority, assigned_to: rows[0].assigned_to },
     });
@@ -664,13 +801,23 @@ export async function adminUpdate(
   }
   if (resource === "gallery") {
     const d = gallerySchema.partial().parse(body);
+    const [beforeGallery] = await query(
+      "SELECT * FROM gallery_images WHERE id = $1", [Number(id)]);
     const rows = await query(
       `UPDATE gallery_images SET url = COALESCE($2,url),
          caption = COALESCE($3,caption), sort_order = COALESCE($4,sort_order),
-         is_active = COALESCE($5,is_active), updated_at = now()
+         is_active = COALESCE($5,is_active),
+         alt = COALESCE($6,alt), blur_data_url = COALESCE($7,blur_data_url),
+         updated_at = now()
        WHERE id = $1 RETURNING *`,
       [Number(id), d.url ?? null, d.caption ?? null,
-       d.sortOrder ?? null, d.isActive ?? null]);
+       d.sortOrder ?? null, d.isActive ?? null,
+       d.alt ?? null, d.blurDataUrl ?? null]);
+    if (rows[0] && beforeGallery && d.url && d.url !== beforeGallery.url) {
+      const { deleteStoredImages } = await import("./image-storage");
+      void deleteStoredImages(
+        orphanedImageUrls([{ url: beforeGallery.url }], [{ url: d.url }]));
+    }
     await auditLog(actor, "gallery.update", id);
     return rows[0] ?? null;
   }
@@ -707,15 +854,26 @@ export async function adminUpdate(
   }
   if (resource === "content") {
     const d = contentSchema.partial().parse(body);
-    const rows = await query(
-      `UPDATE site_content SET title = COALESCE($2,title),
-         body = COALESCE($3,body), is_published = COALESCE($4,is_published),
-         updated_at = now()
-       WHERE key = $1 RETURNING *`,
-      [id, d.title ?? null, d.body ?? null, d.isPublished ?? null]);
+    const row = await withTransaction(async (client) => {
+      const before = await client.query(
+        "SELECT * FROM site_content WHERE key = $1", [id]);
+      const rows = await client.query(
+        `UPDATE site_content SET title = COALESCE($2,title),
+           body = COALESCE($3,body), is_published = COALESCE($4,is_published),
+           updated_at = now()
+         WHERE key = $1 RETURNING *`,
+        [id, d.title ?? null, d.body ?? null, d.isPublished ?? null]);
+      if (!rows.rows[0]) return null;
+      await recordContentHistory(clientExecutor(client), {
+        entity: "content", entityId: id, action: "content.update",
+        actor, actorRole: roleOf(actorRole),
+        before: before.rows[0] ?? null, after: rows.rows[0],
+      });
+      return rows.rows[0];
+    });
     await auditLog(actor, "content.update",
       `${id} published=${d.isPublished ?? "unchanged"}`);
-    return rows[0] ?? null;
+    return row;
   }
   if (resource === "returns") {
     const d = returnUpdateSchema.parse(body);
@@ -764,7 +922,7 @@ export async function adminUpdate(
       [d.storeName ?? null, d.email ?? null, d.phone ?? null,
        d.address ?? null, d.codEnabled ?? null, d.onlinePaymentsNote ?? null]);
     if (rows[0]) await auditLog(actor, "settings.update", "", {
-      entity: "settings", entityId: "store", actorRole: ADMIN_ROLE,
+      entity: "settings", entityId: "store", actorRole: roleOf(actorRole),
       before: beforeSettings ?? null, after: rows[0],
     });
     return rows[0] ?? null;
@@ -774,18 +932,43 @@ export async function adminUpdate(
 
 export async function adminArchive(
   resource: string, id: string, actor: string,
+  actorRole: ActorRole = null,
+  options: { redirectTo?: string } = {},
 ): Promise<boolean> {
   if (resource === "products") {
-    const [before] = await query(
-      "SELECT slug, is_active FROM products WHERE slug = $1", [id]);
-    const rows = await query(
-      "UPDATE products SET is_active = false, updated_at = now() WHERE slug = $1 RETURNING slug, is_active",
-      [id]);
-    if (rows.length) await auditLog(actor, "product.archive", id, {
-      entity: "product", entityId: id, actorRole: ADMIN_ROLE,
-      before: before ?? null, after: rows[0],
+    // Archive is the only product "delete": row/orders/ledger stay,
+    // storefront hides it, old URL redirects to redirect_to.
+    const roleError = archiveActionError(actorRole);
+    if (roleError) throw new AdminResourceError(roleError, 403);
+    const redirectTo = options.redirectTo !== undefined
+      ? normalizeRedirectTo(options.redirectTo) : null;
+    if (options.redirectTo !== undefined && redirectTo === null)
+      throw new AdminResourceError(
+        "Redirect must be a same-site path like /shop", 400);
+    const row = await withTransaction(async (client) => {
+      const before = await client.query(
+        "SELECT * FROM products WHERE slug = $1", [id]);
+      if (!before.rows[0]) return null;
+      const rows = await client.query(
+        `UPDATE products SET is_active = false,
+           archived_at = COALESCE(archived_at, now()),
+           archived_by = $2,
+           redirect_to = COALESCE($3, redirect_to),
+           updated_at = now()
+         WHERE slug = $1 RETURNING *`,
+        [id, actor, redirectTo]);
+      await recordContentHistory(clientExecutor(client), {
+        entity: "product", entityId: id, action: "product.archive",
+        actor, actorRole: roleOf(actorRole),
+        before: before.rows[0], after: rows.rows[0],
+      });
+      return { before: before.rows[0], after: rows.rows[0] };
     });
-    return rows.length > 0;
+    if (row) await auditLog(actor, "product.archive", id, {
+      entity: "product", entityId: id, actorRole: roleOf(actorRole),
+      before: row.before, after: row.after,
+    });
+    return row !== null;
   }
   if (resource === "categories") {
     const rows = await query(
@@ -800,7 +983,7 @@ export async function adminArchive(
       "UPDATE coupons SET is_active = false WHERE code = $1 RETURNING code, is_active",
       [id.toUpperCase()]);
     if (rows.length) await auditLog(actor, "coupon.deactivate", id, {
-      entity: "coupon", entityId: id.toUpperCase(), actorRole: ADMIN_ROLE,
+      entity: "coupon", entityId: id.toUpperCase(), actorRole: roleOf(actorRole),
       before: before ?? null, after: rows[0],
     });
     return rows.length > 0;
@@ -828,10 +1011,49 @@ export async function adminArchive(
       [id, actor],
     );
     if (rows.length) await auditLog(actor, "order.archive", id, {
-      entity: "order", entityId: id, actorRole: ADMIN_ROLE,
+      entity: "order", entityId: id, actorRole: roleOf(actorRole),
       after: rows[0],
     });
     return rows.length > 0;
   }
   throw new Error(`Archive not supported for ${resource}`);
+}
+
+/**
+ * Restore an archived product: clears the archive fields and returns
+ * it as INACTIVE (draft). Publishing stays an explicit admin step so
+ * the food-info publish gate always runs. No permanent delete exists
+ * for products anywhere in this module.
+ */
+export async function adminRestore(
+  resource: string, id: string, actor: string,
+  actorRole: ActorRole = null,
+): Promise<unknown> {
+  if (resource !== "products")
+    throw new Error(`Restore not supported for ${resource}`);
+  const roleError = archiveActionError(actorRole);
+  if (roleError) throw new AdminResourceError(roleError, 403);
+  const row = await withTransaction(async (client) => {
+    const before = await client.query(
+      "SELECT * FROM products WHERE slug = $1 AND archived_at IS NOT NULL",
+      [id]);
+    if (!before.rows[0]) return null;
+    const rows = await client.query(
+      `UPDATE products SET archived_at = NULL, archived_by = NULL,
+         is_active = false, updated_at = now()
+       WHERE slug = $1 RETURNING *`,
+      [id]);
+    await recordContentHistory(clientExecutor(client), {
+      entity: "product", entityId: id, action: "product.restore",
+      actor, actorRole: roleOf(actorRole),
+      before: before.rows[0], after: rows.rows[0],
+    });
+    return { before: before.rows[0], after: rows.rows[0] };
+  });
+  if (!row) return null;
+  await auditLog(actor, "product.restore", id, {
+    entity: "product", entityId: id, actorRole: roleOf(actorRole),
+    before: row.before, after: row.after,
+  });
+  return row.after;
 }
