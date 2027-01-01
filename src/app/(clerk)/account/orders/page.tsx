@@ -7,6 +7,8 @@ import { Card, DashboardShell } from "@/components/dashboard";
 import { SkeletonOrderList } from "@/components/skeleton";
 import { Delayed, useDelayedFlag } from "@/components/delayed-skeleton";
 import { OrderRow } from "@/components/order-ui";
+import { ClaimOrderForm } from "@/components/claim-order-form";
+import Link from "next/link";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS } from "@/lib/demo-db";
 import { inputClass } from "@/components/ui";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -82,9 +84,23 @@ function RealOrdersPage() {
         {error ? <p role="alert" className="text-primary-dark py-6 text-center">{error}</p>
           : showSkeleton ? <SkeletonOrderList />
           : orders === null ? null
+          : orders.length === 0 ? (
+            <div className="py-6 text-center">
+              <p className="font-bold">No orders in this account yet.</p>
+              <p className="mt-2 text-sm text-charcoal/65">Place an order and it will appear here, or add a past guest order with its claim code.</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-3">
+                <Link href="/shop" className="inline-flex min-h-11 items-center rounded-full border border-line px-5 text-sm font-semibold">Shop Pickloo jars</Link>
+                <ClaimOrderForm onClaimed={() => window.location.reload()} />
+              </div>
+            </div>)
           : mine.length === 0
             ? <p className="text-charcoal/65 py-8 text-center">No orders with this status yet.</p>
             : <OrderRows orders={mine} />}
+        {orders && orders.length > 0 && (
+          <div className="mt-6 border-t border-line pt-4">
+            <p className="mb-3 text-sm text-charcoal/65">Ordered as a guest before? Add that order here.</p>
+            <ClaimOrderForm onClaimed={() => window.location.reload()} />
+          </div>)}
       </Card>
     </DashboardShell>
   );

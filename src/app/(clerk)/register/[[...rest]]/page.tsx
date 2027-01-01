@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { RegisterForm } from "@/components/auth-forms";
 import { clerkConfigured } from "@/lib/clerk";
 import { ClerkAuthGate } from "@/components/clerk-auth-gate";
+import { safeNext } from "@/lib/safe-next";
 
 export const metadata: Metadata = {
   title: "Create Account",
@@ -9,7 +10,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const next = safeNext(typeof sp.redirect_url === "string" ? sp.redirect_url : typeof sp.next === "string" ? sp.next : null);
   if (!clerkConfigured) {
     return <RegisterForm />;
   }
@@ -18,7 +21,7 @@ export default function Page() {
       <ClerkAuthGate
         mode="sign-up"
         path="/register"
-        continueHref="/account"
+        continueHref={next}
         continueLabel="Continue to My Account"
       />
     </main>

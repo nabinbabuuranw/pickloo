@@ -721,6 +721,17 @@ ALTER TABLE gallery_images ADD COLUMN IF NOT EXISTS alt TEXT NOT NULL DEFAULT ''
 ALTER TABLE gallery_images ADD COLUMN IF NOT EXISTS blur_data_url TEXT NOT NULL DEFAULT '';
 ALTER TABLE refunds ADD COLUMN IF NOT EXISTS restock_items BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE refunds ADD COLUMN IF NOT EXISTS restocked_at TIMESTAMPTZ;
+-- Account order claims (Option B, migration 0011). Hashed codes only.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMPTZ;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS claimed_via TEXT;
+CREATE TABLE IF NOT EXISTS order_claim_codes (
+  order_id TEXT PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  attempts INTEGER NOT NULL DEFAULT 0,
+  locked_until TIMESTAMPTZ,
+  consumed_at TIMESTAMPTZ
+);
 `;
 
 async function seedCatalogue(): Promise<void> {

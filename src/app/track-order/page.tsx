@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { fieldErrors, normaliseNepalMobile, trackOrderSchema } from "@/lib/validation";
 import { Field, PageShell, inputClass } from "@/components/ui";
 import { useDemo } from "@/components/demo-provider";
@@ -21,6 +21,12 @@ export default function TrackOrderPage() {
   const [result, setResult] = useState<DemoOrder | RealOrder | null>(null);
   const [searching, setSearching] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [prefill, setPrefill] = useState({ order: "", phone: "" });
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    // Prefill only — never auto-submit, never render order data from URL.
+    setPrefill({ order: q.get("order") ?? "", phone: q.get("phone") ?? "" });
+  }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -73,11 +79,11 @@ export default function TrackOrderPage() {
       <div className="max-w-xl space-y-6">
         <form onSubmit={onSubmit} noValidate className="bg-white rounded-[2rem] border border-line shadow-card p-6 sm:p-8 space-y-5">
           <Field label="Order ID" htmlFor="orderReference" error={errors.orderReference}>
-            <input id="orderReference" name="orderReference" className={inputClass} placeholder="e.g. PKL-123456"
+            <input id="orderReference" name="orderReference" className={inputClass} placeholder="e.g. PKL-123456" defaultValue={prefill.order} key={`o-${prefill.order}`}
               aria-invalid={Boolean(errors.orderReference)} aria-describedby={errors.orderReference ? "orderReference-error" : undefined} />
           </Field>
           <Field label="Mobile number used for the order" htmlFor="phone" error={errors.phone}>
-            <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" className={inputClass}
+            <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" className={inputClass} defaultValue={prefill.phone} key={`p-${prefill.phone}`}
               aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "phone-error" : undefined} />
           </Field>
           <button type="submit"

@@ -56,6 +56,8 @@ export interface RealOrder {
   updatedAt: string;
   archivedAt?: string | null;
   archivedBy?: string | null;
+  claimedAt?: string | null;
+  claimedVia?: string | null;
 }
 
 export interface RealAddress {

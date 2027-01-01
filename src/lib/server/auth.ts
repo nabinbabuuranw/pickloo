@@ -14,6 +14,8 @@ export interface SessionUser {
   userId: string;
   email: string;
   name: string;
+  emailVerified?: boolean;
+  phone?: string;
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
@@ -31,7 +33,11 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
       user?.username ||
       "";
-    return { userId, email, name };
+    const emailVerified = user?.primaryEmailAddress?.verification?.status === "verified";
+    const verifiedPhone = user?.phoneNumbers?.find(
+      (p: { verification?: { status?: string } | null }) => p.verification?.status === "verified",
+    ) as { phoneNumber?: string } | undefined;
+    return { userId, email, name, emailVerified, phone: verifiedPhone?.phoneNumber ?? "" };
   } catch {
     return null;
   }

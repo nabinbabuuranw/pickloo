@@ -5,6 +5,7 @@ import { ORDER_FLOW, ORDER_STATUS_LABELS } from "@/lib/order-status";
 import type { OrderStatus } from "@/lib/order-status";
 import { deliveryChargeLabel } from "@/lib/orders-shared";
 import { PrinterIcon } from "./bill";
+import { CopyButton } from "./copy-button";
 
 /** Structural order shape shared by demo orders and real DB orders. */
 export interface OrderLike {
@@ -47,7 +48,12 @@ export function OrderRow({ order, href }: { order: OrderLike; href: string }) {
   return (
     <article className="flex flex-wrap gap-3 items-center justify-between border border-line rounded-2xl px-5 py-4 transition-colors hover:border-secondary/50 hover:bg-warm">
       <div>
-        <Link href={href} className="font-extrabold hover:text-primary-dark">{order.id}</Link>
+        <span className="flex flex-wrap items-center gap-2">
+          <Link href={href} className="font-mono font-extrabold hover:text-primary-dark">{order.id}</Link>
+          <CopyButton value={order.id} label="Copy ID" />
+          <Link href={`/track-order?order=${encodeURIComponent(order.id)}&phone=${encodeURIComponent(order.phone)}`}
+            className="text-xs font-semibold text-primary-dark underline">Track</Link>
+        </span>
         <p className="text-sm text-charcoal/65">
           {new Date(order.createdAt).toLocaleDateString("en-GB")} · {order.items.reduce((s, i) => s + i.quantity, 0)} item(s) · {order.customerName}
         </p>

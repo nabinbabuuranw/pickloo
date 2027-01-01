@@ -7,6 +7,7 @@ import { OrderRow } from "./order-ui";
 import { formatNpr } from "@/lib/money";
 import type { RealOrder } from "@/lib/orders-shared";
 import { AdminDashboardCard } from "./admin-dashboard-link";
+import { ClaimOrderForm } from "./claim-order-form";
 import { PanelSkeleton } from "@/components/delayed-skeleton";
 
 function useMyOrders() {
@@ -36,7 +37,7 @@ export function RealAccountOverview() {
       ) : (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-3">
-            <Stat label="Orders" value={String(orders.length)} />
+            <Link href="/account/orders" aria-label="View order history"><Stat label="Orders" value={String(orders.length)} /></Link>
             <Stat accent="green" label="Delivered"
               value={String(orders.filter((o) => o.status === "delivered").length)} />
             <Stat accent="charcoal" label="Total ordered"
@@ -45,9 +46,10 @@ export function RealAccountOverview() {
           </div>
           <Card title="Recent orders">
             {orders.length === 0 ? (
-              <p className="text-charcoal/65">
-                No orders yet. <Link href="/shop" className="font-semibold text-primary-dark underline">Shop Pickloo jars</Link>
-              </p>
+              <div>
+                <p className="text-charcoal/65">No orders in this account yet. <Link href="/shop" className="font-semibold text-primary-dark underline">Shop Pickloo jars</Link>, or add a past guest order:</p>
+                <div className="mt-3"><ClaimOrderForm onClaimed={() => window.location.reload()} /></div>
+              </div>
             ) : (
               <div className="space-y-3">
                 {orders.slice(0, 5).map((o) => (

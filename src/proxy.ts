@@ -29,12 +29,17 @@ function withPathname(req: NextRequest): NextResponse {
   return NextResponse.next({ request: { headers } });
 }
 
+function loginRedirectUrl(req: NextRequest): string {
+  const url = new URL(loginUrlFor(req), req.url);
+  // Return to the exact destination after sign-in (sanitised on login page).
+  if (!req.nextUrl.pathname.startsWith("/api/"))
+    url.searchParams.set("redirect_url", req.nextUrl.pathname + req.nextUrl.search);
+  return url.toString();
+}
 const clerkHandler = clerkMiddleware(async (auth, req) => {
   if (req.nextUrl.pathname === "/admin/login") return withPathname(req);
   if (isProtectedRoute(req)) {
-    await auth.protect({
-      unauthenticatedUrl: new URL(loginUrlFor(req), req.url).toString(),
-    });
+    await auth.protect({ unauthenticatedUrl: loginRedirectUrl(req) });
   }
   return withPathname(req);
 });
@@ -83,7 +88,7 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
     if (!isClerkVerificationError(error)) throw error;
     const response =
       isProtectedRoute(req) && req.nextUrl.pathname !== "/admin/login"
-        ? NextResponse.redirect(new URL(loginUrlFor(req), req.url))
+        ? NextResponse.redirect(loginRedirectUrl(req))
         : withPathname(req);
     for (const name of CLERK_COOKIES) {
       response.cookies.set(name, "", { path: "/", maxAge: 0 });

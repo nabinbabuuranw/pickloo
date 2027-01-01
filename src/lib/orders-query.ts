@@ -92,7 +92,7 @@ export function buildOrdersWhere(query: OrdersQuery): {
   if (query.search) {
     const like = bind(`%${query.search.replace(/[%_\\]/g, "\\$&")}%`);
     clauses.push(
-      `(id ILIKE ${like} OR customer_name ILIKE ${like} OR phone ILIKE ${like} OR email ILIKE ${like})`,
+      `(id ILIKE ${like} OR customer_name ILIKE ${like} OR phone ILIKE ${like} OR email ILIKE ${like} OR clerk_user_id ILIKE ${like})`,
     );
   }
   return { where: clauses.length ? clauses.join(" AND ") : "true", values };

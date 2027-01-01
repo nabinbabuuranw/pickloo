@@ -131,6 +131,33 @@ function RealAdminOrdersPage() {
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [toast, setToast] = useState("");
   const archiveDialogRef = useRef<HTMLDialogElement>(null);
+  const [claimMsg, setClaimMsg] = useState("");
+  async function issueClaimCode() {
+    if (!selected) return; setBusy(true); setClaimMsg("");
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(selected.id)}/claim-code`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Could not create a claim code.");
+      setClaimMsg(`Claim code for ${data.orderId}: ${data.claimCode} — read it to the customer once; it is not stored in plain text.`);
+    } catch (e) { setClaimMsg(e instanceof Error ? e.message : "Could not create a claim code."); }
+    finally { setBusy(false); }
+  }
+  async function unlinkOrder() {
+    if (!selected) return;
+    const reason = window.prompt("Reason for unlinking this order from its account?");
+    if (!reason || reason.trim().length < 3) return;
+    setBusy(true); setClaimMsg("");
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(selected.id)}/unlink`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: reason.trim() }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Could not unlink.");
+      setClaimMsg(`Order ${data.orderId} unlinked. The customer can claim it again with a new code.`);
+      load();
+    } catch (e) { setClaimMsg(e instanceof Error ? e.message : "Could not unlink."); }
+    finally { setBusy(false); }
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -331,10 +358,22 @@ function RealAdminOrdersPage() {
               </div>
               <dl className="grid gap-2 text-sm sm:grid-cols-2">
                 <div><dt className="text-charcoal/65">Customer</dt><dd className="font-semibold">{selected.customerName} · {selected.phone}</dd></div>
+                <div><dt className="text-charcoal/65">Customer account</dt><dd className="font-semibold">
+                  {selected.clerkUserId ? <>Registered · {selected.email || selected.clerkUserId}</> : "Guest order"}
+                  {selected.claimedAt && <span className="block text-xs font-normal text-charcoal/65">Claimed by account {selected.clerkUserId} on {new Date(selected.claimedAt).toLocaleString("en-GB")} with a claim code.</span>}
+                  {!selected.clerkUserId && <span className="block text-xs font-normal text-charcoal/65">Guest order. The customer can add it to an account with their claim code.</span>}
+                </dd></div>
                 <div><dt className="text-charcoal/65">Address</dt><dd className="font-semibold">{selected.address}, {selected.locality}, {selected.city}, {selected.district}, {selected.province}</dd></div>
                 <div><dt className="text-charcoal/65">Items</dt><dd className="font-semibold">{selected.items.map((i) => `${i.name} ${i.weightGrams} gm ×${i.quantity}${i.stockUnknown ? " (stock unknown at order — not deducted)" : ""}`).join(", ")}</dd></div>
                 <div><dt className="text-charcoal/65">Delivery charge</dt><dd className="font-semibold">{deliveryChargeLabel(selected)}</dd></div>
               </dl>
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                {!selected.clerkUserId && (
+                  <button type="button" disabled={busy} onClick={issueClaimCode} className={btnGhost}>Create claim code</button>)}
+                {selected.clerkUserId && (
+                  <button type="button" disabled={busy} onClick={unlinkOrder} className={btnGhost}>Unlink from account</button>)}
+                {claimMsg && <p role="status" className="w-full text-sm font-semibold">{claimMsg}</p>}
+              </div>
               <div className="flex flex-wrap gap-2 mt-5" role="group" aria-label="Change order status">
                 {nextOrderStatuses(selected.status).length === 0
                   ? <p className="text-sm text-charcoal/65">{ORDER_STATUS_LABELS[selected.status]} is a final status — no further changes.</p>

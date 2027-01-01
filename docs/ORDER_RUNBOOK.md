@@ -28,3 +28,7 @@
 - Order missing: search `/admin/orders` by phone/order ID (All period).
 - Never delete orders or edit totals by hand; use status, refunds and
   notes so audit history stays true.
+
+
+## Data requests
+See `docs/DATA_REQUESTS.md` for export/close-account SQL and the 7-working-day promise.

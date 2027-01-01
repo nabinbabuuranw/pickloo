@@ -8,6 +8,7 @@ import { useDemo } from "@/components/demo-provider";
 import { Badge, btnGhost, Card, DashboardShell, Skeleton } from "@/components/dashboard";
 import { ORDER_STATUS_LABELS, canCustomerCancel, canCustomerRequestReturn, requestOrderCancellation, requestOrderReturn, withAudit } from "@/lib/demo-db";
 import { Invoice, OrderTimeline, statusTone } from "@/components/order-ui";
+import { CopyButton } from "@/components/copy-button";
 
 function DemoOrderDetailPage() {
   const { db, hydrated, update } = useDemo();
@@ -94,7 +95,10 @@ function RealOrderDetailPage() {
           <div className="flex flex-wrap gap-2 items-center">
             <Badge tone={statusTone(order.status)}>{ORDER_STATUS_LABELS[order.status]}</Badge>
             <Badge tone={statusTone(order.paymentStatus)}>COD {order.paymentStatus}</Badge>
+            <span className="font-mono font-bold">{order.id}</span><CopyButton value={order.id} label="Copy ID" />
             <span className="text-sm text-charcoal/65">Placed {new Date(order.createdAt).toLocaleString("en-GB")}</span>
+            {order.claimedAt && <span className="w-full text-sm text-charcoal/65">Added to your account on {new Date(order.claimedAt).toLocaleDateString("en-GB")} with your claim code.</span>}
+            <span className="w-full text-sm text-charcoal/65">Ordered from your account for delivery to {order.customerName}.</span>
             {canCustomerCancel(order.status) && (
               <button type="button" className={btnGhost} disabled={busy} onClick={() => act("cancel")}>
                 Request cancellation
@@ -109,7 +113,7 @@ function RealOrderDetailPage() {
           <div className="grid gap-6 xl:grid-cols-2 items-start">
             <Card title="Status timeline"><OrderTimeline order={order} />
               <p className="mt-4 text-sm text-charcoal/65">Delivery: {deliveryChargeLabel(order)}.
-              Track this order any time at <Link href="/track-order" className="font-semibold text-primary-dark">Track Order</Link> with ID {order.id}.</p>
+              Track this order any time at <Link href={`/track-order?order=${encodeURIComponent(order.id)}&phone=${encodeURIComponent(order.phone)}`} className="font-semibold text-primary-dark">Track this order</Link> with ID {order.id}.</p>
             </Card>
             <Invoice order={order} real />
           </div>

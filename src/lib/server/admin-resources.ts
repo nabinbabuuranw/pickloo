@@ -274,11 +274,13 @@ export async function adminList(
     }
     case "customers":
       return query(
-        `SELECT clerk_user_id, MAX(customer_name) AS name, phone,
-                MAX(email) AS email, COUNT(*)::int AS orders,
+        `SELECT MAX(clerk_user_id) AS clerk_user_id, MAX(customer_name) AS name,
+                MAX(phone) AS phone, MAX(email) AS email, COUNT(*)::int AS orders,
                 COALESCE(SUM(total_paisa),0)::bigint AS total_paisa,
-                MAX(created_at) AS last_order_at
-           FROM orders GROUP BY clerk_user_id, phone
+                MAX(created_at) AS last_order_at,
+                BOOL_OR(clerk_user_id IS NOT NULL) AS registered
+           FROM orders
+          GROUP BY COALESCE(clerk_user_id, 'phone:' || phone)
           ORDER BY last_order_at DESC LIMIT 200`,
       );
     case "stats": {

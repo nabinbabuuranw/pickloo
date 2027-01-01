@@ -33,12 +33,14 @@ export const POLICIES: Record<"shipping" | "returns" | "privacy" | "terms", Poli
     title: "Privacy Policy",
     intro: "How Pickloo handles your personal information.",
     sections: [
-      { heading: "What we collect", body: ["When you order, we collect your name, phone number, email (if you give one) and delivery address so we can fulfil and confirm your order. If you create an account, sign-in is handled by our authentication provider (Clerk). Support messages and newsletter sign-ups store what you send us."] },
-      { heading: "How we use it", body: ["Your details are used to process orders, confirm delivery by phone, provide support, and, only if you subscribed, send store news. We do not sell your personal information."] },
+      { heading: "What we hold", body: ["For every order we hold your name, phone number, email (if you give one), delivery address, the items and totals. If you create an account, we also hold your sign-in email and the link between your account and your orders, so your order history is there when you sign in. Sign-in is run by Clerk, our authentication provider — Clerk holds your password, not Pickloo. Support messages and newsletter sign-ups store what you send us."] },
+      { heading: "Why we hold it", body: ["To deliver and confirm your order, to keep your order history, to answer support questions, and to keep the sales records our accounts need. Only if you subscribed do we send store news. We do not sell your personal information."] },
+      { heading: "How long we keep it", body: ["Order and payment records are kept as long as our accounts and tax records require. Your account profile is kept until you ask us to close it. Support messages are kept for 2 years. If you close your account, the account and its sign-in are deleted, and the order rows are kept for the finance record with your name, phone and address replaced, so the money trail survives without your personal details."] },
+      { heading: "Who else sees it", body: ["Clerk (sign-in), Neon (database), Vercel (hosting), Resend (order emails, when configured), Meta/WhatsApp (order notifications, when configured), and the AI provider used by the support chat (see below). We do not sell it."] },
       { heading: "Payments", body: ["Orders are Cash on Delivery. We do not collect or store card details on this website."] },
-      { heading: "Cookies and local storage", body: ["The site stores your cart and wishlist in your browser, and uses cookies needed for sign-in."] },
+      { heading: "Cookies and local storage", body: ["Your cart, wishlist, checkout draft and coupon live in your browser's local storage. Sign-in uses Clerk cookies."] },
       { heading: "Support chat", body: ["Our support chat is answered with the help of an AI model run by a third-party provider. The text of your messages is sent to that provider to generate a reply. Phone numbers and email addresses are removed from your message before it is sent, and the chat is not used to train any model. If you would rather not use it, call or email us instead."] },
-      { heading: "Your choices", body: ["To ask what information we hold about you, or to correct or delete it, contact us using the details below."] },
+      { heading: "Your choices", body: ["To ask what information we hold about you, to correct it, or to close your account, contact us at iconiquepickloo@gmail.com or WhatsApp +977 9716311232. We reply within 7 working days."] },
     ],
   },
   terms: {

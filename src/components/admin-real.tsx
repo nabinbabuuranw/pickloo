@@ -1070,7 +1070,7 @@ export function RealCustomersPage() {
           {data.map((c: any, i: number) => (
             <li key={i} className="py-3 flex flex-wrap justify-between gap-2">
               <span><strong>{c.name}</strong> · {c.phone}{c.email ? ` · ${c.email}` : ""}
-                {c.clerk_user_id ? " · registered" : " · guest"}</span>
+                {c.registered || c.clerk_user_id ? " · registered" : " · guest"}</span>
               <span>{c.orders} order(s) · {formatNpr(Number(c.total_paisa))}</span>
             </li>
           ))}

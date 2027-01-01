@@ -9,6 +9,7 @@ import {
 import { normaliseNepalMobile, type CheckoutInput } from "@/lib/validation";
 import type { RealOrder } from "@/lib/orders-shared";
 import { notify, notifyCustomerOrderConfirmation } from "./notifications";
+import { issueClaimCodeTx } from "./order-claim";
 import { notifyNewOrder } from "./notify-order";
 import { after } from "next/server";
 import { deliveryStatusForOrder } from "@/lib/roles";
@@ -78,6 +79,8 @@ function rowToOrder(row: any, items: any[], history: any[]): RealOrder {
     updatedAt: new Date(row.updated_at).toISOString(),
     archivedAt: row.archived_at ? new Date(row.archived_at).toISOString() : null,
     archivedBy: row.archived_by ?? null,
+    claimedAt: row.claimed_at ? new Date(row.claimed_at).toISOString() : null,
+    claimedVia: row.claimed_via ?? null,
   };
 }
 
@@ -109,7 +112,7 @@ export async function createOrder(
   idempotencyKey?: string,
   paymentMethod: "cod" | "esewa" | "khalti" | "fonepay" = "cod",
   deliveryAreaId?: number | null,
-): Promise<RealOrder> {
+): Promise<{ order: RealOrder; claimCode?: string }> {
   if (!normaliseNepalMobile(customer.phone))
     throw new Error("Enter a valid Nepal mobile number (e.g. 98XXXXXXXX)");
   // Idempotent retry: same key returns the original order, never a duplicate.
@@ -118,7 +121,7 @@ export async function createOrder(
       "SELECT id FROM orders WHERE idempotency_key = $1", [idempotencyKey]);
     if (existing.length > 0) {
       const order = await getOrderById(existing[0].id);
-      if (order) return order;
+      if (order) return { order }; // idempotent retry: code was shown once, never re-issued here
     }
   }
   const { products } = await getCatalogue({ bypassCache: true });
@@ -178,6 +181,7 @@ export async function createOrder(
   for (let attempt = 0; attempt < 5; attempt++) {
     const id = generateOrderId();
     const stockAlerts: LowStockAlert[] = [];
+    let claimCode: string | undefined;
     try {
       stockAlerts.length = 0; // a rolled-back attempt must not alert
       await withTransaction(async (client) => {
@@ -275,6 +279,9 @@ export async function createOrder(
             ? "Pre-order placed — Cash on Delivery, dispatch when batch is ready"
             : paymentMethod === "cod" ? "Order placed — Cash on Delivery" : `Order placed — awaiting ${paymentMethod} payment verification`],
         );
+        // Claim code in the same transaction: a guest order can later be
+        // added to an account (order ID + phone + code). Hash only stored.
+        claimCode = await issueClaimCodeTx(client, id);
         if (priced.couponCode)
           await client.query(
             `INSERT INTO coupon_usage (coupon_code, order_id, clerk_user_id, phone, email, discount_paisa)
@@ -308,18 +315,18 @@ export async function createOrder(
           id: order.id, customerName: order.customerName, email: order.email,
           totalPaisa: order.totalPaisa, paymentMethod,
           itemsLabel: order.items.map((i) => `${i.quantity} × ${i.name} ${i.weightGrams} gm${i.isPreorder ? " (pre-order)" : ""}`).join(", "),
-          hasPreorder: order.hasPreorder,
+          hasPreorder: order.hasPreorder, claimCode,
         }).catch(() => undefined);
       };
       try { after(notifyAll); } catch { void notifyAll(); }
-      return order;
+      return { order, claimCode };
     } catch (err: any) {
       if (err?.code === "23505" && idempotencyKey) {
         const existing = await query(
           "SELECT id FROM orders WHERE idempotency_key = $1", [idempotencyKey]);
         if (existing.length > 0) {
           const order = await getOrderById(existing[0].id);
-          if (order) return order;
+          if (order) return { order };
         }
       }
       if (err?.code === "23505" && err?.constraint === "orders_pkey" && attempt < 4) continue; // id collision only

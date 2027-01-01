@@ -9,6 +9,7 @@ import { clientKey, rateLimit } from "@/lib/server/ratelimit";
 import { initiatePayment, sweepExpiredPayments } from "@/lib/server/payments";
 import { StockLimitError } from "@/lib/server/stock";
 import { enabledGatewayNames } from "@/lib/server/gateway-settings";
+import { loginRequiredAtCheckout } from "@/lib/checkout-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,10 @@ export async function POST(req: Request) {
     return json({ error: "That payment method is not available right now. Please choose Cash on Delivery." }, 400);
   try {
     const user = await getSessionUser();
-    const order = await createOrder(
+    // Option A flag (default off = Option B guest checkout). Server-enforced.
+    if (loginRequiredAtCheckout() && !user)
+      return json({ error: "Sign in to place your order, so it shows up in your account and you can track it.", code: "LOGIN_REQUIRED" }, 401);
+    const { order, claimCode } = await createOrder(
       parsed.data.customer,
       parsed.data.items,
       parsed.data.couponCode ?? "",
@@ -70,14 +74,14 @@ export async function POST(req: Request) {
       parsed.data.deliveryAreaId ?? null,
     );
     if (method === "cod" || order.paymentStatus === "paid")
-      return json({ order }, 201);
+      return json({ order, claimCode }, 201);
     try {
       const payment = await initiatePayment(order, method);
-      return json({ order, payment }, 201);
+      return json({ order, claimCode, payment }, 201);
     } catch (err) {
       // Order exists as payment_pending; customer retries payment,
       // never a fake success. Stock already deducted once.
-      return json({ order, paymentError: err instanceof Error ? err.message
+      return json({ order, claimCode, paymentError: err instanceof Error ? err.message
         : "Payment could not be started. Please retry." }, 201);
     }
   } catch (err) {

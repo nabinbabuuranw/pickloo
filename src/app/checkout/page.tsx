@@ -8,6 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MOTION, motionTransition } from "@/lib/motion";
 import { MoneyValue } from "@/components/motion/money-value";
 import { LoadingLoop } from "@/components/loading-loop";
+import { CopyButton } from "@/components/copy-button";
 import { PRODUCTS } from "@/lib/products";
 import {
   NEPAL_PROVINCES,
@@ -59,6 +60,8 @@ export default function CheckoutPage() {
   const demo = mode === "demo";
   const [couponInput, setCouponInput] = useState(couponCode);
   const [createdOrder, setCreatedOrder] = useState<DemoOrder | RealOrder | null>(null);
+  const [claimCode, setClaimCode] = useState("");
+  const [loginGate, setLoginGate] = useState(false);
   const [placing, setPlacing] = useState(false);
   // Checkmark only after the server confirms a real order exists.
   const [succeeded, setSucceeded] = useState(false);
@@ -92,6 +95,23 @@ export default function CheckoutPage() {
         window.localStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify(draft));
     } catch { /* blocked storage: draft simply does not persist */ }
   }, [draft, draftRestored]);
+  useEffect(() => {
+    if (!draftRestored) return;
+    // Signed-in prefill (name/email/verified phone) into EMPTY fields only;
+    // never overwrite the draft or what the buyer typed. Also reads the
+    // Option A gate flag (default off = guest checkout).
+    fetch("/api/me/role").then((r) => r.json()).then((me) => {
+      if (me?.loginRequiredAtCheckout && !me?.signedIn) setLoginGate(true);
+      if (!me?.signedIn) return;
+      setDraft((d) => ({
+        ...d,
+        fullName: d.fullName || me.name || "",
+        email: d.email || me.email || "",
+        phone: d.phone || me.phone || "",
+      }));
+    }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftRestored]);
   function updateDraft<K extends keyof CheckoutDraft>(field: K, value: CheckoutDraft[K]) {
     setDraft((d) => ({ ...d, [field]: value }));
   }
@@ -282,12 +302,14 @@ export default function CheckoutPage() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
+          if (data.code === "LOGIN_REQUIRED") setLoginGate(true);
           const lineNote = Array.isArray(data.lines) && data.lines.length
             ? ` Reduce: ${data.lines.map((l: { name: string; cap: number }) => `${l.name} to ${l.cap}`).join(", ")}.`
             : "";
           setOrderError((data.error ?? "Could not place the order. Please try again or call us.") + lineNote);
           return;
         }
+        if (data.claimCode) setClaimCode(String(data.claimCode));
         if (data.payment) {
           const pay = data.payment;
           clearCart(); removeCoupon(); clearCheckoutDraft();
@@ -416,6 +438,16 @@ export default function CheckoutPage() {
       </div>
       )}
 
+      {!submitted && loginGate && (
+        <div role="status" className="mb-6 rounded-2xl border border-line bg-white p-6">
+          <p className="font-extrabold">Sign in to place your order</p>
+          <p className="mt-1 text-sm text-charcoal/70">Your account keeps your order history and your order ID, so you can track it. Your cart and details stay saved here.</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href="/login?next=/checkout" className="inline-flex min-h-11 items-center rounded-full bg-primary-dark px-5 text-sm font-semibold text-white">Sign in or create an account</Link>
+            <Link href="/shop" className="inline-flex min-h-11 items-center rounded-full border border-line px-5 text-sm font-semibold">Continue shopping</Link>
+          </div>
+        </div>
+      )}
       {!submitted && preorderSummary.copy && (
         <div role="status" className="mb-6 rounded-2xl border border-secondary-dark/30 bg-secondary-soft p-4 text-sm text-secondary-dark">
           <p className="font-semibold">{preorderSummary.mixed ? "Mixed cart: in-stock + pre-order jars" : "Pre-order"}</p>
@@ -448,7 +480,18 @@ export default function CheckoutPage() {
             )}
           </p>
           {createdOrder && (
-            <p className="mt-4 text-lg">{real ? "Order ID" : "Demo order ID"}: <strong className="text-primary-dark">{createdOrder.id}</strong></p>
+            <div className="mt-4 space-y-2">
+              <p className="text-lg">{real ? "Order ID" : "Demo order ID"}: <strong className="font-mono text-primary-dark">{createdOrder.id}</strong>{" "}
+                <CopyButton value={createdOrder.id} label="Copy ID" /></p>
+              {real && claimCode && (
+                <div className="rounded-2xl border border-line bg-warm p-4">
+                  <p>Claim code: <strong className="font-mono text-lg tracking-widest">{claimCode}</strong>{" "}
+                    <CopyButton value={claimCode} label="Copy code" /></p>
+                  <p className="mt-1 text-sm text-charcoal/70">Keep this code. With your order ID and phone number it lets you put this order in an account later, so you can find it again.</p>
+                  <Link href="/account/orders" className="mt-2 inline-block text-sm font-semibold text-primary-dark underline">Add it to my account</Link>
+                </div>
+              )}
+            </div>
           )}
           <dl className="mt-6 grid gap-3 sm:grid-cols-2 text-sm">
             <div><dt className="text-charcoal/65">Name</dt><dd className="font-semibold">{submitted.fullName}</dd></div>

@@ -133,29 +133,29 @@ export async function notifyOwnerNewOrder(order: {
   return { inApp: admins.length > 0, email: anySent ? "sent" : "failed" };
 }
 
-export async function listNotifications(user: { userId: string; email: string }) {
+export async function listNotifications(user: { userId: string; email: string; emailVerified?: boolean }) {
   return query(
     `SELECT id, title, body, is_read, created_at FROM notifications
-      WHERE clerk_user_id = $1 OR (email <> '' AND lower(email) = lower($2))
+      WHERE clerk_user_id = $1 OR ($3 AND email <> '' AND lower(email) = lower($2))
       ORDER BY created_at DESC LIMIT 100`,
-    [user.userId, user.email],
+    [user.userId, user.email, Boolean(user.emailVerified)],
   );
 }
 
 export async function markNotificationsRead(
-  user: { userId: string; email: string }, id?: number,
+  user: { userId: string; email: string; emailVerified?: boolean }, id?: number,
 ) {
   if (id) {
     await query(
       `UPDATE notifications SET is_read = true WHERE id = $1
-        AND (clerk_user_id = $2 OR lower(email) = lower($3))`,
-      [id, user.userId, user.email],
+        AND (clerk_user_id = $2 OR ($4 AND lower(email) = lower($3)))`,
+      [id, user.userId, user.email, Boolean(user.emailVerified)],
     );
   } else {
     await query(
       `UPDATE notifications SET is_read = true
-        WHERE clerk_user_id = $1 OR (email <> '' AND lower(email) = lower($2))`,
-      [user.userId, user.email],
+        WHERE clerk_user_id = $1 OR ($3 AND email <> '' AND lower(email) = lower($2))`,
+      [user.userId, user.email, Boolean(user.emailVerified)],
     );
   }
 }
@@ -197,7 +197,7 @@ export async function notifyOwnerNewTicket(ticket: {
  * customer email on the order. Never claims sent when not configured. */
 export async function notifyCustomerOrderConfirmation(order: {
   id: string; customerName: string; email?: string; totalPaisa: number;
-  itemsLabel?: string; paymentMethod?: string; hasPreorder?: boolean;
+  itemsLabel?: string; paymentMethod?: string; hasPreorder?: boolean; claimCode?: string;
 }): Promise<"sent" | "not-configured" | "no-email" | "failed"> {
   const online = Boolean(order.paymentMethod && order.paymentMethod !== "cod");
   const methodLabel = !online ? "Cash on Delivery"
@@ -225,6 +225,7 @@ export async function notifyCustomerOrderConfirmation(order: {
             : `Your PICKLOO order ${order.id} is confirmed.`,
           order.itemsLabel ? `Items: ${order.itemsLabel}` : "",
           `Total (${methodLabel}): Rs. ${(order.totalPaisa / 100).toLocaleString("en-IN")}`,
+          order.claimCode ? `Keep your claim code ${order.claimCode}. With your order ID and phone number it lets you put this order in an account later.` : "",
           online ? "Your payment is being verified with the provider; we will call you to confirm delivery. Track with your order ID and phone number on pickloo.vercel.app/track-order." : "We will call you to confirm delivery. Track with your order ID and phone number on pickloo.vercel.app/track-order.",
         ].filter(Boolean).join("\n"),
       }),
