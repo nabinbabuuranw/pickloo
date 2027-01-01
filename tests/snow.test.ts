@@ -108,3 +108,14 @@ describe("snow layer wiring", () => {
     expect(block).toContain("@media print");
   });
 });
+
+describe("telegram-style glyph snow", () => {
+  it("mixes detailed glyphs with tiny dots, slow fall", () => {
+    expect(SNOW.dotShare).toBeGreaterThan(0.3);
+    expect(SNOW.dotShare).toBeLessThan(0.6);
+    expect(SNOW.maxGlyphPx).toBeLessThanOrEqual(16);
+    expect(SNOW.maxFallPx).toBeLessThanOrEqual(45);
+    expect(component).toContain("drawGlyph");
+    expect(component).toContain("arm < 6");
+  });
+});

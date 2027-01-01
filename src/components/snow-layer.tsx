@@ -15,9 +15,10 @@ import {
  * globals.css puts it under every box on the site.
  */
 type Flake = {
-  x: number; y: number; r: number; vy: number;
+  x: number; y: number; size: number; vy: number;
   driftPx: number; driftS: number; phase: number;
-  alpha: number; sprite: 0 | 1;
+  alpha: number; sprite: number; // 0-2 glyph variants, 3 = tiny dot
+  rot: number; rotSpeed: number;
 };
 
 type NavigatorHints = Navigator & {
@@ -25,25 +26,92 @@ type NavigatorHints = Navigator & {
   connection?: { saveData?: boolean };
 };
 
-/** White, then brand gold (#c9a227): the two tones that read on warm cream. */
-const SPRITE_TINTS = ["255,255,255", "201,162,39"] as const;
+/**
+ * Pre-rendered sprites (drawn once, blitted per frame — cheap):
+ * three detailed 6-arm snowflake glyphs like Telegram's winter effect,
+ * plus one tiny dot. White stroke with a soft warm shadow baked in so
+ * flakes read on both the dark hero and the cream sections.
+ */
+function drawGlyph(g: CanvasRenderingContext2D, size: number, variant: number) {
+  // Two passes: warm dark underlay offset 1px (reads on cream), white on top.
+  glyphPaths(g, size, variant, "rgba(70,45,20,0.35)", 1);
+  glyphPaths(g, size, variant, "rgba(255,255,255,1)", 0);
+}
+
+function glyphPaths(g: CanvasRenderingContext2D, size: number, variant: number, stroke: string, dy0: number) {
+  const c = size / 2;
+  const R = size * 0.42;
+  g.strokeStyle = stroke;
+  g.lineWidth = Math.max(2, size * 0.055);
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.save();
+  g.translate(0, dy0);
+  const branchAt = variant === 1 ? [0.38, 0.6, 0.8] : [0.45, 0.7];
+  for (let arm = 0; arm < 6; arm++) {
+    const a = (arm * Math.PI) / 3;
+    const dx = Math.cos(a), dy = Math.sin(a);
+    g.beginPath();
+    g.moveTo(c, c);
+    g.lineTo(c + dx * R, c + dy * R);
+    g.stroke();
+    for (const t of branchAt) {
+      const bx = c + dx * R * t, by = c + dy * R * t;
+      const len = R * (variant === 2 ? 0.3 : 0.36) * (1.15 - t);
+      for (const side of [-1, 1]) {
+        const ba = a + side * (Math.PI / 4.5);
+        g.beginPath();
+        g.moveTo(bx, by);
+        g.lineTo(bx + Math.cos(ba) * len, by + Math.sin(ba) * len);
+        g.stroke();
+      }
+    }
+    if (variant !== 1) { // forked tip
+      const tx = c + dx * R, ty = c + dy * R;
+      for (const side of [-1, 1]) {
+        const ba = a + side * (Math.PI / 3.2);
+        g.beginPath();
+        g.moveTo(tx, ty);
+        g.lineTo(tx + Math.cos(ba) * R * 0.16, ty + Math.sin(ba) * R * 0.16);
+        g.stroke();
+      }
+    }
+  }
+  // centre hexagon
+  g.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3 + Math.PI / 6;
+    const px = c + Math.cos(a) * R * 0.18, py = c + Math.sin(a) * R * 0.18;
+    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+  }
+  g.closePath();
+  g.stroke();
+  g.restore();
+}
 
 function buildSprites(size: number): HTMLCanvasElement[] {
   const out: HTMLCanvasElement[] = [];
-  for (const tint of SPRITE_TINTS) {
+  for (let variant = 0; variant < 3; variant++) {
     const sprite = document.createElement("canvas");
     sprite.width = size;
     sprite.height = size;
     const g = sprite.getContext("2d");
-    if (!g) continue;
-    const gradient = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    gradient.addColorStop(0, `rgba(${tint},1)`);
-    gradient.addColorStop(0.45, `rgba(${tint},0.5)`);
-    gradient.addColorStop(1, `rgba(${tint},0)`);
-    g.fillStyle = gradient;
-    g.fillRect(0, 0, size, size);
+    if (g) drawGlyph(g, size, variant);
     out.push(sprite);
   }
+  const dot = document.createElement("canvas");
+  dot.width = size;
+  dot.height = size;
+  const g = dot.getContext("2d");
+  if (g) {
+    const gradient = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    gradient.addColorStop(0, "rgba(255,255,255,1)");
+    gradient.addColorStop(0.5, "rgba(255,255,255,0.85)");
+    gradient.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, size, size);
+  }
+  out.push(dot);
   return out;
 }
 
@@ -89,17 +157,26 @@ export function SnowLayer() {
       canvas!.height = Math.round(h * dpr);
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       const count = snowCount(w, h, quality === "low");
-      flakes = Array.from({ length: count }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        r: SNOW.minRadiusPx + Math.random() * (SNOW.maxRadiusPx - SNOW.minRadiusPx),
-        vy: SNOW.minFallPx + Math.random() * (SNOW.maxFallPx - SNOW.minFallPx),
-        driftPx: SNOW.minDriftPx + Math.random() * (SNOW.maxDriftPx - SNOW.minDriftPx),
-        driftS: SNOW.minDriftS + Math.random() * (SNOW.maxDriftS - SNOW.minDriftS),
-        phase: Math.random() * Math.PI * 2,
-        alpha: SNOW.minAlpha + Math.random() * (SNOW.maxAlpha - SNOW.minAlpha),
-        sprite: (Math.random() < SNOW.goldShare ? 1 : 0) as 0 | 1,
-      }));
+      flakes = Array.from({ length: count }, () => {
+        const isDot = Math.random() < SNOW.dotShare;
+        return {
+          x: Math.random() * w,
+          y: Math.random() * h,
+          size: isDot
+            ? SNOW.minDotPx + Math.random() * (SNOW.maxDotPx - SNOW.minDotPx)
+            : SNOW.minGlyphPx + Math.random() * (SNOW.maxGlyphPx - SNOW.minGlyphPx),
+          vy: SNOW.minFallPx + Math.random() * (SNOW.maxFallPx - SNOW.minFallPx),
+          driftPx: SNOW.minDriftPx + Math.random() * (SNOW.maxDriftPx - SNOW.minDriftPx),
+          driftS: SNOW.minDriftS + Math.random() * (SNOW.maxDriftS - SNOW.minDriftS),
+          phase: Math.random() * Math.PI * 2,
+          alpha: isDot
+            ? 0.35 + Math.random() * 0.45
+            : SNOW.minAlpha + Math.random() * (SNOW.maxAlpha - SNOW.minAlpha),
+          sprite: isDot ? 3 : Math.floor(Math.random() * 3),
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() * 2 - 1) * SNOW.maxRotateRadS,
+        };
+      });
       sprites = buildSprites(SNOW.spritePx);
     }
 
@@ -113,10 +190,20 @@ export function SnowLayer() {
           f.x = Math.random() * w;
         }
         const drift = Math.sin((now / 1000) * ((Math.PI * 2) / f.driftS) + f.phase) * f.driftPx;
-        const size = f.r * 5;
         ctx!.globalAlpha = f.alpha;
         const sprite = sprites[f.sprite] ?? sprites[0];
-        if (sprite) ctx!.drawImage(sprite, f.x + drift - size / 2, f.y - size / 2, size, size);
+        if (!sprite) continue;
+        if (f.sprite === 3) {
+          const size = f.size * 2.4; // gradient sprite, core reads ~size
+          ctx!.drawImage(sprite, f.x + drift - size / 2, f.y - size / 2, size, size);
+        } else {
+          f.rot += f.rotSpeed * dt;
+          ctx!.save();
+          ctx!.translate(f.x + drift, f.y);
+          ctx!.rotate(f.rot);
+          ctx!.drawImage(sprite, -f.size / 2, -f.size / 2, f.size, f.size);
+          ctx!.restore();
+        }
       }
       ctx!.globalAlpha = 1;
 
