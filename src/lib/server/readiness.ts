@@ -1,6 +1,6 @@
 import { paymentGatewayNames } from "./payments";
 import { query } from "./db";
-import { notificationChannels } from "./notify-order";
+import { missingNotificationVars, notificationChannels } from "./notify-order";
 import { minOrderTotalPaisa } from "@/lib/delivery";
 import { listDeliveryAreas } from "./delivery-areas";
 import { SITE } from "@/lib/site";
@@ -23,6 +23,10 @@ export async function getReadiness(): Promise<{
   items: ReadinessItem[];
   counts: { done: number; notDone: number; ownerConfirm: number; total: number };
 }> {
+  const lastAttempts = await query(
+    `SELECT DISTINCT ON (kind) kind, status, detail, created_at FROM email_attempts
+     WHERE kind IN ('owner-order','owner-telegram','owner-whatsapp') ORDER BY kind, created_at DESC`,
+  ).catch(() => []);
   const [products, coupons, orders, areas, staff] = await Promise.all([
     query("SELECT * FROM products WHERE is_active ORDER BY weight_grams"),
     query("SELECT code, is_active FROM coupons"),
@@ -139,12 +143,14 @@ export async function getReadiness(): Promise<{
     {
       label: "Owner new-order email notification (+ Telegram / WhatsApp)",
       done: (() => { const c = notificationChannels(); return c.email || c.telegram || c.whatsapp; })(),
-      detail: (() => { const c = notificationChannels();
-        const on = [c.email && "email", c.telegram && "Telegram", c.whatsapp && "WhatsApp"].filter(Boolean).join(", ");
-        return on
-          ? `Configured: ${on} (in-app notification always on).`
-          : "In-app notification to ADMIN_EMAILS is on. Email pending Resend env (RESEND_API_KEY, ORDER_NOTIFICATION_TO, ORDER_NOTIFICATION_FROM); Telegram pending TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID; WhatsApp pending Meta verification + WHATSAPP_* env.";
-      })(),
+      detail: (["email","telegram","whatsapp"] as const).map((ch) => {
+        const missing = missingNotificationVars(ch);
+        const kind = ch === "email" ? "owner-order" : `owner-${ch}`;
+        const last: any = lastAttempts.find((a: any) => a.kind === kind);
+        const lastTxt = last ? `last: ${last.status}${last.detail ? ` (${last.detail})` : ""} ${new Date(last.created_at).toISOString().slice(0,16).replace("T"," ")}` : "no attempt logged yet";
+        return `${ch}: ${missing.length ? `missing ${missing.join(", ")}` : "configured"}; ${lastTxt}`;
+      }).join(" · ") + " (in-app always on)",
+      href: "/admin/settings", action: "Recipients",
     },
     {
       label: "Site URL / SEO canonical",

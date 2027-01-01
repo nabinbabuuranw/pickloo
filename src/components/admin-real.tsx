@@ -42,7 +42,7 @@ export async function adminSend(method: string, url: string, body?: unknown) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? "Request failed");
+  if (!res.ok) { const e:any=new Error(data.error ?? "Request failed"); e.state=data.state; e.detail=data.detail; throw e; }
   return data;
 }
 

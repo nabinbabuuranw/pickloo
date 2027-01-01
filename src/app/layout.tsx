@@ -10,9 +10,8 @@ import { DemoProvider } from "@/components/demo-provider";
 import { SITE } from "@/lib/site";
 import { PageTransition } from "@/components/page-transition";
 import { ScrollProgress } from "@/components/scroll-progress";
-import { NewYearBar } from "@/components/new-year-bar";
 import { NewYearWish } from "@/components/new-year-wish";
-import { countdownLabel, newYearPhase } from "@/lib/new-year";
+import { newYearPhase } from "@/lib/new-year";
 import { SnowLayer } from "@/components/snow-layer";
 
 export const metadata: Metadata = {
@@ -109,9 +108,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body className="min-h-screen flex flex-col">
-        <script
-          dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("pickloo-ny2027-dismissed"))document.documentElement.dataset.nyDismissed="1"}catch(e){}` }}
-        />
         <ScrollProgress />
         <noscript><style>{`[data-motion]{opacity:1!important;transform:none!important;filter:none!important;clip-path:none!important}`}</style></noscript>
         <script
@@ -128,7 +124,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <DemoProvider>
           <StoreProvider>
             <div data-page-shell className="flex flex-1 flex-col">
-              {nyPhase !== "off" && <NewYearBar phase={nyPhase} initialLabel={countdownLabel()} />}
               {nyPhase !== "off" && <NewYearWish />}
               <Header />
               <div className="flex-1"><PageTransition>{children}</PageTransition></div>

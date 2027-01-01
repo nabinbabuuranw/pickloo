@@ -17,7 +17,7 @@ describe("New Year wish toast", () => {
   });
   it("runs once and stays inside the corner", () => {
     expect(src).toContain("AUTO_DISMISS_MS = 8000");
-    expect(css).toContain("html[data-ny-dismissed=\"1\"] [data-new-year-bar]");
+    expect(css).not.toContain("[data-new-year-bar]");
     expect(css).toContain("[data-new-year-wish]");
     expect(css).toContain("right: 5.5rem;");
     expect((css.match(/@keyframes ny-/g) || []).length).toBe(4);

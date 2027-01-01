@@ -43,6 +43,29 @@ export function whatsappConfigured(env: Env = process.env): boolean {
   );
 }
 
+/** Missing env var NAMES per channel (never values) for diagnostics. */
+export function missingNotificationVars(channel: "email"|"telegram"|"whatsapp", env: Env = process.env): string[] {
+  const need: Record<string,string[]> = {
+    email: ["RESEND_API_KEY","ORDER_NOTIFICATION_TO","ORDER_NOTIFICATION_FROM"],
+    telegram: ["TELEGRAM_BOT_TOKEN","TELEGRAM_CHAT_ID"],
+    whatsapp: ["WHATSAPP_TOKEN","WHATSAPP_PHONE_NUMBER_ID"],
+  };
+  return need[channel].filter((k)=>!env[k]?.trim() && !(k==="ORDER_NOTIFICATION_TO" && env.ORDER_NOTIFICATION_EMAIL?.trim()));
+}
+
+/** Provider error body -> "Label 400 code: message" (truncated, no secrets). */
+export async function providerError(label: string, res: Response): Promise<string> {
+  let extra = "";
+  try {
+    const body = await res.clone().json() as any;
+    const e = body?.error ?? body;
+    const code = e?.code ?? e?.error_code ?? body?.error_code;
+    const msg = e?.message ?? e?.description ?? body?.message;
+    extra = [code!=null?String(code):"", msg?String(msg):""].filter(Boolean).join(": ");
+  } catch { /* non-JSON body: status only */ }
+  return `${label} ${res.status}${extra?` ${extra}`:""}`.slice(0,180);
+}
+
 /** Booleans only — never a secret, prefix or length. */
 export function notificationChannels(env: Env = process.env): NotificationChannels {
   return {
@@ -84,7 +107,7 @@ export async function sendTelegram(
       }),
     },
   );
-  if (!res.ok) throw new Error(`Telegram ${res.status}`);
+  if (!res.ok) throw new Error(await providerError("Telegram", res));
 }
 
 export type WhatsAppSendResult = { to: string; ok: boolean; error?: string };
@@ -130,7 +153,7 @@ export async function sendWhatsApp(
           }),
         },
       );
-      if (!res.ok) throw new Error(`WhatsApp ${res.status}`);
+      if (!res.ok) throw new Error(await providerError("WhatsApp", res));
       await log?.("owner-whatsapp", notice.id, "sent", `...${to.slice(-4)}`);
       results.push({ to, ok: true });
     } catch (err) {
@@ -187,12 +210,19 @@ export async function notifyNewOrder(
   const delayMs = deps.delayMs ?? 2000;
   const rows = deps.recipients ?? await loadRecipientsSafe();
   await Promise.all((deps.transports ?? TRANSPORTS).map(async (t) => {
-    if (!t.enabled(env)) return;
+    if (!t.enabled(env)) {
+      await log(`owner-${t.name}`, notice.id, "skipped", `missing ${missingNotificationVars(t.name, env).join(", ")}`);
+      return;
+    }
     try {
       await t.send(notice, env, fetchFn, rows);
       if (t.name !== "email" && t.name !== "whatsapp") await log(`owner-${t.name}`, notice.id, "sent");
     } catch (first) {
-      if (!t.retry) return;
+      if (!t.retry) {
+        const detail = first instanceof Error ? first.message : "failed";
+        await log(`owner-${t.name}`, notice.id, "failed", detail.slice(0, 160));
+        return;
+      }
       await new Promise((r) => setTimeout(r, delayMs));
       try {
         await t.send(notice, env, fetchFn, rows);

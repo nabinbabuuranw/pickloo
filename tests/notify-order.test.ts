@@ -89,3 +89,26 @@ describe("order notification channels", () => {
       expect(env).toContain(`${n}=`);
   });
 });
+
+describe("notification diagnostics", () => {
+  it("names missing vars per channel, never values", async () => {
+    const { missingNotificationVars } = await import("@/lib/server/notify-order");
+    expect(missingNotificationVars("whatsapp", {})).toEqual(["WHATSAPP_TOKEN","WHATSAPP_PHONE_NUMBER_ID"]);
+    expect(missingNotificationVars("telegram", {TELEGRAM_BOT_TOKEN:"x"})).toEqual(["TELEGRAM_CHAT_ID"]);
+    expect(missingNotificationVars("email", {RESEND_API_KEY:"k",ORDER_NOTIFICATION_EMAIL:"a@b.c",ORDER_NOTIFICATION_FROM:"f"})).toEqual([]);
+  });
+  it("provider error carries code and message", async () => {
+    const { providerError } = await import("@/lib/server/notify-order");
+    const res = new Response(JSON.stringify({error:{code:131030,message:"Recipient not in allowed list"}}),{status:400});
+    expect(await providerError("WhatsApp", res)).toContain("131030");
+    expect(await providerError("WhatsApp", new Response("{}",{status:500}))).toBe("WhatsApp 500");
+  });
+  it("skipped transports log missing vars", async () => {
+    const logs:any[]=[];
+    await notifyNewOrder({id:"PKL-T",customerName:"T",phone:"98",totalPaisa:100},
+      {env:{},recipients:[],log:async(...a:any[])=>{logs.push(a)},transports:undefined,fetchFn:fetch,delayMs:0});
+    const skipped=logs.filter(l=>l[2]==="skipped");
+    expect(skipped.map(l=>l[0])).toContain("owner-whatsapp");
+    expect(skipped.find(l=>l[0]==="owner-whatsapp")[3]).toContain("WHATSAPP_TOKEN");
+  });
+});

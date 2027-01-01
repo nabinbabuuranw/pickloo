@@ -32,7 +32,7 @@ describe("notification recipients",()=>{
   for(const s of ["iconiquepickloo@gmail.com","9779716311232","48459080527"]) expect(m).toContain(s);
   expect(readFileSync("src/components/admin-modules.tsx","utf8")).toContain("NotificationRecipientsCard");
   const test=readFileSync("src/app/api/admin/notification-recipients/test/route.ts","utf8");
-  expect(test).toContain("not configured yet"); expect(test).toContain("rateLimit");
+  expect(test).toContain("not-configured"); expect(test).toContain("rateLimit");
   expect(readFileSync("src/app/api/admin/notification-recipients/route.ts","utf8")).toContain("requireAdmin");
  });
 });

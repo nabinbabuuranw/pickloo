@@ -51,7 +51,7 @@ export async function findRecipient(channel: RecipientChannel, value: string): P
   return rows[0] ? toRecipient(rows[0]) : null;
 }
 export async function loadRecipientsSafe(): Promise<Recipient[]> {
-  try { return await listRecipients(); } catch { return []; }
+  try { return await listRecipients(); } catch (e) { console.warn("[pickloo] recipients load failed, env fallback", e instanceof Error ? e.message : e); return []; }
 }
 /** Inserts only. A duplicate is a 409 in the route, never a silent overwrite. */
 export async function addRecipient(channel: RecipientChannel, value: string, label: string): Promise<Recipient> {

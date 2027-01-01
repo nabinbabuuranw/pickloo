@@ -128,9 +128,9 @@ export function NotificationRecipientsCard() {
     setListStatus(null);
     try {
       const d = await adminSend("POST", "/api/admin/notification-recipients/test", { id: r.id });
-      setListStatus({ tone: "ok", text: d.message ?? "Test sent." });
-    } catch (err) {
-      setListStatus({ tone: "error", text: err instanceof Error ? err.message : "Test failed" });
+      setListStatus({ tone: "ok", text: `${d.state ?? "sent"}: ${d.message ?? "Test sent."}${d.detail ? ` (${d.detail})` : ""}` });
+    } catch (err: any) {
+      setListStatus({ tone: "error", text: `${err?.state ?? "failed"}: ${err instanceof Error ? err.message : "Test failed"}${err?.detail ? ` [${err.detail}]` : ""}` });
     }
   }
 

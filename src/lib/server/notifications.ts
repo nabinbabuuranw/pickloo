@@ -8,7 +8,16 @@ export async function logEmailAttempt(kind: string, reference: string, status: s
       "INSERT INTO email_attempts (kind, reference, status, detail) VALUES ($1,$2,$3,$4)",
       [kind, reference, status, detail.slice(0, 200)],
     );
-  } catch { /* logging must never break commerce */ }
+  } catch (e) { console.warn("[pickloo] email_attempts log failed", e instanceof Error ? e.message : e); }
+}
+
+export function missingEmailVars(env: Record<string,string|undefined> = process.env): string[] {
+  const t = ownerEmailTarget(env);
+  return [!t.apiKey && "RESEND_API_KEY", !t.to && "ORDER_NOTIFICATION_TO", !t.from && "ORDER_NOTIFICATION_FROM"].filter(Boolean) as string[];
+}
+async function resendError(res: Response): Promise<string> {
+  let extra=""; try { const b:any=await res.clone().json(); extra=[b?.name,b?.message].filter(Boolean).join(": "); } catch {}
+  return `Resend ${res.status}${extra?` ${extra}`:""}`.slice(0,180);
 }
 
 /** Owner/admin addresses from ADMIN_EMAILS (comma-separated env). */
@@ -29,8 +38,8 @@ export async function notify(input: {
       [input.clerkUserId ?? null, (input.email ?? "").toLowerCase(),
        input.title, input.body ?? ""],
     );
-  } catch {
-    // notifications must never break commerce
+  } catch (e) {
+    console.warn("[pickloo] in-app notification insert failed", e instanceof Error ? e.message : e);
   }
 }
 
@@ -82,7 +91,7 @@ export async function notifyOwnerNewOrder(order: {
     console.info(
       `[pickloo] owner email not sent for order ${order.id}: Resend env not configured (need RESEND_API_KEY, ORDER_NOTIFICATION_TO, ORDER_NOTIFICATION_FROM; in-app only)`,
     );
-    await logEmailAttempt("owner-order", order.id, "not-configured");
+    await logEmailAttempt("owner-order", order.id, "skipped", `missing ${missingEmailVars().join(", ") || "recipients"}`);
     return { inApp: admins.length > 0, email: "not-configured" };
   }
   let anySent = false;
@@ -115,7 +124,7 @@ export async function notifyOwnerNewOrder(order: {
         `[pickloo] owner email failed for order ${order.id}: Resend responded ${res.status}`,
       );
     if (res.ok) anySent = true;
-    await logEmailAttempt("owner-order", order.id, res.ok ? "sent" : "failed", res.ok ? "" : `Resend ${res.status}`);
+    await logEmailAttempt("owner-order", order.id, res.ok ? "sent" : "failed", res.ok ? "" : await resendError(res));
   } catch {
     console.warn(`[pickloo] owner email failed for order ${order.id}: network error`);
     await logEmailAttempt("owner-order", order.id, "failed", "network error");
@@ -161,7 +170,7 @@ export async function notifyOwnerNewTicket(ticket: {
       body: `${ticket.subject} — ${ticket.name} (${ticket.email}). Open /admin/tickets.` });
   if (!ownerEmailConfigured()) {
     console.info(`[pickloo] owner ticket email not sent for ${ticket.id}: Resend env not configured (in-app only)`);
-    await logEmailAttempt("owner-ticket", ticket.id, "not-configured");
+    await logEmailAttempt("owner-ticket", ticket.id, "skipped", `missing ${missingEmailVars().join(", ")}`);
     return { inApp: admins.length > 0, email: "not-configured" };
   }
   try {
@@ -176,7 +185,7 @@ export async function notifyOwnerNewTicket(ticket: {
         text: `New support ticket ${ticket.id}\n${ticket.subject}\nFrom: ${ticket.name} (${ticket.email})\nReply: /admin/tickets/${ticket.id}`,
       }),
     });
-    await logEmailAttempt("owner-ticket", ticket.id, res.ok ? "sent" : "failed", res.ok ? "" : `Resend ${res.status}`);
+    await logEmailAttempt("owner-ticket", ticket.id, res.ok ? "sent" : "failed", res.ok ? "" : await resendError(res));
     return { inApp: admins.length > 0, email: res.ok ? "sent" : "failed" };
   } catch {
     await logEmailAttempt("owner-ticket", ticket.id, "failed", "network error");
@@ -198,7 +207,7 @@ export async function notifyCustomerOrderConfirmation(order: {
   if (!to) { await logEmailAttempt("customer-order", order.id, "no-email"); return "no-email"; }
   if (!ownerEmailConfigured()) {
     console.info(`[pickloo] customer confirmation not sent for order ${order.id}: Resend env not configured`);
-    await logEmailAttempt("customer-order", order.id, "not-configured");
+    await logEmailAttempt("customer-order", order.id, "skipped", `missing ${missingEmailVars().join(", ")}`);
     return "not-configured";
   }
   try {
@@ -220,7 +229,7 @@ export async function notifyCustomerOrderConfirmation(order: {
         ].filter(Boolean).join("\n"),
       }),
     });
-    await logEmailAttempt("customer-order", order.id, res.ok ? "sent" : "failed", res.ok ? "" : `Resend ${res.status}`);
+    await logEmailAttempt("customer-order", order.id, res.ok ? "sent" : "failed", res.ok ? "" : await resendError(res));
     return res.ok ? "sent" : "failed";
   } catch { await logEmailAttempt("customer-order", order.id, "failed", "network error"); return "failed"; }
 }
