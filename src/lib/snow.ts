@@ -11,9 +11,9 @@
 const ENABLED = true;
 
 export const SNOW = {
-  densityPer100k: 7,
-  minCount: 14,
-  maxCount: 48,
+  densityPer100k: 14,
+  minCount: 28,
+  maxCount: 90,
   maxDpr: 1.5,
   maxPixels: 1_400_000,
   frameMs: 33,
@@ -21,18 +21,18 @@ export const SNOW = {
   drawBudgetMs: 8,
   drawStopMs: 14,
   probeFrames: 45,
-  minFallPx: 18,
-  maxFallPx: 44,
+  minFallPx: 28,
+  maxFallPx: 72,
   minDriftPx: 6,
   maxDriftPx: 14,
   minDriftS: 3,
   maxDriftS: 7,
-  minRadiusPx: 0.7,
-  maxRadiusPx: 2.2,
-  minAlpha: 0.22,
-  maxAlpha: 0.5,
+  minRadiusPx: 1.0,
+  maxRadiusPx: 3.2,
+  minAlpha: 0.45,
+  maxAlpha: 0.9,
   spritePx: 24,
-  goldShare: 0.35,
+  goldShare: 0.12,
 } as const;
 
 /** Kathmandu is UTC+05:45 all year. No DST, so a fixed offset is exact. */
@@ -53,10 +53,9 @@ export function snowActive(nowMs: number = Date.now()): boolean {
   return month === 12 || (month === 1 && day <= 6);
 }
 
-export const SNOW_HIDDEN_ROUTES = [
-  "/admin", "/staff", "/support", "/inventory", "/delivery-dashboard",
-  "/finance", "/account", "/checkout", "/login", "/register",
-] as const;
+// Overlay runs across the whole website (owner request); only print and
+// reduced-motion turn it off. Kept as an empty list for the component API.
+export const SNOW_HIDDEN_ROUTES = [] as const;
 
 export function snowHidden(pathname: string): boolean {
   return SNOW_HIDDEN_ROUTES.some((r) => pathname === r || pathname.startsWith(`${r}/`));

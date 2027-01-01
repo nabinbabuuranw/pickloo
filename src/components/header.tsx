@@ -168,9 +168,18 @@ export function Header() {
   // signed-out storefront visitors never download it. Re-checked on
   // navigation so the avatar appears right after sign-in.
   const [hasSession, setHasSession] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchBtnRef = useRef<HTMLButtonElement>(null);
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    searchBtnRef.current?.focus();
+  }, []);
   useEffect(() => {
     setHasSession(hasClerkSessionCookie(document.cookie));
   }, [pathname]);
+  useEffect(() => {
+    if (searchOpen) document.getElementById("site-search-mobile")?.focus();
+  }, [searchOpen]);
 
   return (
     <>
@@ -183,6 +192,7 @@ export function Header() {
           : "border-line shadow-[0_1px_0_rgb(37_37_37/0.04)]"
       }`}
     >
+      <div aria-hidden="true" className="pk-progressive-blur"><span /><span /><span /><span /></div>
       {/* Live region present from first render: the real add-to-cart
           confirmation for screen readers, plane or no plane. */}
       <p aria-live="polite" className="sr-only">
@@ -200,9 +210,9 @@ export function Header() {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-2 ml-auto md:ml-0">
-            <Link href="/search" className="grid min-h-11 min-w-11 place-items-center px-2 py-2 hover:text-primary-dark md:hidden" aria-label="Search products">
+            <button ref={searchBtnRef} type="button" onClick={() => setSearchOpen(true)} aria-expanded={searchOpen} aria-label="Search products" className={`grid min-h-11 min-w-11 place-items-center px-2 py-2 hover:text-primary-dark md:hidden ${searchOpen ? "hidden" : ""}`}>
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            </Link>
+            </button>
             <Link href="/account" className="hidden px-2 py-2 text-sm font-medium hover:text-primary-dark min-[420px]:inline" aria-label="Customer dashboard">
               Account
             </Link>
@@ -243,14 +253,19 @@ export function Header() {
             </Link>
           </div>
         </div>
-
+        {searchOpen && (
+          <div className="pk-search-expand flex items-center gap-2 pb-3 md:hidden" onKeyDown={(e) => { if (e.key === "Escape") closeSearch(); }}>
+            <div className="min-w-0 flex-1"><SearchBox id="site-search-mobile" onNavigate={() => setSearchOpen(false)} /></div>
+            <button type="button" onClick={closeSearch} aria-label="Close search" className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full border border-charcoal/20 bg-white font-bold">×</button>
+          </div>
+        )}
       </div>
     </header>
     {/* Outside <header>: its backdrop-filter would trap this fixed bar
         at the header's bottom edge instead of the viewport's. */}
       <nav
         aria-label="Primary"
-        className={`pk-nav fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-full border border-line p-1.5 shadow-dialog lg:inset-x-auto lg:left-1/2 lg:bottom-5 lg:flex lg:-translate-x-1/2 lg:items-center lg:gap-1 ${NO_DESKTOP_PILL.some((r) => pathname.startsWith(r)) ? "lg:hidden" : ""}`}
+        data-search-expanded={searchOpen ? "true" : undefined} className={`pk-nav fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-full border border-line p-1.5 shadow-dialog lg:inset-x-auto lg:left-1/2 lg:bottom-5 lg:flex lg:-translate-x-1/2 lg:items-center lg:gap-1 ${NO_DESKTOP_PILL.some((r) => pathname.startsWith(r)) ? "lg:hidden" : ""}`}
       >
         {[...BOTTOM_NAV.slice(0, 3), ...BOTTOM_NAV_DESKTOP_EXTRA, ...BOTTOM_NAV.slice(3)].map((item) => {
           const desktopOnly = BOTTOM_NAV_DESKTOP_EXTRA.some((e) => e.href === item.href);

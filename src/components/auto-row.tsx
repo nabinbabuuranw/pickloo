@@ -5,6 +5,7 @@ import {
   type PointerEvent as ReactPointerEvent, type ReactNode,
 } from "react";
 import { useReducedMotion } from "motion/react";
+import { flickVelocity, projectedSnapLeft, rubberBandOffset } from "@/lib/momentum";
 
 const STEP_INTERVAL_MS = 4500;
 const RESUME_AFTER_MS = 6000;
@@ -68,15 +69,42 @@ export function AutoRow({
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     hold();
-    if (e.pointerType !== "mouse") return;
     const el = ref.current;
     if (!el) return;
     const startX = e.clientX;
     const startLeft = el.scrollLeft;
-    const move = (ev: PointerEvent) => { el.scrollLeft = startLeft - (ev.clientX - startX); };
+    const samples = [{ x: e.clientX, t: performance.now() }];
+    const move = (ev: PointerEvent) => {
+      samples.push({ x: ev.clientX, t: performance.now() });
+      if (samples.length > 12) samples.shift();
+      // Touch keeps native scrolling/momentum; mouse drags manually.
+      if (e.pointerType === "mouse") el.scrollLeft = startLeft - (ev.clientX - startX);
+      // Rubber banding: pulling past either edge moves the row at half
+      // speed (transform only, horizontal only — vertical scroll untouched).
+      const dx = ev.clientX - startX;
+      const maxLeft = el.scrollWidth - el.clientWidth;
+      const pastStart = startLeft <= 0 && dx > 0;
+      const pastEnd = startLeft >= maxLeft - 1 && dx < 0;
+      if (!reduced && (pastStart || pastEnd)) {
+        el.style.transition = "none";
+        el.style.transform = `translateX(${rubberBandOffset(dx)}px)`;
+      }
+    };
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      // Spring back from any rubber-band offset.
+      if (el.style.transform) {
+        el.style.transition = reduced ? "none" : "transform 380ms cubic-bezier(.22,1.4,.36,1)";
+        el.style.transform = "";
+      }
+      // Momentum projection: flick speed decides which card lands.
+      const velocity = flickVelocity(samples);
+      if (reduced || Math.abs(velocity) < 0.15) return;
+      const first = el.firstElementChild as HTMLElement | null;
+      const step = first ? first.offsetWidth + 16 : el.clientWidth;
+      const target = projectedSnapLeft(el.scrollLeft, velocity, step, el.scrollWidth - el.clientWidth);
+      el.scrollTo({ left: target, behavior: "smooth" });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);

@@ -46,7 +46,11 @@ export async function Footer() {
     getStoreSettings(), getPublishedContent("footer"),
   ]);
   const location = settings?.address || SITE.location;
-  const phone = settings?.phone || SITE.phoneDisplay;
+  // Public contact is the Nepal shop number only. A foreign number in
+  // store settings (e.g. an order-alert recipient) must never leak into
+  // the footer; alert recipients live in notification_recipients.
+  const settingsPhone = settings?.phone?.trim();
+  const phone = settingsPhone?.startsWith("+977") ? settingsPhone : SITE.phoneDisplay;
   const email = settings?.email || SITE.email;
   return (
     <footer className="pk-footer pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-white lg:pb-24">

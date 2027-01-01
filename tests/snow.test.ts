@@ -24,11 +24,11 @@ describe("snow season window", () => {
 
 describe("snow particle budget", () => {
   it("scales with the viewport and clamps at both ends", () => {
-    expect(snowCount(390, 844, false)).toBe(23);
+    expect(snowCount(390, 844, false)).toBe(46);
     expect(snowCount(320, 568, false)).toBe(SNOW.minCount);
     expect(snowCount(1440, 900, false)).toBe(SNOW.maxCount);
     expect(snowCount(2560, 1440, false)).toBe(SNOW.maxCount);
-    expect(snowCount(390, 844, true)).toBeLessThanOrEqual(12);
+    expect(snowCount(390, 844, true)).toBeLessThanOrEqual(23);
     expect(snowCount(320, 568, true)).toBeGreaterThanOrEqual(10);
   });
   it("never exceeds 1.4M device pixels and never renders above 1.5x", () => {
@@ -48,10 +48,9 @@ describe("snow particle budget", () => {
 });
 
 describe("snow stays off where it does not belong", () => {
-  it("hides on every work surface, subpaths included", () => {
-    for (const p of ["/admin", "/admin/orders", "/admin/orders/PKL-1/print", "/staff", "/inventory",
-      "/delivery-dashboard", "/finance", "/support", "/account", "/account/orders", "/checkout", "/login", "/register"])
-      expect(snowHidden(p)).toBe(true);
+  it("runs across the whole website", () => {
+    for (const p of ["/admin", "/admin/orders", "/staff", "/account", "/checkout", "/login", "/register"])
+      expect(snowHidden(p)).toBe(false);
   });
   it("shows on the shopping surfaces", () => {
     for (const p of ["/", "/shop", "/products/cute-little-pickloo-250g", "/categories", "/cart", "/about", "/faq"])
@@ -84,12 +83,11 @@ describe("snow layer wiring", () => {
     expect(block).toContain("pointer-events: none");
     expect(block).not.toContain("user-select");
   });
-  it("sits behind every layer and can never cover a control", () => {
-    expect(block).toContain("z-index: -1");
+  it("overlays content below nav/dialogs and never blocks taps", () => {
+    expect(block).toContain("z-index: 35");
     expect(block).not.toContain("will-change");
     expect(block).not.toContain("filter:");
     expect(block).not.toContain("box-shadow");
-    expect(css).toContain('html[data-cart-open="1"] [data-snow-layer]');
   });
   it("turns off under reduced motion instead of slowing down", () => {
     expect(component).toContain('matchMedia("(prefers-reduced-motion: reduce)")');

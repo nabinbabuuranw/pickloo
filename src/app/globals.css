@@ -420,7 +420,27 @@ h1, h2 { text-wrap: balance; }
 .pk-product:hover { box-shadow: inset 0 3px 0 var(--color-primary-dark), 0 24px 48px rgb(37 37 37 / 0.16); }
 .pk-label { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; font-weight: 700; color: var(--color-maroon); }
 .pk-label::before { content: ""; width: 1.75rem; height: 2px; background: var(--color-gold); border-radius: 999px; }
-.pk-header { background-color: rgb(248 241 229 / 0.96); backdrop-filter: blur(10px); }
+.pk-header { background-color: rgb(248 241 229 / 0.72); isolation: isolate; }
+.pk-header > *:not(.pk-progressive-blur) { position: relative; z-index: 1; }
+/* Progressive blur: 0px at the header's bottom edge to 20px at the top.
+   Four masked backdrop layers, each masked out lower than the last, so
+   content scrolling under the header sharpens as it leaves. Header-height
+   strip only; pointer-events none. */
+.pk-progressive-blur { position: absolute; inset: 0; z-index: 0; pointer-events: none; contain: paint; }
+.pk-progressive-blur span { position: absolute; inset: 0; }
+.pk-progressive-blur span:nth-child(1) { backdrop-filter: blur(2.5px); -webkit-backdrop-filter: blur(2.5px);
+  mask-image: linear-gradient(to top, transparent 0, black 35%); -webkit-mask-image: linear-gradient(to top, transparent 0, black 35%); }
+.pk-progressive-blur span:nth-child(2) { backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+  mask-image: linear-gradient(to top, transparent 30%, black 60%); -webkit-mask-image: linear-gradient(to top, transparent 30%, black 60%); }
+.pk-progressive-blur span:nth-child(3) { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  mask-image: linear-gradient(to top, transparent 55%, black 82%); -webkit-mask-image: linear-gradient(to top, transparent 55%, black 82%); }
+.pk-progressive-blur span:nth-child(4) { backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  mask-image: linear-gradient(to top, transparent 78%, black 100%); -webkit-mask-image: linear-gradient(to top, transparent 78%, black 100%); }
+@media (max-width: 640px) { .pk-progressive-blur span:nth-child(2), .pk-progressive-blur span:nth-child(3) { display: none; } }
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
+  .pk-progressive-blur { display: none; }
+  .pk-header { background-color: rgb(248 241 229 / 0.97); backdrop-filter: blur(8px); }
+}
 .pk-footer { background-color: var(--color-label-black); border-top: 3px solid var(--color-gold); }
 .pk-band { background-color: var(--color-maroon); }
 @media (prefers-reduced-motion: reduce) { .pk-product { transition: none; } }
@@ -475,22 +495,35 @@ h1, h2 { text-wrap: balance; }
 .pk-story p strong { font-family: var(--font-display); }
 @media (min-width: 1024px) { .pk-buy-panel { position: sticky; top: 6rem; } }
 
-/* ===== Winter snow backdrop (2027-01-01) =====
-   One fixed canvas behind everything: z-index -1 keeps it under every card,
-   control and line of text. Numbers/season in src/lib/snow.ts. */
+/* ===== Winter snowfall overlay (2027-01-01) =====
+   One fixed canvas over page content (z-index 35, below header/nav 40 and
+   dialogs), pointer-events none so it never blocks a tap. Numbers/season
+   in src/lib/snow.ts. */
 [data-snow-layer] {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 35;
   width: 100%;
   height: 100%;
   pointer-events: none;
   contain: layout paint;
 }
-html[data-cart-open="1"] [data-snow-layer] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   [data-snow-layer] { display: none !important; }
 }
 @media print {
   [data-snow-layer] { display: none !important; }
+}
+
+/* Search expand: button morphs into a bar; bottom nav shrinks to the
+   active tab alone while expanded, close/Escape restores both. */
+.pk-search-expand { transform-origin: right center; animation: pk-search-in 260ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes pk-search-in { from { opacity: 0; transform: scaleX(0.55); } to { opacity: 1; transform: scaleX(1); } }
+.pk-nav { transition: transform 260ms cubic-bezier(.22,1,.36,1), opacity 200ms ease; }
+.pk-nav[data-search-expanded="true"] { transform: scale(0.72); opacity: 0.92; }
+.pk-nav[data-search-expanded="true"] a:not([aria-current="page"]) { display: none; }
+@media (min-width: 1024px) { .pk-nav[data-search-expanded="true"] { transform: translate(-50%, 0) scale(0.72); } }
+@media (prefers-reduced-motion: reduce) {
+  .pk-search-expand { animation: none; }
+  .pk-nav { transition: none; }
 }
