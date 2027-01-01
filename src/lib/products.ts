@@ -45,7 +45,7 @@ export interface ProductFoodInfo {
   foodLicence?: string;
 }
 
-/** Food-info rows for display; unknown values read "Not provided". */
+/** Food-info rows for display; only filled values render (owner 2027-01-01). */
 export function foodInfoRows(
   product: Product,
 ): { label: string; value: string }[] {
@@ -58,10 +58,9 @@ export function foodInfoRows(
     ["Storage", f.storage],
     ["Food licence", f.foodLicence],
   ];
-  return rows.map(([label, value]) => ({
-    label,
-    value: value && value.trim().length > 0 ? value.trim() : "Not provided",
-  }));
+  return rows.flatMap(([label, value]) =>
+    value && value.trim().length > 0 ? [{ label, value: value.trim() }] : [],
+  );
 }
 
 export const CATEGORIES = [

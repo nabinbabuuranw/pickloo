@@ -6,15 +6,19 @@ import { foodInfoRows, type Product } from "@/lib/products";
 import { SITE } from "@/lib/site";
 import { useSlidingPill } from "@/components/motion/sliding-pill";
 
-const TABS = ["Description", "Specifications", "Ingredients & Storage", "Delivery & Returns"] as const;
+const ALL_TABS = ["Description", "Specifications", "Ingredients & Storage", "Delivery & Returns"] as const;
 
 /**
  * Product information tabs (Phase 3). Verified facts only —
- * ingredients/allergens/storage/expiry and delivery charges are honest
- * "owner confirmation pending" slots, never invented.
+ * Food-info fields render only when filled; never invented.
  */
 export function ProductTabs({ product }: { product: Product }) {
-  const [active, setActive] = useState(0);
+  const foodRows = foodInfoRows(product);
+  const TABS = ALL_TABS.filter((t) => t !== "Ingredients & Storage" || foodRows.length > 0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const active = Math.min(activeIndex, TABS.length - 1);
+  const setActive = setActiveIndex;
+  const activeTab = TABS[active];
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const { containerRef, setItemRef, pill } = useSlidingPill(active, "bg-charcoal");
 
@@ -60,7 +64,7 @@ export function ProductTabs({ product }: { product: Product }) {
         aria-labelledby={`product-tab-${active}`}
         className="mt-4 bg-white rounded-[2rem] border border-line shadow-card p-6 sm:p-8 text-charcoal/75 leading-relaxed"
       >
-        {active === 0 && (
+        {activeTab === "Description" && (
           <div>
             <p>{product.description}</p>
             <p className="mt-3">
@@ -69,7 +73,7 @@ export function ProductTabs({ product }: { product: Product }) {
             </p>
           </div>
         )}
-        {active === 1 && (
+        {activeTab === "Specifications" && (
           <dl className="divide-y divide-charcoal/10 text-sm">
             {[
               ["Product", `${product.name} ${product.weightGrams} gm`],
@@ -77,7 +81,7 @@ export function ProductTabs({ product }: { product: Product }) {
               ["Category", "Pickloo Family (chicken pickle)"],
               ["Brand", "PICKLOO"],
               ["Made in", SITE.location],
-              ["SKU", product.sku?.trim() || "Not provided"],
+              ...(product.sku?.trim() ? [["SKU", product.sku.trim()]] : []),
               ["Availability", product.stock == null ? "Confirmed on call" : product.stock > 0 ? "In stock" : "Out of stock"],
             ].map(([term, value]) => (
               <div key={term} className="flex justify-between gap-4 py-3">
@@ -87,24 +91,16 @@ export function ProductTabs({ product }: { product: Product }) {
             ))}
           </dl>
         )}
-        {active === 2 && (
+        {activeTab === "Ingredients & Storage" && (
           <div>
-            {foodInfoRows(product).some((r) => r.value !== "Not provided") ? (
-              <dl className="divide-y divide-charcoal/10 text-sm">
-                {foodInfoRows(product).map((row) => (
-                  <div key={row.label} className="flex justify-between gap-4 py-3">
-                    <dt className="text-charcoal/65">{row.label}</dt>
-                    <dd className="font-medium text-right">{row.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-            <p>
-              Ingredients, allergens, expiry date, storage instructions and nutrition
-              information: <strong>not provided</strong> on this page. Ask us before
-              ordering if you need them — we do not guess food labelling.
-            </p>
-            )}
+            <dl className="divide-y divide-charcoal/10 text-sm">
+              {foodRows.map((row) => (
+                <div key={row.label} className="flex justify-between gap-4 py-3">
+                  <dt className="text-charcoal/65">{row.label}</dt>
+                  <dd className="font-medium text-right">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
             <p className="mt-3">
               Questions before ordering? Call{" "}
               <a href={SITE.phoneHref} className="font-semibold underline">{SITE.phoneDisplay}</a>{" "}
@@ -113,7 +109,7 @@ export function ProductTabs({ product }: { product: Product }) {
             </p>
           </div>
         )}
-        {active === 3 && (
+        {activeTab === "Delivery & Returns" && (
           <div>
             <ul className="list-disc pl-5 space-y-2">
               <li>Cash on Delivery (COD) — pay in cash when your order arrives.</li>

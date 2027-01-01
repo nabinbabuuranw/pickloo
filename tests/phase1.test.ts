@@ -65,23 +65,18 @@ describe("coupon usage limits", () => {
   });
 });
 
-describe("product food info (unknown = Not provided)", () => {
-  it("empty food info renders Not provided rows", () => {
-    const rows = foodInfoRows(PRODUCTS[0]);
-    expect(rows).toHaveLength(6);
-    expect(rows.every((r) => r.value === "Not provided")).toBe(true);
+describe("product food info (only filled values render)", () => {
+  it("empty food info renders no rows", () => {
+    expect(foodInfoRows(PRODUCTS[0])).toEqual([]);
   });
-  it("filled fields render trimmed, unknowns Not provided, in order", () => {
+  it("filled fields render trimmed in order, unknowns omitted", () => {
     const rows = foodInfoRows({
       ...PRODUCTS[0],
-      food: { allergens: "Chicken", ingredients: " Chicken, spices ", foodLicence: "LIC-1" },
+      food: { allergens: "Chicken", ingredients: " Chicken, spices ", foodLicence: "LIC-1", storage: "  " },
     });
     expect(rows).toEqual([
       { label: "Ingredients", value: "Chicken, spices" },
       { label: "Allergens", value: "Chicken" },
-      { label: "Net weight", value: "Not provided" },
-      { label: "Shelf life", value: "Not provided" },
-      { label: "Storage", value: "Not provided" },
       { label: "Food licence", value: "LIC-1" },
     ]);
   });
