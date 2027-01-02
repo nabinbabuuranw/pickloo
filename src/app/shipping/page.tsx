@@ -1,6 +1,7 @@
 import { pageMetadata } from "@/lib/seo";
 import { PolicyPage } from "@/components/policy-page";
-import { POLICIES } from "@/lib/policies";
+import { buildPolicies } from "@/lib/policies";
+import { getSetupValues } from "@/lib/server/setup";
 
 export const metadata = pageMetadata({
   title: "Shipping & Delivery",
@@ -9,8 +10,8 @@ export const metadata = pageMetadata({
   path: "/shipping",
 });
 
-export default function Page() {
-  const doc = POLICIES.shipping;
+export default async function Page() {
+  const doc = buildPolicies(await getSetupValues()).shipping;
   return (
     <PolicyPage contentKey="shipping" title={doc.title} intro={doc.intro} sections={doc.sections} />
   );

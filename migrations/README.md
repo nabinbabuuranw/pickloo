@@ -52,3 +52,5 @@ statements are `IF NOT EXISTS`/additive) and on a fresh database.
 | 0008_notification_recipients.sql | — | notification_recipients table (owner-managed email/WhatsApp recipients) |
 | 0009_check_constraints.sql | — | CHECK constraints on orders/order_items status + amounts (only when data complies) |
 | 0010_product_archive_content_history_images.sql | 2027-01-01 | Product archive (archived_at/by, redirect_to default /shop), content_history snapshots, product/gallery image alt + blur fields, additive |
+| 0011_account_order_claims.sql | 2027-01-01 | Guest-checkout claim codes: orders.claimed_at/via + order_claim_codes (hashed codes only), additive |
+| 0012_setup_values.sql | 2027-01-02 | setup_values key/value table for owner-confirmed facts (support hours, food licence, policy numbers, price snapshot); no seed, no credentials, additive |

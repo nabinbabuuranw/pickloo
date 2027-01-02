@@ -51,7 +51,7 @@ describe("grounding rule + stale wording fixed", () => {
   });
   it("policy pages read the single source", () => {
     for (const k of ["shipping", "returns", "privacy", "terms"]) {
-      expect(read(`src/app/${k}/page.tsx`)).toContain(`POLICIES.${k}`);
+      expect(read(`src/app/${k}/page.tsx`)).toContain(`buildPolicies(await getSetupValues()).${k}`);
     }
   });
   it("fact sheet fresh, labelled not-a-source, order needs both facts", () => {

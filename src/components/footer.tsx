@@ -6,6 +6,7 @@ import {
   getPublishedContent, getStoreSettings,
 } from "@/lib/server/storefront-content";
 import { containerClass } from "@/lib/layout";
+import { getSetupValues } from "@/lib/server/setup";
 
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
@@ -42,8 +43,8 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
 ];
 
 export async function Footer() {
-  const [settings, footerContent] = await Promise.all([
-    getStoreSettings(), getPublishedContent("footer"),
+  const [settings, footerContent, setup] = await Promise.all([
+    getStoreSettings(), getPublishedContent("footer"), getSetupValues(),
   ]);
   const location = settings?.address || SITE.location;
   // Public contact is the Nepal shop number only. A foreign number in
@@ -69,6 +70,12 @@ export async function Footer() {
               {email}
             </a>
           </p>
+          {(setup.supportHours || setup.foodLicenceNo) && (
+            <p className="mt-3 text-sm text-white/80">
+              {setup.supportHours && <>Support hours: {setup.supportHours}<br /></>}
+              {setup.foodLicenceNo && <>Food licence no. {setup.foodLicenceNo}</>}
+            </p>
+          )}
           <p className="mt-3 text-sm text-white/80 flex gap-4">
             <a href={SITE.instagram} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-white">
               Instagram

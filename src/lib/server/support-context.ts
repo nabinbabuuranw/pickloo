@@ -1,6 +1,7 @@
 import { getCatalogue } from "./catalogue";
 import { listDeliveryAreas } from "./delivery-areas";
-import { POLICIES } from "@/lib/policies";
+import { buildPolicies } from "@/lib/policies";
+import { getSetupValues } from "./setup";
 import { FAQS } from "@/lib/faqs";
 import { SITE } from "@/lib/site";
 import { formatNpr } from "@/lib/money";
@@ -68,7 +69,8 @@ export async function buildSupportFacts(message: string): Promise<SupportFacts> 
   }
   const productLines = (await findProducts(message).catch(() => [])).slice(0, 4).map(describeStock);
 
-  const policies = Object.values(POLICIES)
+  const setup = await getSetupValues();
+  const policies = Object.values(buildPolicies(setup))
     .map((doc) => `## ${doc.title}\n${doc.sections.map((s) => `${s.heading}: ${s.body.join(" ")}`).join("\n")}`)
     .join("\n\n");
 
@@ -76,6 +78,8 @@ export async function buildSupportFacts(message: string): Promise<SupportFacts> 
 
   const text = [
     `SHOP: ${SITE.name}, ${SITE.location}. Phone ${SITE.phoneDisplay}, email ${SITE.email}, WhatsApp ${SITE.whatsappHref}.`,
+    ...(setup.supportHours ? [`SUPPORT HOURS: ${setup.supportHours}`] : []),
+    ...(setup.foodLicenceNo ? [`FOOD LICENCE NO.: ${setup.foodLicenceNo}`] : []),
     `PAYMENT: Cash on Delivery only. No online payment.`,
     ``,
     `CATALOGUE (live, built for this message):`,

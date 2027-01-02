@@ -77,6 +77,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { href: "/admin/analytics", label: "Analytics", permission: "analytics:read" },
       { href: "/admin/launch", label: "Launch", permission: null },
       { href: "/admin/launch-readiness", label: "Launch readiness", permission: null },
+      { href: "/admin/setup", label: "Owner setup", permission: "settings:write" },
     ],
   },
 ];

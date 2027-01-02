@@ -12,6 +12,8 @@ const FORMATS: { id: BillFormat; label: string }[] = [
 
 export function BillPrintView({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<RealOrder | null>(null);
+  const [setup, setSetup] = useState<{ foodLicenceNo: string; supportHours: string }>(
+    { foodLicenceNo: "", supportHours: "" });
   const [error, setError] = useState("");
   const [format, setFormat] = useState<BillFormat>(() => {
     if (typeof window === "undefined") return "a4";
@@ -29,6 +31,16 @@ export function BillPrintView({ orderId }: { orderId: string }) {
       })
       .then((o) => { if (alive) setOrder(o); })
       .catch((e) => { if (alive) setError(e instanceof Error ? e.message : "Could not load this order."); });
+    // Owner setup values for the bill header/footer; failure hides them.
+    fetch("/api/admin/setup")
+      .then(async (res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (alive && body?.values) setSetup({
+          foodLicenceNo: body.values.foodLicenceNo ?? "",
+          supportHours: body.values.supportHours ?? "",
+        });
+      })
+      .catch(() => {});
     return () => { alive = false; };
   }, [orderId]);
 
@@ -52,7 +64,8 @@ export function BillPrintView({ orderId }: { orderId: string }) {
       </div>
       {error ? <p className="bill-error" role="alert">{error}</p>
         : !order ? <p className="bill-error">Loading bill…</p>
-        : <div className="bill-viewport"><Bill order={order} format={format} /></div>}
+        : <div className="bill-viewport"><Bill order={order} format={format}
+            foodLicenceNo={setup.foodLicenceNo} supportHours={setup.supportHours} /></div>}
     </main>
   );
 }

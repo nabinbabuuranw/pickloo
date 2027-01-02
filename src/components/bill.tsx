@@ -57,12 +57,16 @@ export function PrinterIcon({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
-export function Bill({ order, format = "a4" }: { order: RealOrder; format?: BillFormat }) {
+export function Bill({ order, format = "a4", foodLicenceNo, supportHours }: {
+  order: RealOrder; format?: BillFormat;
+  /** Owner setup value; empty/undefined hides the line. */
+  foodLicenceNo?: string; supportHours?: string;
+}) {
   const stamp = when(order.createdAt);
   const delivery = deliveryRow(order);
   const dispatch = dispatchNote(order);
   const isCod = order.paymentMethod === "cod";
-  const licence: string = SITE.foodLicenceNo;
+  const licence: string = foodLicenceNo?.trim() || SITE.foodLicenceNo;
   const deliveryInTotal = order.deliveryFeeStatus === "charged" || order.deliveryFeeStatus === "free";
   const totalLabel = deliveryInTotal ? "Grand total" : "Total (delivery to be confirmed)";
   const collect = isCod
@@ -145,7 +149,7 @@ export function Bill({ order, format = "a4" }: { order: RealOrder; format?: Bill
 
       <footer className="bill-foot">
         <p>Thank you for ordering from {SITE.name}.</p>
-        <p className="bill-muted">Questions? Call or WhatsApp {SITE.phoneDisplay}.</p>
+        <p className="bill-muted">Questions? Call or WhatsApp {SITE.phoneDisplay}.{supportHours?.trim() ? ` Support hours: ${supportHours.trim()}.` : ""}</p>
         {format !== "thermal" ? <p className="bill-muted">Computer-generated bill. No signature required.</p> : null}
       </footer>
     </article>

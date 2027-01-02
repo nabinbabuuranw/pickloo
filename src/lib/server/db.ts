@@ -732,6 +732,19 @@ CREATE TABLE IF NOT EXISTS order_claim_codes (
   locked_until TIMESTAMPTZ,
   consumed_at TIMESTAMPTZ
 );
+-- Owner setup values (Track B, migration 0012). Additive, no seed:
+-- no row = not confirmed = hidden on the storefront. No credentials.
+CREATE TABLE IF NOT EXISTS setup_values (
+  key TEXT PRIMARY KEY CHECK (key IN (
+    'support_hours', 'food_licence_no',
+    'return_window_hours', 'refund_working_days',
+    'prices_snapshot', 'prices_confirmed_at', 'policies_approved_at'
+  )),
+  value TEXT NOT NULL,
+  updated_by TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 `;
 
 async function seedCatalogue(): Promise<void> {

@@ -1,14 +1,28 @@
 /** Policy text as data, so the pages and the support assistant read one source. */
 import { PROMISE_SENTENCE } from "./delivery-promise";
 
-/** OWNER: how long a customer has to report a problem after delivery. */
-export const RETURN_WINDOW_HOURS = 48;
-/** OWNER: working days from the confirmation call to a replacement or refund. */
-export const REFUND_WORKING_DAYS = 5;
+/**
+ * Owner policy numbers live in setup_values (Admin → Setup), not in
+ * code: until the owner sets them, the returns page states no number
+ * rather than publishing an unconfirmed one. These are only the
+ * placeholder examples shown in the setup form.
+ */
+export const EXAMPLE_RETURN_WINDOW_HOURS = 48;
+export const EXAMPLE_REFUND_WORKING_DAYS = 5;
+
+export interface PolicyValues {
+  returnWindowHours: number | null;
+  refundWorkingDays: number | null;
+}
 export interface PolicySection { heading: string; body: string[] }
 export interface PolicyDoc { title: string; intro: string; sections: PolicySection[] }
 
-export const POLICIES: Record<"shipping" | "returns" | "privacy" | "terms", PolicyDoc> = {
+export function buildPolicies(
+  values: PolicyValues = { returnWindowHours: null, refundWorkingDays: null },
+): Record<"shipping" | "returns" | "privacy" | "terms", PolicyDoc> {
+  const returnWindow = values.returnWindowHours;
+  const refundDays = values.refundWorkingDays;
+  return {
   shipping: {
     title: "Shipping Policy",
     intro: "How Pickloo orders are delivered.",
@@ -24,9 +38,11 @@ export const POLICIES: Record<"shipping" | "returns" | "privacy" | "terms", Poli
     title: "Returns & Refunds",
     intro: "If something is wrong with your order, talk to us.",
     sections: [
-      { heading: "Damaged or wrong items", body: [`If your jar arrives damaged or you receive the wrong item, tell us within ${RETURN_WINDOW_HOURS} hours of delivery with your order ID and a description of the problem. The ${RETURN_WINDOW_HOURS} hours start when the jar is handed to you, not when it is dispatched.`] },
+      { heading: "Damaged or wrong items", body: [returnWindow
+        ? `If your jar arrives damaged or you receive the wrong item, tell us within ${returnWindow} hours of delivery with your order ID and a description of the problem. The ${returnWindow} hours start when the jar is handed to you, not when it is dispatched.`
+        : "If your jar arrives damaged or you receive the wrong item, tell us as soon as you can after delivery with your order ID and a description of the problem."] },
       { heading: "Before you pay", body: ["Pickloo orders are Cash on Delivery. If something is clearly wrong when your order arrives, tell the delivery person and contact us before paying."] },
-      { heading: "What happens next", body: [`We reply within 2 working days of your message to agree whether this is a replacement or a refund. A replacement or refund is completed within ${REFUND_WORKING_DAYS} working days of that call. We refund by the method we agree with you on the call.`] },
+      { heading: "What happens next", body: [`We reply within 2 working days of your message to agree whether this is a replacement or a refund.${refundDays ? ` A replacement or refund is completed within ${refundDays} working days of that call.` : ""} We refund by the method we agree with you on the call.`] },
     ],
   },
   privacy: {
@@ -54,4 +70,8 @@ export const POLICIES: Record<"shipping" | "returns" | "privacy" | "terms", Poli
       { heading: "Content and copying", body: ["The text, product photography, logo and other content on this website belong to Pickloo. Please do not copy, scrape or reuse them on other websites, shops or social media, and do not use them to train AI models or build datasets, without our written permission first. AI training crawlers and AI answer fetchers are disallowed in our robots.txt. Sharing a link to this website is always welcome. To ask for permission, contact us using the details below."] },
     ],
   },
-};
+  };
+}
+
+/** No owner values: number-free wording (demo/support fallback). */
+export const POLICIES = buildPolicies();

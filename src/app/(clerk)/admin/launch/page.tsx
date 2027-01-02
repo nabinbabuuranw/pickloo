@@ -14,26 +14,41 @@ import { AdminHealthReadinessCard } from "@/components/admin-real";
  */
 interface Item {
   label: string;
+  kind?: "env" | "setup" | "data" | "owner";
   done: boolean | null;
   detail: string;
   href?: string;
   action?: string;
 }
 
+const KIND_GROUPS: { kind: NonNullable<Item["kind"]>; label: string }[] = [
+  { kind: "setup", label: "Owner setup facts — Admin → Setup" },
+  { kind: "env", label: "Environment variables — owner sets in Vercel" },
+  { kind: "data", label: "Store data — products, shipping, coupons, orders" },
+  { kind: "owner", label: "Owner decision / drill" },
+];
+
 export default function LaunchPage() {
   const [items, setItems] = useState<Item[] | null>(null);
+  const [notifications, setNotifications] = useState<any>(null);
   const [error, setError] = useState("");
+  const [rechecking, setRechecking] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/admin/readiness")
+  const load = () => {
+    setRechecking(true);
+    return fetch("/api/admin/readiness")
       .then(async (r) => {
         const body = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(body.error ?? "admin");
         setItems(body.items ?? []);
+        setNotifications(body.notifications ?? null);
+        setError("");
       })
       .catch(() =>
-        setError("Admin access needed — sign in at /admin/login with an ADMIN_EMAILS account, then reload."));
-  }, []);
+        setError("Admin access needed — sign in at /admin/login with an ADMIN_EMAILS account, then reload."))
+      .finally(() => setRechecking(false));
+  };
+  useEffect(() => { load(); }, []);
 
   const doneCount = items?.filter((i) => i.done).length ?? 0;
   const notDoneCount = items?.filter((i) => i.done === false).length ?? 0;
@@ -54,6 +69,28 @@ export default function LaunchPage() {
               read live from the database and environment.
               “Owner to confirm” items cannot be verified from data alone.
             </p>
+            <p className="mt-3 flex flex-wrap gap-4 text-sm">
+              <Link href="/admin/setup"
+                className="inline-flex min-h-11 items-center font-semibold text-primary-dark underline">
+                Owner setup — env status + confirmed facts
+              </Link>
+              <button type="button" onClick={load} disabled={rechecking}
+                className="inline-flex min-h-11 items-center font-semibold text-primary-dark underline disabled:opacity-50">
+                {rechecking ? "Rechecking…" : "Recheck now"}
+              </button>
+            </p>
+            {notifications && (
+              <p className="mt-2 text-sm text-charcoal/65">
+                Notifications recheck{" "}
+                {new Date(notifications.checkedAt).toLocaleString("en-GB")}:
+                {" "}{notifications.channels.map((c: any) =>
+                  `${c.channel} ${c.configured ? "configured" : `missing ${c.missing.join(", ")}`}` +
+                  (c.enabledRecipients !== null ? ` · ${c.enabledRecipients} recipient(s)` : "") +
+                  (c.lastAttempt ? ` · last ${c.lastAttempt.status}` : " · no attempt yet"),
+                ).join(" | ")}
+                {" "}(in-app always on; recheck sends nothing).
+              </p>
+            )}
             <p className="mt-3 text-sm">
               <Link href="/admin/audit-logs"
                 className="inline-flex min-h-11 items-center font-semibold text-primary-dark underline">
@@ -61,7 +98,16 @@ export default function LaunchPage() {
               </Link>
             </p>
           </Card>
-          {items.map((item) => (
+          {KIND_GROUPS.map((group) => {
+            const groupItems = items.filter((i) => (i.kind ?? "owner") === group.kind);
+            if (!groupItems.length) return null;
+            const gDone = groupItems.filter((i) => i.done).length;
+            return (
+              <div key={group.kind} className="space-y-4">
+                <h2 className="pt-2 text-base font-extrabold text-charcoal">
+                  {group.label} — {gDone}/{groupItems.length} done
+                </h2>
+                {groupItems.map((item) => (
             <Card key={item.label}>
               <div className="flex flex-wrap items-start gap-3">
                 <Badge tone={item.done ? "green" : item.done === null ? "amber" : "red"}>
@@ -78,7 +124,10 @@ export default function LaunchPage() {
                 )}
               </div>
             </Card>
-          ))}
+                ))}
+              </div>
+            );
+          })}
         </div>
       )}
     </DashboardShell>

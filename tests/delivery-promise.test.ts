@@ -9,7 +9,7 @@ import {
   PROMISE_SENTENCE,
   zoneForDistrict,
 } from "@/lib/delivery-promise";
-import { POLICIES, REFUND_WORKING_DAYS, RETURN_WINDOW_HOURS } from "@/lib/policies";
+import { buildPolicies, POLICIES } from "@/lib/policies";
 
 describe("delivery promise single source", () => {
   it("ships the honest version: Koshi + major cities only", () => {
@@ -32,14 +32,17 @@ describe("delivery promise single source", () => {
     expect(zoneForDistrict("").id).toBe("rest");
     expect(zoneForDistrict("Nowhere").id).toBe("rest");
   });
-  it("policy pages state the same sentence and windows", () => {
+  it("policy pages state the same sentence; return numbers are owner setup", () => {
     const shipping = POLICIES.shipping.sections.find((s) => s.heading === "Delivery time");
     expect(shipping?.body).toEqual([PROMISE_SENTENCE]);
-    expect(RETURN_WINDOW_HOURS).toBe(48);
-    expect(REFUND_WORKING_DAYS).toBe(5);
-    const returns = POLICIES.returns.sections.map((s) => s.body.join(" ")).join(" ");
-    expect(returns).toContain("48 hours");
-    expect(returns).toContain("5 working days");
+    // Unconfirmed numbers are hidden, never published from code.
+    const unset = POLICIES.returns.sections.map((s) => s.body.join(" ")).join(" ");
+    expect(unset).not.toContain("48 hours");
+    expect(unset).not.toContain("5 working days");
+    const set = buildPolicies({ returnWindowHours: 48, refundWorkingDays: 5 })
+      .returns.sections.map((s) => s.body.join(" ")).join(" ");
+    expect(set).toContain("48 hours");
+    expect(set).toContain("5 working days");
   });
   it("no hardcoded promise in components", () => {
     for (const f of [

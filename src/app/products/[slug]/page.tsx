@@ -5,6 +5,7 @@ import { PRODUCTS, foodInfoRows, productAlt } from "@/lib/products";
 import { isArchivedProduct, resolveCatalogueProduct } from "@/lib/cart-logic";
 import { pageMetadata } from "@/lib/seo";
 import { getArchivedProductRedirect, getCatalogue } from "@/lib/server/catalogue";
+import { getSetupValues } from "@/lib/server/setup";
 import { formatNpr } from "@/lib/money";
 import { SITE } from "@/lib/site";
 import { ProductGallery } from "@/components/product-gallery";
@@ -71,7 +72,13 @@ export default async function ProductPage({
   if (resolved.kind === "archived") redirect((await getArchivedProductRedirect(slug)) || "/shop");
   if (resolved.kind !== "found") { const to = await getArchivedProductRedirect(slug); if (to) redirect(to); }
   if (resolved.kind !== "found") notFound();
-  const product = resolved.product;
+  const setup = await getSetupValues();
+  // Owner setup licence fills in only when the product has none of
+  // its own; empty everywhere hides the row (never invented).
+  const product = setup.foodLicenceNo && !resolved.product.food?.foodLicence?.trim()
+    ? { ...resolved.product,
+        food: { ...resolved.product.food, foodLicence: setup.foodLicenceNo } }
+    : resolved.product;
 
   const foodRows = foodInfoRows(product);
   const related = catalogue
@@ -248,6 +255,7 @@ export default async function ProductPage({
             <PendingNotice>
               Questions about this jar or availability? Call{" "}
               <a href={SITE.phoneHref} className="font-semibold underline">{SITE.phoneDisplay}</a>.
+              {setup.supportHours && <> Support hours: {setup.supportHours}.</>}
             </PendingNotice>
           </div>
           </ScrollStaggerItem>

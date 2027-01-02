@@ -4,6 +4,7 @@ import { PageShell } from "@/components/ui";
 import { ContactForm } from "@/components/contact-form";
 import { GuestSupport } from "@/components/guest-support";
 import { getPublishedContent } from "@/lib/server/storefront-content";
+import { getSetupValues } from "@/lib/server/setup";
 
 export const metadata = pageMetadata({
   title: "Contact Pickloo",
@@ -14,7 +15,9 @@ export const metadata = pageMetadata({
 });
 
 export default async function ContactPage() {
-  const published = await getPublishedContent("contact");
+  const [published, setup] = await Promise.all([
+    getPublishedContent("contact"), getSetupValues(),
+  ]);
   return (
     <PageShell title="Contact Us" intro={published ? published.body : "We'd love to hear from you."}>
       <div className="grid gap-6 lg:grid-cols-3">
@@ -42,6 +45,18 @@ export default async function ContactPage() {
               <a href={SITE.tiktok} target="_blank" rel="noreferrer" className="text-white/80 underline underline-offset-2 hover:text-white">TikTok</a>
             </p>
           </div>
+          {setup.supportHours && (
+            <div>
+              <h2 className="font-bold">Support hours</h2>
+              <p className="text-white/80 text-sm mt-1">{setup.supportHours}</p>
+            </div>
+          )}
+          {setup.foodLicenceNo && (
+            <div>
+              <h2 className="font-bold">Food licence</h2>
+              <p className="text-white/80 text-sm mt-1">Licence no. {setup.foodLicenceNo}</p>
+            </div>
+          )}
           <p className="text-xs text-white/60">
             Call, WhatsApp or email us and we will reply as soon as we can.
           </p>

@@ -5,6 +5,7 @@ import { ScrollReveal } from "./scroll-reveal";
 import {
   contentParagraphs, getPolicyContent,
 } from "@/lib/server/storefront-content";
+import { getSetupValues } from "@/lib/server/setup";
 
 /**
  * Short policy pages written ONLY from verified facts (COD, phone-confirmed
@@ -24,7 +25,10 @@ export async function PolicyPage({
    *  replaces the static sections, generic "policies" block second. */
   contentKey?: string;
 }) {
-  const published = contentKey ? await getPolicyContent(contentKey) : null;
+  const [published, setup] = await Promise.all([
+    contentKey ? getPolicyContent(contentKey) : Promise.resolve(null),
+    getSetupValues(),
+  ]);
   return (
     <PageShell title={title} intro={intro}>
       <div className="max-w-3xl space-y-6">
@@ -56,6 +60,8 @@ export async function PolicyPage({
             or use the{" "}
             <Link href="/contact" className="font-semibold text-primary-dark hover:underline">contact page</Link>.
             We are based in {SITE.location}.
+            {setup.supportHours && <> Support hours: {setup.supportHours}.</>}
+            {setup.foodLicenceNo && <> Food licence no. {setup.foodLicenceNo}.</>}
           </p>
         </section></ScrollReveal>
       </div>
