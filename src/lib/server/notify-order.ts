@@ -1,7 +1,7 @@
 import {
   logEmailAttempt,
   notifyOwnerNewOrder,
-  ownerEmailConfigured,
+  resendConfigured,
 } from "./notifications";
 import { loadRecipientsSafe, resolveRecipients, type Recipient } from "./recipients";
 
@@ -46,7 +46,7 @@ export function whatsappConfigured(env: Env = process.env): boolean {
 /** Missing env var NAMES per channel (never values) for diagnostics. */
 export function missingNotificationVars(channel: "email"|"telegram"|"whatsapp", env: Env = process.env): string[] {
   const need: Record<string,string[]> = {
-    email: ["RESEND_API_KEY","ORDER_NOTIFICATION_TO","ORDER_NOTIFICATION_FROM"],
+    email: ["RESEND_API_KEY","ORDER_NOTIFICATION_FROM"], // recipient: DB rows or ORDER_NOTIFICATION_TO fallback
     telegram: ["TELEGRAM_BOT_TOKEN","TELEGRAM_CHAT_ID"],
     whatsapp: ["WHATSAPP_TOKEN","WHATSAPP_PHONE_NUMBER_ID"],
   };
@@ -69,7 +69,7 @@ export async function providerError(label: string, res: Response): Promise<strin
 /** Booleans only — never a secret, prefix or length. */
 export function notificationChannels(env: Env = process.env): NotificationChannels {
   return {
-    email: ownerEmailConfigured(env),
+    email: resendConfigured(env),
     telegram: telegramConfigured(env),
     whatsapp: whatsappConfigured(env),
   };

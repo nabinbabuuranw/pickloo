@@ -134,10 +134,13 @@ export async function notificationRecheck(): Promise<NotificationRecheck> {
         ORDER BY kind, created_at DESC`,
     ).catch(() => []),
   ]);
+  const channels = notificationChannels();
+  const emailRecipients = recipients.filter((r) => r.channel === "email" && r.enabled).length;
+  const hasEmailRecipient = emailRecipients > 0 || Boolean(process.env.ORDER_NOTIFICATION_TO?.trim() || process.env.ORDER_NOTIFICATION_EMAIL?.trim());
   return buildNotificationRecheck({
-    configured: notificationChannels(),
+    configured: { ...channels, email: channels.email && hasEmailRecipient },
     missing: {
-      email: missingNotificationVars("email"),
+      email: [...missingNotificationVars("email"), ...(hasEmailRecipient ? [] : ["ORDER_NOTIFICATION_TO (or an enabled DB email recipient)"])],
       telegram: missingNotificationVars("telegram"),
       whatsapp: missingNotificationVars("whatsapp"),
     },

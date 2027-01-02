@@ -11,9 +11,12 @@ export async function logEmailAttempt(kind: string, reference: string, status: s
   } catch (e) { console.warn("[pickloo] email_attempts log failed", e instanceof Error ? e.message : e); }
 }
 
-export function missingEmailVars(env: Record<string,string|undefined> = process.env): string[] {
+/** Missing Resend env NAMES. Recipients come from DB rows (preferred)
+ *  or ORDER_NOTIFICATION_TO fallback, so TO is only missing when the
+ *  caller has no recipient at all. */
+export function missingEmailVars(env: Record<string,string|undefined> = process.env, hasRecipients = false): string[] {
   const t = ownerEmailTarget(env);
-  return [!t.apiKey && "RESEND_API_KEY", !t.to && "ORDER_NOTIFICATION_TO", !t.from && "ORDER_NOTIFICATION_FROM"].filter(Boolean) as string[];
+  return [!t.apiKey && "RESEND_API_KEY", !hasRecipients && !t.to && "ORDER_NOTIFICATION_TO (or an enabled DB email recipient)", !t.from && "ORDER_NOTIFICATION_FROM"].filter(Boolean) as string[];
 }
 async function resendError(res: Response): Promise<string> {
   let extra=""; try { const b:any=await res.clone().json(); extra=[b?.name,b?.message].filter(Boolean).join(": "); } catch {}
@@ -50,19 +53,29 @@ export async function notify(input: {
  */
 export function ownerEmailTarget(
   env: Record<string, string | undefined> = process.env,
-): { apiKey: string; to: string; from: string } {
+): { apiKey: string; to: string; from: string; replyTo: string } {
   return {
     apiKey: (env.RESEND_API_KEY ?? "").trim(),
     to: (env.ORDER_NOTIFICATION_TO ?? env.ORDER_NOTIFICATION_EMAIL ?? "").trim(),
     from: (env.ORDER_NOTIFICATION_FROM ?? "").trim(),
+    // Customer replies go to the owner's real inbox, not the sending domain.
+    replyTo: (env.ORDER_NOTIFICATION_REPLY_TO ?? "").trim(),
   };
+}
+
+/** Resend can send at all (key + verified sender). Recipient is
+ *  checked per message: DB recipients, env fallback, or the customer. */
+export function resendConfigured(env: Record<string,string|undefined> = process.env): boolean {
+  const t = ownerEmailTarget(env);
+  return Boolean(t.apiKey && t.from);
 }
 
 export function ownerEmailConfigured(
   env: Record<string, string | undefined> = process.env,
+  hasRecipients = false,
 ): boolean {
   const t = ownerEmailTarget(env);
-  return Boolean(t.apiKey && t.to && t.from);
+  return Boolean(t.apiKey && t.from && (hasRecipients || t.to));
 }
 
 /**
@@ -89,9 +102,9 @@ export async function notifyOwnerNewOrder(order: {
     // Honest log: no email was sent. In-app notification above is the
     // only owner alert until Resend env is set (see /admin/launch).
     console.info(
-      `[pickloo] owner email not sent for order ${order.id}: Resend env not configured (need RESEND_API_KEY, ORDER_NOTIFICATION_TO, ORDER_NOTIFICATION_FROM; in-app only)`,
+      `[pickloo] owner email not sent for order ${order.id}: Resend env not configured (need RESEND_API_KEY + ORDER_NOTIFICATION_FROM + a recipient (DB rows or ORDER_NOTIFICATION_TO); in-app only)`,
     );
-    await logEmailAttempt("owner-order", order.id, "skipped", `missing ${missingEmailVars().join(", ") || "recipients"}`);
+    await logEmailAttempt("owner-order", order.id, "skipped", `missing ${missingEmailVars(process.env, recipients.length > 0).join(", ") || "recipients"}`);
     return { inApp: admins.length > 0, email: "not-configured" };
   }
   let anySent = false;
@@ -168,9 +181,10 @@ export async function notifyOwnerNewTicket(ticket: {
   for (const email of admins)
     await notify({ email, title: `New support ticket ${ticket.id}`,
       body: `${ticket.subject} — ${ticket.name} (${ticket.email}). Open /admin/tickets.` });
-  if (!ownerEmailConfigured()) {
+  const ticketRecipients = ownerEmailTarget().to ? [ownerEmailTarget().to] : admins;
+  if (!resendConfigured() || !ticketRecipients.length) {
     console.info(`[pickloo] owner ticket email not sent for ${ticket.id}: Resend env not configured (in-app only)`);
-    await logEmailAttempt("owner-ticket", ticket.id, "skipped", `missing ${missingEmailVars().join(", ")}`);
+    await logEmailAttempt("owner-ticket", ticket.id, "skipped", `missing ${missingEmailVars(process.env, ticketRecipients.length > 0).join(", ")}`);
     return { inApp: admins.length > 0, email: "not-configured" };
   }
   try {
@@ -180,7 +194,7 @@ export async function notifyOwnerNewTicket(ticket: {
       headers: { Authorization: `Bearer ${target.apiKey}`,
         "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: target.from, to: [target.to], reply_to: ticket.email || undefined,
+        from: target.from, to: ticketRecipients, reply_to: ticket.email || undefined,
         subject: `PICKLOO support ${ticket.id}: ${ticket.subject}`,
         text: `New support ticket ${ticket.id}\n${ticket.subject}\nFrom: ${ticket.name} (${ticket.email})\nReply: /admin/tickets/${ticket.id}`,
       }),
@@ -205,9 +219,9 @@ export async function notifyCustomerOrderConfirmation(order: {
     : order.paymentMethod === "khalti" ? "Khalti" : "Fonepay";
   const to = (order.email ?? "").trim();
   if (!to) { await logEmailAttempt("customer-order", order.id, "no-email"); return "no-email"; }
-  if (!ownerEmailConfigured()) {
+  if (!resendConfigured()) {
     console.info(`[pickloo] customer confirmation not sent for order ${order.id}: Resend env not configured`);
-    await logEmailAttempt("customer-order", order.id, "skipped", `missing ${missingEmailVars().join(", ")}`);
+    await logEmailAttempt("customer-order", order.id, "skipped", `missing ${missingEmailVars(process.env, true).join(", ")}`);
     return "not-configured";
   }
   try {
@@ -216,7 +230,7 @@ export async function notifyCustomerOrderConfirmation(order: {
       method: "POST",
       headers: { Authorization: `Bearer ${target.apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: target.from, to: [to],
+        from: target.from, to: [to], reply_to: target.replyTo || undefined,
         subject: `PICKLOO ${order.hasPreorder ? "pre-order " : "order "}${order.id} confirmed — ${methodLabel}`,
         text: [
           `Namaste ${order.customerName},`,

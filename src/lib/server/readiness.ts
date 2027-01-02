@@ -196,7 +196,7 @@ export async function getReadiness(): Promise<{
       label: "Owner new-order email notification (+ Telegram / WhatsApp)", kind: "env",
       done: (() => { const c = notificationChannels(); return c.email || c.telegram || c.whatsapp; })(),
       detail: (["email","telegram","whatsapp"] as const).map((ch) => {
-        const missing = missingNotificationVars(ch);
+        const missing = ch === "email" && !(notifications?.channels.find((c) => c.channel === "email")?.enabledRecipients) && !process.env.ORDER_NOTIFICATION_TO?.trim() ? [...missingNotificationVars(ch), "ORDER_NOTIFICATION_TO (or an enabled DB email recipient)"] : missingNotificationVars(ch);
         const kind = ch === "email" ? "owner-order" : `owner-${ch}`;
         const last: any = lastAttempts.find((a: any) => a.kind === kind);
         const lastTxt = last ? `last: ${last.status}${last.detail ? ` (${last.detail})` : ""} ${new Date(last.created_at).toISOString().slice(0,16).replace("T"," ")}` : "no attempt logged yet";
@@ -216,10 +216,12 @@ export async function getReadiness(): Promise<{
     },
     {
       label: "Online payments (eSewa/Khalti/Fonepay)", kind: "env",
-      done: paymentGatewayNames().length > 0,
+      // COD-only is a legitimate launch state, not a blocker: null =
+      // owner decision, until merchant credentials exist.
+      done: paymentGatewayNames().length > 0 ? true : null,
       detail: paymentGatewayNames().length > 0
         ? `Configured: ${paymentGatewayNames().join(", ")} (server-verified). Verify a sandbox payment before taking real money.`
-        : "COD only. Gateways need owner merchant credentials + sandbox verification — never simulated.",
+        : "COD only (valid launch state). Online gateways need owner merchant credentials + sandbox verification — never simulated.",
     },
   ];
   const count = (list: ReadinessItem[]) => ({

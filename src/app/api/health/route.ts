@@ -7,6 +7,7 @@ import { ownerEmailConfigured } from "@/lib/server/notifications";
 import { SITE } from "@/lib/site";
 import { paymentGatewayNames } from "@/lib/server/payments";
 import { notificationChannels } from "@/lib/server/notify-order";
+import { loadRecipientsSafe } from "@/lib/server/recipients";
 import { requireAdmin } from "@/lib/server/auth";
 
 export const dynamic = "force-dynamic";
@@ -19,16 +20,20 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   const dbState = dbConfigured ? await pingCatalogue() : null;
+  const hasEmailRecipient = dbConfigured
+    ? (await loadRecipientsSafe()).some((r) => r.channel === "email" && r.enabled)
+    : false;
+  const channels = notificationChannels();
   const status = buildHealthStatus({
       dbConfigured,
       dbState,
       catalogueDegraded: catalogueHealth().degraded,
       catalogueStale: catalogueHealth().stale,
       clerkConfigured: clerkServerConfigured,
-      ownerEmailConfigured: ownerEmailConfigured(),
+      ownerEmailConfigured: ownerEmailConfigured(process.env, hasEmailRecipient),
       siteUrl: SITE.url,
       paymentGateways: paymentGatewayNames(),
-      notificationChannels: notificationChannels(),
+      notificationChannels: { ...channels, email: channels.email && (hasEmailRecipient || Boolean(process.env.ORDER_NOTIFICATION_TO?.trim())) },
     });
   // Public: ok only. Detail is admin-only.
   const admin = await requireAdmin().catch(() => null);

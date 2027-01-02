@@ -7,6 +7,7 @@ import { getActor } from "@/lib/server/rbac";
 import { dbConfigured } from "@/lib/server/db";
 import { ordersNeedingAction } from "@/lib/server/orders";
 import { ownerEmailConfigured } from "@/lib/server/notifications";
+import { loadRecipientsSafe } from "@/lib/server/recipients";
 
 /**
  * Server-side admin guard (defence in depth with proxy.ts, which
@@ -48,7 +49,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     );
   }
   const waiting = dbConfigured ? await ordersNeedingAction() : 0;
-  const emailOn = ownerEmailConfigured();
+  const emailOn = ownerEmailConfigured(process.env, dbConfigured ? (await loadRecipientsSafe()).some((r) => r.channel === "email" && r.enabled) : false);
   return (
     <>
       {waiting > 0 && (
