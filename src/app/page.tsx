@@ -139,7 +139,7 @@ export default async function HomePage() {
             </HeroIntro>
           </div>
           <div className="relative w-full min-w-0 lg:col-span-6 lg:self-center">
-            <ScrollReveal variant="zoom"><div className={`pk-frame cine-float relative aspect-[4/3] w-full overflow-hidden rounded-[1.75rem] sm:aspect-[16/10] lg:aspect-[4/3] bg-label-black ${nyPhase === "off" ? "ring-1 ring-gold/40" : "ring-2 ring-brand-yellow"}`}>
+            <ScrollReveal variant="zoom"><div className="pk-frame cine-float relative aspect-[4/3] w-full overflow-hidden rounded-[1.75rem] sm:aspect-[16/10] lg:aspect-[4/3] bg-label-black">
               <ScrollParallax className="h-full w-full"><FadeImage
                 src="/images/pickloo/hero-three-jars.jpg"
                 alt="Three Pickloo chicken pickle jars with maroon cloth covers and wooden spoons on a wooden board"
