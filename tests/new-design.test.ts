@@ -5,6 +5,7 @@ describe("new premium design layer", () => {
   it("label-black/maroon/gold/cream tokens, reduced motion", () => {
     const css = read("src/app/globals.css");
     for (const k of [".pk-hero", ".pk-frame", ".pk-product", ".pk-label", ".pk-footer", "prefers-reduced-motion"]) expect(css).toContain(k);
+    expect(css).toContain(".pk-frame { box-shadow: 0 0 0 2px var(--color-brand-yellow)");
   });
   it("home/shop/product use it, no fake testimonial added", () => {
     expect(read("src/app/page.tsx")).toContain("pk-hero");
