@@ -103,10 +103,10 @@ export default async function HomePage() {
       {/* Hero — asymmetric editorial: oversized type, offset arch jar,
           vertical label, terraced-arc motif (original identity). */}
       <section className="pk-hero relative overflow-hidden text-white">
-        <TerraceMotif className="pointer-events-none absolute -bottom-6 left-1/2 w-[140%] max-w-none -translate-x-1/2 text-primary/35" />
+        <TerraceMotif className="pointer-events-none absolute -bottom-24 left-1/2 w-[115%] max-w-none -translate-x-1/2 text-primary/10" />
         <p aria-hidden="true" className="vertical-label absolute right-4 top-24 hidden text-[11px] font-bold uppercase text-white/40 lg:block">Inaruwa · Sunsari · Nepal</p>
         <div className={containerClass("relative grid gap-10 pb-20 pt-14 lg:grid-cols-12 lg:pb-28 lg:pt-20")}>
-          <div className="min-w-0 lg:col-span-7">
+          <div className="min-w-0 lg:col-span-6">
             <Eyebrow light>
               {nyPhase === "off" ? <>Made in Nepal · {SITE.location}</> : <>New Year {NEW_YEAR.label} · Made in Nepal</>}
             </Eyebrow>
@@ -138,22 +138,22 @@ export default async function HomePage() {
             </ul>
             </HeroIntro>
           </div>
-          <div className="relative lg:col-span-5 lg:-mt-4">
-            <ScrollReveal variant="zoom"><div className={`pk-frame cine-float relative mx-auto aspect-[1280/670] max-w-lg overflow-hidden rounded-[2rem] bg-label-black ${nyPhase === "off" ? "ring-1 ring-gold/40" : "ring-2 ring-brand-yellow"}`}>
+          <div className="relative w-full min-w-0 lg:col-span-6 lg:self-center">
+            <ScrollReveal variant="zoom"><div className={`pk-frame cine-float relative aspect-[4/3] w-full overflow-hidden rounded-[1.75rem] sm:aspect-[16/10] lg:aspect-[4/3] bg-label-black ${nyPhase === "off" ? "ring-1 ring-gold/40" : "ring-2 ring-brand-yellow"}`}>
               <ScrollParallax className="h-full w-full"><FadeImage
                 src="/images/pickloo/hero-three-jars.jpg"
                 alt="Three Pickloo chicken pickle jars with maroon cloth covers and wooden spoons on a wooden board"
                 fill
                 priority
-                sizes="(max-width: 1024px) 90vw, 448px"
-                className="object-cover"
+                sizes="(max-width: 1024px) 100vw, 640px"
+                className="object-cover object-center"
               /></ScrollParallax>
-              <LogoMark className="absolute left-4 top-4 h-14 w-14 ring-2 ring-gold/70" />
-              <span className="pk-badge-float absolute right-4 top-5 rotate-6 rounded-full bg-maroon px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-white">Chicken Pickle</span>
+              <LogoMark className="absolute left-3 top-3 h-10 w-10 ring-2 ring-gold/70 sm:h-12 sm:w-12" />
+              <span className="pk-badge-float absolute right-3 top-3 rotate-3 rounded-full bg-maroon/95 px-2.5 py-1 text-[10px] shadow-lg sm:right-4 sm:top-4 sm:text-[11px] font-extrabold uppercase tracking-wider text-white">Chicken Pickle</span>
             </div></ScrollReveal>
-            <div className="mx-auto mt-5 flex max-w-sm items-center justify-between gap-3 text-sm">
+            <div className="mt-4 grid w-full grid-cols-3 gap-2 text-sm sm:gap-3">
               {PRODUCTS.map((p) => (
-                <Link key={p.id} href={`/products/${p.slug}`} className="pk-chip rounded-full border border-white/25 px-4 py-2 text-center font-bold">{p.weightGrams} gm <span className="block text-[11px] font-semibold opacity-80">{formatNpr(p.pricePaisa)}</span></Link>
+                <Link key={p.id} href={`/products/${p.slug}`} className="pk-chip min-h-12 rounded-2xl border border-white/25 bg-white/[0.04] px-2 py-2.5 text-center font-bold leading-tight">{p.weightGrams} gm <span className="block text-[11px] font-semibold opacity-80">{formatNpr(p.pricePaisa)}</span></Link>
               ))}
             </div>
           </div>
@@ -325,7 +325,7 @@ export default async function HomePage() {
             <h2 id="pairing-heading" className="mt-3 text-4xl font-bold leading-tight sm:text-5xl">Made for the meals<br /><span className="italic text-primary-light">you already love.</span></h2>
             <p className="mt-4 max-w-sm text-white/80">Pickloo exists to add flavour, fun and chatkara to everyday food. {SITE.tagline}</p>
             <ScrollParallax travel={20} className="relative mt-6 aspect-[4/3] max-w-md overflow-hidden rounded-3xl">
-              <FadeImage src="/images/pickloo/dal-bhat-pairing.jpg" alt="Pickloo chicken pickle jar beside a dal-bhat thali on a wooden table" fill sizes="(max-width: 1024px) 90vw, 448px" className="object-cover" />
+              <FadeImage src="/images/pickloo/dal-bhat-pairing.jpg" alt="Pickloo chicken pickle jar beside a dal-bhat thali on a wooden table" fill sizes="(max-width: 1024px) 92vw, 512px" className="object-cover" />
             </ScrollParallax>
           </div>
           <ul className="grid gap-px overflow-hidden rounded-3xl bg-white/20 lg:col-span-7 sm:grid-cols-3">
