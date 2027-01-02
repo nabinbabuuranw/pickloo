@@ -112,6 +112,18 @@ export function RealDashboardPage() {
               ))}
             </div>
           </Card>
+          {data.checkoutFunnel && (
+            <Card title="Checkout funnel, last 7 days">
+              <ul className="space-y-1 text-sm">
+                <li className="flex justify-between"><span>Reached the sign-in step</span><strong>{data.checkoutFunnel.reached}</strong></li>
+                <li className="flex justify-between"><span>Signed in</span><strong>{data.checkoutFunnel.signedIn}{data.checkoutFunnel.reached ? ` (${Math.round(100 * data.checkoutFunnel.signedIn / data.checkoutFunnel.reached)}%)` : ""}</strong></li>
+                <li className="flex justify-between"><span>Order placed</span><strong>{data.checkoutFunnel.placed}{data.checkoutFunnel.reached ? ` (${Math.round(100 * data.checkoutFunnel.placed / data.checkoutFunnel.reached)}% of ${data.checkoutFunnel.reached})` : ""}</strong></li>
+                <li className="flex justify-between"><span>Lost at sign-in</span><strong>{data.checkoutFunnel.lost}</strong></li>
+                <li className="flex justify-between"><span>Average basket, completed</span><strong>{formatNpr(data.checkoutFunnel.avgCompletedPaisa)}</strong></li>
+                <li className="flex justify-between"><span>Average basket, lost</span><strong>{formatNpr(data.checkoutFunnel.avgLostPaisa)}</strong></li>
+              </ul>
+            </Card>
+          )}
           <div className="grid gap-6 xl:grid-cols-3 items-start">
             <Card title="Latest orders" className="xl:col-span-2">
               {data.recentOrders.length === 0 ? (

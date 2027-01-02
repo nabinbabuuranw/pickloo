@@ -26,7 +26,13 @@ export function useSlidingPill(activeIndex: number, pillClassName = "bg-charcoal
 
   const measure = useCallback(() => {
     const el = itemRefs.current[activeIndex];
-    if (!el) return;
+    // Guard hidden: no active item, or it is display:none (desktop-only
+    // nav item on a phone, search-expanded shrink) — hide the pill
+    // rather than stranding it at a stale/zero box.
+    if (!el || el.offsetWidth === 0 || el.offsetHeight === 0) {
+      setRect(null);
+      return;
+    }
     const next = {
       x: el.offsetLeft,
       y: el.offsetTop,

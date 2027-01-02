@@ -7,7 +7,7 @@ describe("checkout submit disabled rules", () => {
   it("disables while placing/checking, and (owner brief override) while required fields are empty/invalid", () => {
     // Earlier rule was placing/backend only; the owner brief overrides it
     // for empty/invalid fields, with a "Still needed" line saying why.
-    expect(checkout).toContain("disabled={placing || backend.loading || formInvalid}");
+    expect(checkout).toContain("disabled={placing || backend.loading || formInvalid || authStep}");
     expect(checkout).toContain("Still needed: {missingLabels.join");
     // Blocked/degraded backend and a missing delivery area alone must NOT
     // disable submit: clicking has to reach their errors.

@@ -20,6 +20,7 @@ import {
 import { buildOrdersWhere, type OrdersQuery } from "@/lib/orders-query";
 import { listDeliveryAreas } from "./delivery-areas";
 import { SITE } from "@/lib/site";
+import { guestCheckoutAllowed } from "@/lib/checkout-gate";
 import {
   notifyLowStockAlerts, recordSaleDeduction, restoreOrderStock, StockLimitError,
   type LowStockAlert,
@@ -108,11 +109,14 @@ export async function createOrder(
   customer: CheckoutInput,
   requested: { productId: string; quantity: number }[],
   couponCode: string,
-  clerkUserId: string | null,
+  clerkUserId: string,
   idempotencyKey?: string,
   paymentMethod: "cod" | "esewa" | "khalti" | "fonepay" = "cod",
   deliveryAreaId?: number | null,
 ): Promise<{ order: RealOrder; claimCode?: string }> {
+  // Account required (empty id only in emergency guest mode).
+  if (!clerkUserId && !guestCheckoutAllowed()) throw new Error("An order needs an account.");
+  const ownerId: string | null = clerkUserId || null;
   if (!normaliseNepalMobile(customer.phone))
     throw new Error("Enter a valid Nepal mobile number (e.g. 98XXXXXXXX)");
   // Idempotent retry: same key returns the original order, never a duplicate.
@@ -210,7 +214,7 @@ export async function createOrder(
                    AND (($2::text IS NOT NULL AND o.clerk_user_id = $2)
                      OR o.phone = $3
                      OR ($4 <> '' AND lower(o.email) = $4))) AS customer_used`,
-            [priced.couponCode, clerkUserId, phone, email]);
+            [priced.couponCode, ownerId, phone, email]);
           const limitError = couponLimitError({
             usageLimit: couponRow.rows[0].usage_limit,
             perCustomerLimit: couponRow.rows[0].per_customer_limit,
@@ -246,7 +250,7 @@ export async function createOrder(
              delivery_area_id, delivery_area_name)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$24,$25,'pending',$19,$20,$21,$22,$23,$26,$27)`,
           [
-            id, clerkUserId, customer.fullName, phone, customer.email ?? "",
+            id, ownerId, customer.fullName, phone, customer.email ?? "",
             customer.province, customer.district, customer.municipality,
             customer.ward ?? "", customer.city ?? customer.municipality,
             customer.locality, customer.address, customer.deliveryInstructions ?? "",
@@ -281,12 +285,12 @@ export async function createOrder(
         );
         // Claim code in the same transaction: a guest order can later be
         // added to an account (order ID + phone + code). Hash only stored.
-        claimCode = await issueClaimCodeTx(client, id);
+        if (!ownerId) claimCode = await issueClaimCodeTx(client, id); // account orders need no claim code
         if (priced.couponCode)
           await client.query(
             `INSERT INTO coupon_usage (coupon_code, order_id, clerk_user_id, phone, email, discount_paisa)
              VALUES ($1,$2,$3,$4,$5,$6)`,
-            [priced.couponCode, id, clerkUserId, phone,
+            [priced.couponCode, id, ownerId, phone,
              (customer.email ?? "").trim().toLowerCase(), priced.discountPaisa],
           );
       });

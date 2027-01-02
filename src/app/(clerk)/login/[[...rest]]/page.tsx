@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         mode="sign-in"
         path="/login"
         continueHref={next}
-        continueLabel="Continue to My Account"
+        continueLabel={next.startsWith("/checkout") ? "Continue to checkout" : "Continue to My Account"}
       />
     </main>
   );

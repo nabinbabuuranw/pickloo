@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { safeNext } from "@/lib/safe-next";
 import { claimDecision, nextClaimAttempts, phonesMatch } from "@/lib/order-claim";
 import { hashClaimCode } from "@/lib/server/order-claim";
-import { loginRequiredAtCheckout } from "@/lib/checkout-gate";
+import { guestCheckoutAllowed, loginRequiredAtCheckout } from "@/lib/checkout-gate";
 
 const read = (p: string) => readFileSync(p, "utf8");
 
@@ -45,15 +45,22 @@ describe("order claim logic", () => {
   });
 });
 
-describe("checkout gate (Option A flag, default off)", () => {
-  it("off unless env true", () => {
-    expect(loginRequiredAtCheckout({})).toBe(false);
-    expect(loginRequiredAtCheckout({ REQUIRE_LOGIN_AT_CHECKOUT: "false" })).toBe(false);
-    expect(loginRequiredAtCheckout({ REQUIRE_LOGIN_AT_CHECKOUT: "true" })).toBe(true);
+describe("checkout gate (sign-in after details, guest = emergency only)", () => {
+  it("guest only when ALLOW_GUEST_CHECKOUT=true", () => {
+    expect(guestCheckoutAllowed({})).toBe(false);
+    expect(guestCheckoutAllowed({ ALLOW_GUEST_CHECKOUT: "false" })).toBe(false);
+    expect(guestCheckoutAllowed({ ALLOW_GUEST_CHECKOUT: "true" })).toBe(true);
+    expect(loginRequiredAtCheckout({})).toBe(true);
+    expect(loginRequiredAtCheckout({ ALLOW_GUEST_CHECKOUT: "true" })).toBe(false);
   });
-  it("server enforces 401 LOGIN_REQUIRED; checkout shows sign-in card", () => {
+  it("server enforces 401 LOGIN_REQUIRED; inline auth step after details", () => {
     expect(read("src/app/api/orders/route.ts")).toContain("LOGIN_REQUIRED");
-    expect(read("src/app/checkout/page.tsx")).toContain("/login?next=/checkout");
+    expect(read("src/app/api/orders/route.ts")).not.toContain("REQUIRE_LOGIN_AT_CHECKOUT");
+    expect(read("src/app/checkout/page.tsx")).toContain("CheckoutAuthStep");
+  });
+  it("claim code issued only for guest orders", () => {
+    expect(read("src/lib/server/orders.ts")).toContain("if (!ownerId) claimCode = await issueClaimCodeTx");
+    expect(read("src/app/checkout/page.tsx")).toContain("!(createdOrder as RealOrder).clerkUserId");
   });
 });
 

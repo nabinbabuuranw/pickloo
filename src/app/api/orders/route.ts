@@ -9,7 +9,7 @@ import { clientKey, rateLimit } from "@/lib/server/ratelimit";
 import { initiatePayment, sweepExpiredPayments } from "@/lib/server/payments";
 import { StockLimitError } from "@/lib/server/stock";
 import { enabledGatewayNames } from "@/lib/server/gateway-settings";
-import { loginRequiredAtCheckout } from "@/lib/checkout-gate";
+import { guestCheckoutAllowed } from "@/lib/checkout-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   await sweepExpiredPayments().catch(() => 0);
   const guard = guardDb();
   if (guard) return guard;
-  const limit = rateLimit(clientKey(req, "orders"), 10, 10 * 60 * 1000);
+  const limit = rateLimit(clientKey(req, "orders"), 20, 10 * 60 * 1000);
   if (!limit.ok)
     return json({ error: "Too many order attempts. Please wait and try again." }, 429);
   const parsed = bodySchema.safeParse(await readJson(req));
@@ -61,14 +61,15 @@ export async function POST(req: Request) {
     return json({ error: "That payment method is not available right now. Please choose Cash on Delivery." }, 400);
   try {
     const user = await getSessionUser();
-    // Option A flag (default off = Option B guest checkout). Server-enforced.
-    if (loginRequiredAtCheckout() && !user)
-      return json({ error: "Sign in to place your order, so it shows up in your account and you can track it.", code: "LOGIN_REQUIRED" }, 401);
+    // Owner rule: sign-in after details, before order creation. Server-enforced;
+    // ALLOW_GUEST_CHECKOUT=true is the documented emergency opt-out only.
+    if (!user && !guestCheckoutAllowed())
+      return json({ error: "Sign in to place your order, so it is saved to your account and you can track it.", code: "LOGIN_REQUIRED" }, 401);
     const { order, claimCode } = await createOrder(
       parsed.data.customer,
       parsed.data.items,
       parsed.data.couponCode ?? "",
-      user?.userId ?? null,
+      user?.userId ?? "",
       parsed.data.idempotencyKey,
       method,
       parsed.data.deliveryAreaId ?? null,

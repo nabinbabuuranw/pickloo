@@ -1,6 +1,7 @@
 import { query } from "./db";
 import { isLowStock } from "@/lib/stock";
 import { getReadiness } from "./readiness";
+import { funnelSummary } from "@/lib/checkout-events";
 
 /**
  * Admin dashboard stats (zip-core behaviour): today in Nepal time,
@@ -40,7 +41,7 @@ export async function getDashboardStats(period: PeriodId = "today") {
   const dayStart = startOfNepalDay();
   const weekStart = new Date(dayStart.getTime() - 6 * DAY_MS);
   const range = periodRange(period);
-  const [today, periodStats, counts, week, recent, products, readiness] = await Promise.all([
+  const [today, periodStats, counts, week, recent, products, readiness, funnelRows] = await Promise.all([
     query(
       `SELECT COUNT(*)::int AS orders,
               COALESCE(SUM(total_paisa),0)::bigint AS value_paisa
@@ -71,6 +72,11 @@ export async function getDashboardStats(period: PeriodId = "today") {
       `SELECT slug, name, weight_grams, stock, low_stock_threshold
          FROM products WHERE is_active ORDER BY weight_grams`),
     getReadiness().catch(() => null),
+    query(
+      `SELECT event, COUNT(DISTINCT attempt_id)::int AS attempts,
+              COALESCE(AVG(subtotal_paisa),0)::bigint AS avg_subtotal
+         FROM checkout_events WHERE created_at >= now() - interval '7 days'
+         GROUP BY event`).catch(() => []),
   ]);
   return {
     today: {
@@ -106,6 +112,9 @@ export async function getDashboardStats(period: PeriodId = "today") {
     untrackedStock: products
       .filter((p: any) => p.stock === null)
       .map((p: any) => ({ slug: p.slug, name: p.name, weightGrams: p.weight_grams })),
+    checkoutFunnel: funnelSummary(funnelRows.map((r: any) => ({
+      event: r.event, attempts: r.attempts, avgSubtotalPaisa: Number(r.avg_subtotal),
+    }))),
     readiness: readiness
       ? { counts: readiness.counts,
           open: readiness.items.filter((i) => i.done === false)

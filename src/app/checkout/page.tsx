@@ -45,8 +45,10 @@ import { useCouponValidation } from "@/components/use-coupon-validation";
 import {
   CHECKOUT_DRAFT_KEY, EMPTY_CHECKOUT_DRAFT, checkoutDraftErrors,
   checkoutMissingLabels, isEmptyCheckoutDraft, parseCheckoutDraft,
-  type CheckoutDraft,
+  serializeCheckoutDraft, storagePersists, type CheckoutDraft,
 } from "@/lib/checkout-draft";
+import { CheckoutAuthStep } from "@/components/checkout-auth-step";
+import type { CheckoutEvent } from "@/lib/checkout-events";
 
 export default function CheckoutPage() {
   const { lines, subtotalPaisa, hydrated, couponCode, setCouponCode, clearCart, stockById } = useStore();
@@ -61,16 +63,54 @@ export default function CheckoutPage() {
   const [couponInput, setCouponInput] = useState(couponCode);
   const [createdOrder, setCreatedOrder] = useState<DemoOrder | RealOrder | null>(null);
   const [claimCode, setClaimCode] = useState("");
-  const [loginGate, setLoginGate] = useState(false);
+  const [authStep, setAuthStep] = useState(false);
+  const [authExpired, setAuthExpired] = useState(false);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [signedEmail, setSignedEmail] = useState("");
+  const [storageBlocked, setStorageBlocked] = useState(false);
+  const [resumeNotice, setResumeNotice] = useState("");
+  const attemptId = useRef("");
+  const authShownRef = useRef(false);
+  const authDoneRef = useRef(false);
   const [placing, setPlacing] = useState(false);
   // Checkmark only after the server confirms a real order exists.
   const [succeeded, setSucceeded] = useState(false);
   const reducedMotion = useReducedMotion();
-  const idempotencyKey = useRef(
-    typeof crypto !== "undefined" && "randomUUID" in crypto
+  const idempotencyKey = useRef("");
+  function getIdempotencyKey(): string {
+    if (idempotencyKey.current) return idempotencyKey.current;
+    try {
+      const saved = window.sessionStorage.getItem("pickloo-checkout-idem-v1");
+      if (saved) { idempotencyKey.current = saved; return saved; }
+    } catch { /* storage blocked: in-memory key still dedupes retries */ }
+    const key = typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()
-      : `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-  );
+      : `checkout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    idempotencyKey.current = key;
+    try { window.sessionStorage.setItem("pickloo-checkout-idem-v1", key); } catch { /* ignore */ }
+    return key;
+  }
+  function sendCheckoutEvent(event: CheckoutEvent, beacon = false) {
+    try {
+      if (!attemptId.current) {
+        attemptId.current = window.sessionStorage.getItem("pickloo-checkout-attempt-v1") ?? "";
+        if (!attemptId.current) {
+          attemptId.current = crypto.randomUUID();
+          window.sessionStorage.setItem("pickloo-checkout-attempt-v1", attemptId.current);
+        }
+      }
+      const body = JSON.stringify({
+        attemptId: attemptId.current, event,
+        paymentMethod: draft.paymentMethod,
+        itemCount: lines.reduce((n, l) => n + l.quantity, 0),
+        subtotalPaisa: subtotalPaisa,
+      });
+      if (beacon && navigator.sendBeacon)
+        navigator.sendBeacon("/api/checkout/events", new Blob([body], { type: "application/json" }));
+      else
+        void fetch("/api/checkout/events", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => undefined);
+    } catch { /* funnel never breaks checkout */ }
+  }
   const [orderError, setOrderError] = useState("");
   const [areaError, setAreaError] = useState("");
   const [submitted, setSubmitted] = useState<CheckoutInput | null>(null);
@@ -82,9 +122,16 @@ export default function CheckoutPage() {
   const [submitAttempted, setSubmitAttempted] = useState(false);
   useEffect(() => {
     try {
+      if (!storagePersists(window.localStorage)) setStorageBlocked(true);
       setDraft(parseCheckoutDraft(window.localStorage.getItem(CHECKOUT_DRAFT_KEY)));
-    } catch { /* blocked storage: start empty, checkout still works */ }
+    } catch { setStorageBlocked(true); }
     setDraftRestored(true);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== CHECKOUT_DRAFT_KEY) return;
+      setDraft((d) => (isEmptyCheckoutDraft(d) ? parseCheckoutDraft(e.newValue) : d));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
   useEffect(() => {
     if (!draftRestored) return;
@@ -92,16 +139,17 @@ export default function CheckoutPage() {
       if (isEmptyCheckoutDraft(draft))
         window.localStorage.removeItem(CHECKOUT_DRAFT_KEY);
       else
-        window.localStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify(draft));
+        window.localStorage.setItem(CHECKOUT_DRAFT_KEY, serializeCheckoutDraft(draft));
     } catch { /* blocked storage: draft simply does not persist */ }
   }, [draft, draftRestored]);
   useEffect(() => {
     if (!draftRestored) return;
     // Signed-in prefill (name/email/verified phone) into EMPTY fields only;
-    // never overwrite the draft or what the buyer typed. Also reads the
-    // Option A gate flag (default off = guest checkout).
+    // never overwrite the draft or what the buyer typed. signedIn only
+    // decides whether the auth step can be skipped — server enforces.
     fetch("/api/me/role").then((r) => r.json()).then((me) => {
-      if (me?.loginRequiredAtCheckout && !me?.signedIn) setLoginGate(true);
+      setSignedIn(Boolean(me?.signedIn));
+      setSignedEmail(me?.email ?? "");
       if (!me?.signedIn) return;
       setDraft((d) => ({
         ...d,
@@ -109,7 +157,7 @@ export default function CheckoutPage() {
         email: d.email || me.email || "",
         phone: d.phone || me.phone || "",
       }));
-    }).catch(() => undefined);
+    }).catch(() => setSignedIn(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftRestored]);
   function updateDraft<K extends keyof CheckoutDraft>(field: K, value: CheckoutDraft[K]) {
@@ -140,6 +188,7 @@ export default function CheckoutPage() {
   // while none is active, the legacy phone-confirmed flow applies.
   const [dbAreas, setDbAreas] = useState<DeliveryArea[]>([]);
   const [areasConfigured, setAreasConfigured] = useState(false);
+  const [areasLoaded, setAreasLoaded] = useState(false);
   const district = draft.district;
   const areaId = draft.deliveryAreaId;
   const setDistrict = (value: string) => updateDraft("district", value);
@@ -165,7 +214,7 @@ export default function CheckoutPage() {
     fetch("/api/delivery-areas").then((r) => r.json()).then((b) => {
       setAreasConfigured(Boolean(b.configured));
       setDbAreas(b.areas ?? []);
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => setAreasLoaded(true));
   }, [real]);
   const areasActive = real && areasConfigured;
   const servedDbDistricts = [...new Set(dbAreas.map((a) => a.district))].sort();
@@ -213,6 +262,9 @@ export default function CheckoutPage() {
     : null;
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    await validateAndPlace();
+  }
+  async function validateAndPlace(opts: { resume?: boolean; retry401?: number } = {}) {
     setSubmitAttempted(true);
     const data = {
       fullName: draft.fullName,
@@ -285,6 +337,17 @@ export default function CheckoutPage() {
       return;
     }
     if (real) {
+      sendCheckoutEvent("details_valid");
+      // Sign-in AFTER details, before creation. Known signed-out shows the
+      // inline step without a wasted POST; unknown tries and lets 401 decide.
+      if (signedIn === false && !opts.resume) {
+        authShownRef.current = true;
+        sendCheckoutEvent("auth_shown");
+        setAuthExpired(false);
+        setAuthStep(true);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
       // REAL order: server re-prices from the catalogue and stores in Postgres.
       setPlacing(true);
       setSucceeded(false);
@@ -296,13 +359,29 @@ export default function CheckoutPage() {
             customer: result.data,
             items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
             couponCode,
-            idempotencyKey: idempotencyKey.current,
+            idempotencyKey: getIdempotencyKey(),
             deliveryAreaId: areasActive ? areaId : null,
           }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          if (data.code === "LOGIN_REQUIRED") setLoginGate(true);
+          if (data.code === "LOGIN_REQUIRED") {
+            setPlacing(false);
+            if (opts.resume && (opts.retry401 ?? 0) < 2) {
+              await new Promise((r) => setTimeout(r, 400));
+              return validateAndPlace({ resume: true, retry401: (opts.retry401 ?? 0) + 1 });
+            }
+            authShownRef.current = true;
+            sendCheckoutEvent("auth_shown");
+            setAuthExpired(signedIn === true || Boolean(opts.resume));
+            setSignedIn(false);
+            setAuthStep(true);
+            setResumeNotice(opts.resume ? "Signed in. Tap Place order to finish." : "");
+            if (opts.resume) setAuthStep(false);
+            setOrderError(opts.resume ? "Signed in. Tap Place order to finish." : "");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+          }
           const lineNote = Array.isArray(data.lines) && data.lines.length
             ? ` Reduce: ${data.lines.map((l: { name: string; cap: number }) => `${l.name} to ${l.cap}`).join(", ")}.`
             : "";
@@ -310,6 +389,14 @@ export default function CheckoutPage() {
           return;
         }
         if (data.claimCode) setClaimCode(String(data.claimCode));
+        authDoneRef.current = true;
+        sendCheckoutEvent("order_created");
+        try {
+          window.sessionStorage.setItem("pickloo-just-ordered", "1");
+          window.sessionStorage.removeItem("pickloo-checkout-idem-v1");
+          window.sessionStorage.removeItem("pickloo-checkout-resume-once");
+        } catch { /* ignore */ }
+        idempotencyKey.current = "";
         if (data.payment) {
           const pay = data.payment;
           clearCart(); removeCoupon(); clearCheckoutDraft();
@@ -347,7 +434,7 @@ export default function CheckoutPage() {
         clearCart();
         removeCoupon(); clearCheckoutDraft();
       } catch {
-        setOrderError("Network error — order was not placed. Please try again or call us.");
+        setOrderError("We could not confirm your order. Tap Retry. If it already went through, you will see the same order, not a second one.");
       } finally {
         setPlacing(false);
       }
@@ -373,6 +460,48 @@ export default function CheckoutPage() {
     clearCart();
     removeCoupon(); clearCheckoutDraft();
   }
+
+
+  // Resume after inline sign-in: ?resume=1 stripped immediately, one-shot
+  // guard, auto-submit exactly once when draft+cart+areas are ready.
+  const [resumeWanted, setResumeWanted] = useState(false);
+  const resumeFired = useRef(false);
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("resume") === "1") {
+        url.searchParams.delete("resume");
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        if (!window.sessionStorage.getItem("pickloo-checkout-resume-once")
+            && !window.sessionStorage.getItem("pickloo-just-ordered")) {
+          window.sessionStorage.setItem("pickloo-checkout-resume-once", "1");
+          setResumeWanted(true);
+        }
+      }
+    } catch { /* ignore */ }
+    const onHide = () => {
+      if (authShownRef.current && !authDoneRef.current)
+        sendCheckoutEvent("auth_abandoned", true);
+    };
+    window.addEventListener("pagehide", onHide);
+    return () => window.removeEventListener("pagehide", onHide);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!resumeWanted || resumeFired.current) return;
+    if (!draftRestored || !hydrated || backend.loading || backend.status === "unknown") return;
+    if (real && !areasLoaded) return;
+    if (lines.length === 0 || isEmptyCheckoutDraft(draft) || formInvalid) {
+      setResumeWanted(false);
+      return;
+    }
+    resumeFired.current = true;
+    authDoneRef.current = true;
+    sendCheckoutEvent("auth_done");
+    setResumeNotice(signedEmail ? `Signed in as ${signedEmail}. Placing your order…` : "Signed in. Placing your order…");
+    void validateAndPlace({ resume: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeWanted, draftRestored, hydrated, backend.loading, backend.status, real, areasLoaded, lines.length, formInvalid]);
 
   // While ordering status is unknown (health check pending/failed) or the
   // cart has not hydrated, show the shaped checkout skeleton instead of a
@@ -438,15 +567,13 @@ export default function CheckoutPage() {
       </div>
       )}
 
-      {!submitted && loginGate && (
-        <div role="status" className="mb-6 rounded-2xl border border-line bg-white p-6">
-          <p className="font-extrabold">Sign in to place your order</p>
-          <p className="mt-1 text-sm text-charcoal/70">Your account keeps your order history and your order ID, so you can track it. Your cart and details stay saved here.</p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Link href="/login?next=/checkout" className="inline-flex min-h-11 items-center rounded-full bg-primary-dark px-5 text-sm font-semibold text-white">Sign in or create an account</Link>
-            <Link href="/shop" className="inline-flex min-h-11 items-center rounded-full border border-line px-5 text-sm font-semibold">Continue shopping</Link>
-          </div>
-        </div>
+      {!submitted && storageBlocked && (
+        <p role="status" className="mb-6 rounded-2xl border border-line bg-white p-4 text-sm text-charcoal/70">
+          This browser is not saving your details. If you leave this page you will need to type them again.
+        </p>
+      )}
+      {!submitted && resumeNotice && (
+        <p role="status" className="mb-6 rounded-2xl border border-line bg-white p-4 text-sm font-semibold">{resumeNotice}</p>
       )}
       {!submitted && preorderSummary.copy && (
         <div role="status" className="mb-6 rounded-2xl border border-secondary-dark/30 bg-secondary-soft p-4 text-sm text-secondary-dark">
@@ -483,13 +610,19 @@ export default function CheckoutPage() {
             <div className="mt-4 space-y-2">
               <p className="text-lg">{real ? "Order ID" : "Demo order ID"}: <strong className="font-mono text-primary-dark">{createdOrder.id}</strong>{" "}
                 <CopyButton value={createdOrder.id} label="Copy ID" /></p>
-              {real && claimCode && (
+              {real && claimCode && !(createdOrder as RealOrder).clerkUserId && (
                 <div className="rounded-2xl border border-line bg-warm p-4">
                   <p>Claim code: <strong className="font-mono text-lg tracking-widest">{claimCode}</strong>{" "}
                     <CopyButton value={claimCode} label="Copy code" /></p>
                   <p className="mt-1 text-sm text-charcoal/70">Keep this code. With your order ID and phone number it lets you put this order in an account later, so you can find it again.</p>
                   <Link href="/account/orders" className="mt-2 inline-block text-sm font-semibold text-primary-dark underline">Add it to my account</Link>
                 </div>
+              )}
+              {real && (createdOrder as RealOrder).clerkUserId && (
+                <p className="text-sm text-charcoal/70">
+                  Saved to your account — find it any time in{" "}
+                  <Link href="/account/orders" className="font-semibold text-primary-dark underline">Account → Orders</Link>.
+                </p>
               )}
             </div>
           )}
@@ -577,7 +710,15 @@ export default function CheckoutPage() {
         <SkeletonCheckout />
       ) : (
         <form onSubmit={onSubmit} noValidate className="grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2 bg-white rounded-[2rem] border border-line shadow-card p-6 sm:p-8 space-y-5">
+          <div className="min-w-0 lg:col-span-2 bg-white rounded-[2rem] border border-line shadow-card p-6 sm:p-8 space-y-5">
+            {authStep && real ? (
+              <CheckoutAuthStep
+                draft={draft}
+                expired={authExpired}
+                summaryLine={`${lines.reduce((n, l) => n + l.quantity, 0)} jar${lines.reduce((n, l) => n + l.quantity, 0) === 1 ? "" : "s"} · ${formatNpr(effectiveSubtotalPaisa + (deliveryPreview?.feePaisa ?? 0))} · ${payMethod === "cod" ? "Cash on Delivery" : payMethod}`}
+                onEdit={() => setAuthStep(false)}
+              />
+            ) : (<>
             <h2 className="text-lg font-extrabold text-charcoal">Delivery Details</h2>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label="Full name" htmlFor="fullName" error={errors.fullName}>
@@ -782,6 +923,7 @@ export default function CheckoutPage() {
                 </p>
               )}
             </fieldset>
+            </>)}
           </div>
 
           <aside className="bg-white rounded-[1.75rem] border border-line shadow-card p-6 h-fit" aria-label="Order summary">
@@ -966,7 +1108,7 @@ export default function CheckoutPage() {
                 degraded backend also stays clickable to show its error. */}
             <button
               type="submit"
-              disabled={placing || backend.loading || formInvalid}
+              disabled={placing || backend.loading || formInvalid || authStep}
               aria-busy={placing}
               className="mt-5 w-full rounded-full bg-primary-dark text-white font-semibold py-3 transition-[background-color,opacity] duration-200 hover:bg-primary-darker disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-dark"
             >

@@ -32,3 +32,18 @@
 
 ## Data requests
 See `docs/DATA_REQUESTS.md` for export/close-account SQL and the 7-working-day promise.
+
+## Sign-in after order details (2027-01-02)
+Invariant: `POST /api/orders` creates an order only with a signed-in
+Clerk session. The customer fills delivery details first, then the
+inline sign-in/sign-up step appears on /checkout, then the order is
+created and saved to their account (order ID never lost with a phone).
+Track-order stays public (order ID + phone); legacy guest orders stay
+claimable with their claim code. New account orders get no claim code.
+Watch the "Checkout funnel, last 7 days" card on /admin/dashboard
+(reached sign-in / signed in / placed / lost).
+Emergency rollback (no deploy): set `ALLOW_GUEST_CHECKOUT=true` in
+Vercel env and redeploy — guest checkout + claim codes return.
+Suggested threshold: if completed orders fall >15–20% vs the previous
+two weeks at similar traffic and the funnel shows the loss at the
+sign-in step, flip it and keep the claim-code path.

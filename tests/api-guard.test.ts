@@ -33,6 +33,8 @@ const PUBLIC = [
   // priceOrder only — creates nothing, reserves nothing.
   "src/app/api/coupons/validate/route.ts",
   "src/app/api/orders/track/route.ts",
+  // Checkout funnel counter: public, rate-limited, strict no-PII schema.
+  "src/app/api/checkout/events/route.ts",
   "src/app/api/payments/retry/route.ts",
   "src/app/api/payments/status/route.ts",
   "src/app/api/support/guest/route.ts",

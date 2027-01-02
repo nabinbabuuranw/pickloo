@@ -49,8 +49,17 @@ const STRING_FIELDS = [
   "ward", "locality", "address", "deliveryInstructions", "paymentMethod",
 ] as const;
 
-/** Tolerant parse: corrupt / foreign storage yields an empty draft. */
-export function parseCheckoutDraft(raw: string | null): CheckoutDraft {
+export const CHECKOUT_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export function serializeCheckoutDraft(draft: CheckoutDraft, now = Date.now()): string {
+  return JSON.stringify({ ...draft, savedAt: now });
+}
+/** True when localStorage actually persists (private mode/quota => false). */
+export function storagePersists(storage: Pick<Storage, "setItem" | "removeItem">): boolean {
+  try { storage.setItem("__pickloo_probe__", "1"); storage.removeItem("__pickloo_probe__"); return true; }
+  catch { return false; }
+}
+/** Tolerant parse: corrupt / foreign / >7-day-old storage yields an empty draft. */
+export function parseCheckoutDraft(raw: string | null, now = Date.now()): CheckoutDraft {
   if (!raw) return { ...EMPTY_CHECKOUT_DRAFT };
   let parsed: unknown;
   try {
@@ -61,6 +70,8 @@ export function parseCheckoutDraft(raw: string | null): CheckoutDraft {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
     return { ...EMPTY_CHECKOUT_DRAFT };
   const record = parsed as Record<string, unknown>;
+  if (typeof record.savedAt === "number" && now - record.savedAt > CHECKOUT_DRAFT_TTL_MS)
+    return { ...EMPTY_CHECKOUT_DRAFT };
   const draft = { ...EMPTY_CHECKOUT_DRAFT };
   for (const field of STRING_FIELDS) {
     if (typeof record[field] === "string") draft[field] = record[field];

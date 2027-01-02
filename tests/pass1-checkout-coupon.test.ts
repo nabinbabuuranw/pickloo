@@ -36,7 +36,7 @@ describe("checkout draft (pickloo-checkout-draft-v1)", () => {
   it("uses the exact localStorage key", () => {
     expect(CHECKOUT_DRAFT_KEY).toBe("pickloo-checkout-draft-v1");
     expect(checkout).toContain("window.localStorage.getItem(CHECKOUT_DRAFT_KEY)");
-    expect(checkout).toContain("window.localStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify(draft))");
+    expect(checkout).toContain("window.localStorage.setItem(CHECKOUT_DRAFT_KEY, serializeCheckoutDraft(draft))");
   });
 
   it("round-trips a saved draft (restore)", () => {

@@ -14,6 +14,7 @@ import { MOTION, motionTransition } from "@/lib/motion";
 import { CartIcon } from "./cart-icon";
 import { pageContainer } from "@/lib/layout";
 import { useScrollFlag } from "./use-scroll-flag";
+import { useSlidingPill } from "./motion/sliding-pill";
 
 // Lazy-load Clerk UI out of the storefront initial bundle.
 const HeaderAuth = dynamic(() => import("./header-auth"), { ssr: false });
@@ -178,6 +179,14 @@ export function Header() {
   useEffect(() => {
     if (searchOpen) document.getElementById("site-search-mobile")?.focus();
   }, [searchOpen]);
+  // Bottom-nav sliding indicator (Option B): one maroon pill slides to
+  // the active item; hidden-item guard lives in useSlidingPill.
+  const navItems = [...BOTTOM_NAV.slice(0, 3), ...BOTTOM_NAV_DESKTOP_EXTRA, ...BOTTOM_NAV.slice(3)];
+  const navActiveIndex = navItems.findIndex((item) =>
+    item.href === "/" ? pathname === "/"
+      : item.href === "/shop" ? pathname.startsWith("/shop") || pathname.startsWith("/products")
+      : pathname.startsWith(item.href));
+  const navPill = useSlidingPill(navActiveIndex, "bg-maroon shadow-[0_8px_20px_rgb(122_16_38/0.35)]");
 
   return (
     <>
@@ -278,10 +287,12 @@ export function Header() {
     {/* Outside <header>: its backdrop-filter would trap this fixed bar
         at the header's bottom edge instead of the viewport's. */}
       <nav
+        ref={navPill.containerRef as never}
         aria-label="Primary"
         data-search-expanded={searchOpen ? "true" : undefined} className={`pk-nav fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-full border border-line p-1.5 shadow-dialog lg:inset-x-auto lg:left-1/2 lg:bottom-5 lg:flex lg:-translate-x-1/2 lg:items-center lg:gap-1 ${NO_DESKTOP_PILL.some((r) => pathname.startsWith(r)) ? "lg:hidden" : ""}`}
       >
-        {[...BOTTOM_NAV.slice(0, 3), ...BOTTOM_NAV_DESKTOP_EXTRA, ...BOTTOM_NAV.slice(3)].map((item) => {
+        {navPill.pill}
+        {navItems.map((item, itemIndex) => {
           const desktopOnly = BOTTOM_NAV_DESKTOP_EXTRA.some((e) => e.href === item.href);
           const active =
             item.href === "/"
@@ -292,13 +303,14 @@ export function Header() {
           const count = hydrated ? itemCount : 0;
           return (
             <Link
+              ref={navPill.setItemRef(itemIndex) as never}
               key={item.href}
               href={item.href}
               prefetch={item.href === "/" || item.href === "/shop" ? undefined : false}
               {...(item.href === "/cart" ? { "data-cart-target": "mobile" } : {})}
               aria-current={active ? "page" : undefined}
               aria-label={item.href === "/cart" ? `Cart, ${count} jar${count === 1 ? "" : "s"}` : item.label}
-              className={`${desktopOnly ? "hidden lg:flex" : "flex"} min-h-12 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none focus-visible:outline-2 focus-visible:outline-primary-dark lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-4 lg:text-[13px] ${active ? "font-extrabold" : "font-semibold text-charcoal/65 hover:text-primary-dark"}`}
+              className={`relative z-10 ${desktopOnly ? "hidden lg:flex" : "flex"} min-h-12 min-w-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] leading-none focus-visible:outline-2 focus-visible:outline-primary-dark lg:min-h-11 lg:flex-row lg:gap-2 lg:rounded-full lg:px-4 lg:text-[13px] font-bold ${active ? "text-white" : "text-charcoal/65 hover:text-primary-dark"}`}
             >
               <motion.span className="relative block h-6 w-6 shrink-0" animate={{ scale: active && !reduced ? MOTION.bottomNavActiveScale : 1 }} transition={motionTransition(MOTION.bottomNavDurationS, reduced)}>
                 <BottomNavIcon name={item.label} active={active} />

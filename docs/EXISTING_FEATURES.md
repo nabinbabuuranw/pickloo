@@ -19,7 +19,7 @@ limits · **Placeholder** = honest not-wired state · **Missing** = not built ·
 - Real: COD checkout → DB order `PKL-XXXXXX`, server re-prices from DB
   (client prices never trusted), integer paisa, idempotency key prevents
   duplicate orders, atomic stock decrement only when stock is set, stock
-  restore on cancel/return, order status history, guest + signed-in checkout.
+  restore on cancel/return, order status history, sign-in after order details before order creation (inline Clerk step, resume auto-submit; ALLOW_GUEST_CHECKOUT=true emergency guest mode), checkout funnel card on admin dashboard.
 - Real: order tracking by ID + phone (rate-limited), account order history,
   cancel request flow.
 - Partial: delivery fee is 0 in totals with "confirmed by phone" until owner

@@ -41,9 +41,9 @@ describe("Track A env status (booleans only)", () => {
     const catalogued = new Set(envStatus({}).map((s) => s.name));
     for (const n of names) expect(catalogued.has(n), n).toBe(true);
     expect(catalogued.has("MIN_ORDER_TOTAL")).toBe(true);
-    expect(catalogued.has("REQUIRE_LOGIN_AT_CHECKOUT")).toBe(true);
+    expect(catalogued.has("ALLOW_GUEST_CHECKOUT")).toBe(true);
     expect(example).toContain("MIN_ORDER_TOTAL=\n");
-    expect(example).toContain("REQUIRE_LOGIN_AT_CHECKOUT=\n");
+    expect(example).toContain("ALLOW_GUEST_CHECKOUT=\n");
   });
   it("summary names required-missing only", () => {
     const summary = envStatusSummary(envStatus({}));
