@@ -169,93 +169,9 @@ export function RealOffersPage({ title = "Offers & pins" }: { title?: string }) 
   );
 }
 
-/* ---------------- Gallery ---------------- */
+/* ---------------- Gallery (editor in admin-gallery.tsx) ---------------- */
 
-export function RealGalleryPage() {
-  const { data, error, load } = useAdminResource("gallery");
-  const blank = { id: null as number | null, url: "", caption: "",
-    sortOrder: "0", isActive: true };
-  const [form, setForm] = useState(blank);
-  const [msg, setMsg] = useState("");
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const body = { url: form.url, caption: form.caption,
-      sortOrder: Number(form.sortOrder || 0), isActive: form.isActive };
-    try {
-      if (form.id === null) await adminSend("POST", "/api/admin/gallery", body);
-      else await adminSend("PATCH", `/api/admin/gallery/${form.id}`, body);
-      setForm(blank); setMsg("Saved."); load();
-    } catch (err) { setMsg(err instanceof Error ? err.message : "Save failed"); }
-  }
-  return (
-    <AdminShell title="Gallery" error={data === null ? error : ""}>
-      <div className="space-y-6">
-        <Card title="Gallery images">
-          <p className="mb-4 text-sm text-charcoal/65">
-            Seeded with the existing owner photos. Image upload storage is not
-            connected yet, so new images are added by site path or URL.
-          </p>
-          {data === null ? <Loading /> : data.length === 0 ? (
-            <Empty>No gallery images yet.</Empty>
-          ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {data.map((g: any) => (
-                <li key={g.id} className="rounded-2xl border border-line p-3">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-warm">
-                    <FadeImage src={g.url} alt={g.caption || "Gallery image"} fill sizes="(max-width: 640px) 90vw, 400px" className="object-cover" />
-                  </div>
-                  <p className="mt-2 text-sm font-semibold">{g.caption || "(no caption)"}{" "}
-                    {!g.is_active && <Badge tone="red">Inactive</Badge>}</p>
-                  <p className="truncate text-xs text-charcoal/65">{g.url} · sort {g.sort_order}</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <button className={btnGhost} onClick={() => setForm({
-                      id: g.id, url: g.url, caption: g.caption,
-                      sortOrder: String(g.sort_order), isActive: g.is_active })}>
-                      Edit</button>
-                    {g.is_active ? (
-                      <button className={btnGhost}
-                        onClick={() => adminSend("DELETE", `/api/admin/gallery/${g.id}`).then(load)}>
-                        Deactivate</button>
-                    ) : (
-                      <button className={btnGhost}
-                        onClick={() => adminSend("PATCH", `/api/admin/gallery/${g.id}`,
-                          { isActive: true }).then(load)}>
-                        Reactivate</button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-        <Card title={form.id === null ? "Add image (URL / path)" : "Edit image"}>
-          <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
-            <Field label="Image path or URL" htmlFor="g-url">
-              <input id="g-url" className={inputClass} value={form.url}
-                placeholder="/images/pickloo/… or https://…"
-                onChange={(e) => setForm({ ...form, url: e.target.value })} /></Field>
-            <Field label="Caption" htmlFor="g-caption">
-              <input id="g-caption" className={inputClass} value={form.caption}
-                onChange={(e) => setForm({ ...form, caption: e.target.value })} /></Field>
-            <Field label="Sort order" htmlFor="g-sort">
-              <input id="g-sort" type="number" className={inputClass} value={form.sortOrder}
-                onChange={(e) => setForm({ ...form, sortOrder: e.target.value })} /></Field>
-            <Check label="Active" checked={form.isActive}
-              onChange={(v) => setForm({ ...form, isActive: v })} />
-            <div className="flex flex-wrap items-center gap-3">
-              <button className={btnPrimary} type="submit">
-                {form.id === null ? "Add image" : "Save image"}</button>
-              {form.id !== null && (
-                <button type="button" className={btnGhost} onClick={() => setForm(blank)}>
-                  Cancel</button>)}
-              <Msg msg={msg} />
-            </div>
-          </form>
-        </Card>
-      </div>
-    </AdminShell>
-  );
-}
+export { RealGalleryPage } from "./admin-gallery";
 
 /* ---------------- Brands ---------------- */
 

@@ -10,6 +10,7 @@ import {
   resolveCatalogueProduct,
   searchCatalogue,
   unavailableCartLines,
+  wishlistEntries,
   type CatalogueProduct,
 } from "@/lib/cart-logic";
 import { PRODUCTS } from "@/lib/products";
@@ -161,6 +162,66 @@ describe("header search + recently viewed on the live catalogue", () => {
   });
 });
 
+describe("wishlist + cart drawer/page on the live catalogue", () => {
+  it("wishlist resolves DB name/price/image, keeps archived visible unavailable", () => {
+    const entries = wishlistEntries(liveCatalogue(), [SMALL, MEDIUM], true);
+    expect(entries[0].unavailable).toBe(false);
+    expect(entries[0].product?.name).toBe("DB Renamed Jar");
+    expect(entries[0].product?.pricePaisa).toBe(52000);
+    expect(entries[0].product?.image).toBe("https://cdn.example.test/db-250.jpg");
+    expect(entries[1].unavailable).toBe(true);
+    expect(entries[1].unavailableReason).toBe("archived");
+    expect(entries[1].product?.name).toBe("Lovely Medium Pickloo");
+  });
+
+  it("wishlist: DB-only jar resolves; missing judged only once loaded", () => {
+    const catalogue = normaliseCatalogue([
+      { id: "new-jar", slug: "new-jar-slug", name: "New Jar", weightGrams: 750,
+        pricePaisa: 140000, image: "https://cdn.example.test/new.jpg", stock: 4 },
+    ]);
+    if (!catalogue) throw new Error("payload should normalise");
+    const [entry] = wishlistEntries(catalogue, ["new-jar"], true);
+    expect(entry.unavailable).toBe(false);
+    expect(entry.product?.slug).toBe("new-jar-slug");
+    // Before the catalogue lands a DB-only id is unresolved, not "gone".
+    expect(wishlistEntries(PRODUCTS, ["new-jar"], false)).toEqual([]);
+    // Static fallback still resolves known jars before the fetch lands.
+    const [fallback] = wishlistEntries(PRODUCTS, [SMALL], false);
+    expect(fallback.unavailable).toBe(false);
+    expect(fallback.product?.pricePaisa).toBe(47500);
+  });
+
+  it("wishlist: missing known jar keeps static name, unknown id has no product", () => {
+    const entries = wishlistEntries(
+      liveCatalogue(),
+      ["hot-large-pickloo-1000g", "beast-very-large-pickloo-2000g", SMALL, SMALL],
+      true,
+    );
+    // Order preserved, duplicate saved ids collapse to one card.
+    expect(entries.map((e) => e.productId)).toEqual([
+      "hot-large-pickloo-1000g", "beast-very-large-pickloo-2000g", SMALL,
+    ]);
+    expect(entries[0].unavailableReason).toBe("missing");
+    expect(entries[0].product?.name).toBe("Hot Large Pickloo");
+    expect(entries[1].unavailableReason).toBe("missing");
+    expect(entries[1].product).toBeNull();
+  });
+
+  it("cart line carries DB slug/image/category for drawer + cart page", () => {
+    const catalogue = normaliseCatalogue([
+      { id: "new-jar", slug: "new-jar-slug", name: "New Jar", weightGrams: 750,
+        pricePaisa: 140000, category: "specials",
+        image: "https://cdn.example.test/new.jpg", imageAlt: "New jar photo", stock: 4 },
+    ]);
+    if (!catalogue) throw new Error("payload should normalise");
+    const [line] = cartLines([{ productId: "new-jar", quantity: 1 }], catalogue);
+    expect(line.slug).toBe("new-jar-slug");
+    expect(line.image).toBe("https://cdn.example.test/new.jpg");
+    expect(line.imageAlt).toBe("New jar photo");
+    expect(line.category).toBe("specials");
+  });
+});
+
 describe("product page resolution", () => {
   it("DB product by slug wins over the static fallback", () => {
     const resolved = resolveCatalogueProduct(liveCatalogue(), SMALL,
@@ -219,6 +280,24 @@ describe("stage 0-1 wiring (source pins)", () => {
     expect(page).toContain("export const dynamicParams = true");
     expect(page).toContain('getArchivedProductRedirect');
     expect(page).toContain("resolveCatalogueProduct(catalogue, slug");
+  });
+
+  it("cart drawer, cart page and wishlist resolve via the provider catalogue", () => {
+    const drawer = read("src/components/cart-drawer.tsx");
+    expect(drawer).toContain("line.image");
+    expect(drawer).not.toContain("getProductById");
+    expect(drawer).not.toContain("@/lib/products");
+    const cart = read("src/app/cart/page.tsx");
+    expect(cart).toContain("line.image");
+    expect(cart).toContain("/products/${line.slug}");
+    expect(cart).toContain("categoryId: l.category");
+    expect(cart).not.toContain("getProductById");
+    expect(cart).not.toContain("@/lib/products");
+    const wishlist = read("src/app/(clerk)/account/wishlist/page.tsx");
+    expect(wishlist).toContain("wishlistEntries(catalogue, wishlist, catalogueLoaded)");
+    expect(wishlist).toContain("No longer available");
+    expect(wishlist).not.toContain("getProductById");
+    expect(wishlist).not.toContain("@/lib/products");
   });
 
   it("/api/products carries the explicit archived flag", () => {

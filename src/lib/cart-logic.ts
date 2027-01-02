@@ -140,6 +140,60 @@ export function recentlyViewedProducts(
   return out;
 }
 
+export interface WishlistEntry {
+  productId: string;
+  /**
+   * Best known product: the live catalogue entry when present, else
+   * (missing from a loaded catalogue) the static fallback so the jar
+   * keeps its name/image, else null for an unknown saved id.
+   */
+  product: CatalogueProduct | null;
+  /** True when the catalogue no longer sells this jar. */
+  unavailable: boolean;
+  unavailableReason: "archived" | "missing" | null;
+}
+
+/**
+ * Wishlist ids resolved against the live catalogue from the store
+ * provider (DB name/price/image/slug/stock; the static fallback
+ * catalogue before /api/products lands, so known jars render at once
+ * and swap live). Unlike recently-viewed, a saved jar never silently
+ * vanishes: archived/missing entries stay visible as unavailable
+ * (Remove only, never addable at a stale static price), mirroring
+ * unavailableCartLines. Missing is only judged once the catalogue
+ * has loaded — before that a DB-only jar is simply not resolved yet,
+ * not falsely declared gone.
+ */
+export function wishlistEntries(
+  catalogue: readonly CatalogueProduct[],
+  wishlistIds: readonly string[],
+  catalogueLoaded: boolean,
+): WishlistEntry[] {
+  const byId = new Map(catalogue.map((p) => [p.id, p]));
+  const seen = new Set<string>();
+  const entries: WishlistEntry[] = [];
+  for (const id of wishlistIds) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const product = byId.get(id);
+    if (product && !isArchivedProduct(product)) {
+      entries.push({ productId: id, product, unavailable: false, unavailableReason: null });
+    } else if (product) {
+      entries.push({ productId: id, product, unavailable: true, unavailableReason: "archived" });
+    } else if (catalogueLoaded) {
+      entries.push({
+        productId: id,
+        product: getProductById(id) ?? null,
+        unavailable: true,
+        unavailableReason: "missing",
+      });
+    }
+    // Not loaded + not in the static fallback: unresolved yet, omit
+    // rather than claiming the saved jar is unavailable or gone.
+  }
+  return entries;
+}
+
 export type ProductPageResolution =
   | { kind: "found"; product: CatalogueProduct }
   | { kind: "archived" }

@@ -63,8 +63,10 @@ describe("prompt11 publish gate", () => {
   });
   it("gate applies to create-active and inactive->active only", () => {
     const a = read("src/lib/server/admin-resources.ts");
-    expect(a).toContain("d.isActive !== false");
-    expect(a).toContain("!beforeProduct.is_active && d.isActive === true");
+    // New products are drafts by default; only explicit publish gates.
+    expect(a).toContain("const isActive = d.isActive ?? false;");
+    expect(a).toContain("(!beforeProduct.is_active || beforeProduct.archived_at)");
+    expect(a).toContain("throw new AdminResourceError(gate, 400)");
   });
 });
 

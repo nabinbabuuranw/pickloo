@@ -3,7 +3,7 @@ import { FadeImage } from "@/components/motion/fade-image";
 import Link from "next/link";
 import { getCatalogue } from "@/lib/server/catalogue";
 import {
-  getActiveCollections, getPinnedOffers, getPublishedContent,
+  getActiveCollections, getGalleryImages, getPinnedOffers, getPublishedContent,
 } from "@/lib/server/storefront-content";
 import { SITE } from "@/lib/site";
 import { buildFaqs } from "@/lib/faqs";
@@ -13,6 +13,7 @@ import { MorphLink } from "@/components/motion/morph-link";
 import { MorphPhoto } from "@/components/motion/morph-photo";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { PromoBanner } from "@/components/promo-banner";
+import { GalleryStrip } from "@/components/gallery-strip";
 import { Eyebrow, LogoMark, TerraceMotif } from "@/components/brand";
 import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from "@/components/scroll-reveal";
 import { ScrollParallax } from "@/components/scroll-parallax";
@@ -92,8 +93,9 @@ export default async function HomePage() {
   const faqs = buildFaqs(PRODUCTS);
   const sizeList = PRODUCTS.map((p) => `${p.weightGrams} gm`).join(", ");
   // Owner-published admin content; null/[] keeps current verified copy.
-  const [heroContent, pinnedOffers, collections] = await Promise.all([
+  const [heroContent, pinnedOffers, collections, galleryImages] = await Promise.all([
     getPublishedContent("hero"), getPinnedOffers(), getActiveCollections(),
+    getGalleryImages(),
   ]);
 
   return (
@@ -388,6 +390,10 @@ export default async function HomePage() {
         </div>
       </section></ScrollReveal>
 
+
+      {/* Gallery strip — active admin gallery images in sort order;
+          code-seed fallback when DB absent, hidden when none active */}
+      <GalleryStrip images={galleryImages} />
 
       {/* FAQ accordion — verified content */}
       <section className={sectionClass} aria-labelledby="faq-heading">

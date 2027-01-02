@@ -127,7 +127,7 @@ export const offerSchema = z.object({
 export const gallerySchema = z.object({
   url: z.string().trim().min(1).max(500)
     .refine((v) => v.startsWith("/") || /^https?:\/\//.test(v),
-      "Image must be a site path or http(s) URL (upload storage not connected)"),
+      "Image must be a site path or http(s) URL"),
   caption: z.string().trim().max(300).optional(),
   alt: z.string().trim().max(MAX_ALT_LENGTH).optional(),
   blurDataUrl: z.string().max(MAX_BLUR_DATA_URL_LENGTH)
@@ -388,9 +388,14 @@ export async function adminCreate(
     const priceError = priceChangeError(actorRole,
       { pricePaisa: d.pricePaisa, compareAtPaisa: d.compareAtPaisa }, null);
     if (priceError) throw new AdminResourceError(priceError, 403);
-    if (d.isActive !== false) {
+    // Draft by default: a new product is inactive unless the admin
+    // explicitly publishes it (isActive: true), which must pass the
+    // food-facts publish gate. Gate refusals are client-visible 400s,
+    // never a generic 500.
+    const isActive = d.isActive ?? false;
+    if (isActive) {
       const gate = publishGateError(d);
-      if (gate) throw new Error(gate);
+      if (gate) throw new AdminResourceError(gate, 400);
     }
     const images = normalizeProductImages(d.images ?? [], d.name, d.weightGrams);
     const alerts: LowStockAlert[] = [];
@@ -404,7 +409,7 @@ export async function adminCreate(
            allow_preorder, preorder_dispatch_date, redirect_to, image_alt, image_blur_data_url)
          VALUES ($1,$2,$3,$4,$5,NULL,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18::jsonb,$19,$20,$21,$22,$23) RETURNING *`,
         [d.slug, d.name, d.weightGrams, d.pricePaisa, d.compareAtPaisa ?? null,
-         d.lowStockThreshold ?? 10, d.isActive ?? true, images[0]?.url ?? d.image ?? "",
+         d.lowStockThreshold ?? 10, isActive, images[0]?.url ?? d.image ?? "",
          d.categorySlug ?? "chicken-pickle", d.description ?? "", d.sku ?? "",
          d.ingredients ?? "", d.allergens ?? "", d.netWeight ?? "",
          d.shelfLife ?? "", d.storage ?? "", d.foodLicence ?? "",
@@ -471,15 +476,11 @@ export async function adminCreate(
     return rows[0];
   }
   if (resource === "gallery") {
-    const d = gallerySchema.parse(body);
-    const rows = await query(
-      `INSERT INTO gallery_images (url, caption, sort_order, is_active, alt, blur_data_url)
-       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
-      [d.url, d.caption ?? "", d.sortOrder ?? 0, d.isActive ?? true,
-       d.alt?.trim() || d.caption?.trim() || "Pickloo gallery photo",
-       d.blurDataUrl ?? ""]);
-    await auditLog(actor, "gallery.create", d.url);
-    return rows[0];
+    // Upsert by URL (UNIQUE): re-adding a URL updates its entry.
+    // The dedicated /api/admin/gallery routes are the primary path.
+    const { upsertGalleryImage } = await import("./gallery");
+    const { row } = await upsertGalleryImage(body, actor, roleOf(actorRole));
+    return row;
   }
   if (resource === "brands") {
     const d = brandSchema.parse(body);
@@ -609,7 +610,10 @@ export async function adminUpdate(
         beforeProduct);
       if (priceError) throw new AdminResourceError(priceError, 403);
     }
-    if (beforeProduct && !beforeProduct.is_active && d.isActive === true) {
+    // Publishing a draft, or restoring an archived product straight to
+    // live, must pass the same gate as create-active (400, not 500).
+    if (beforeProduct && d.isActive === true
+      && (!beforeProduct.is_active || beforeProduct.archived_at)) {
       const gate = publishGateError({
         stock: d.stock !== undefined ? d.stock : beforeProduct.stock,
         ingredients: d.ingredients ?? beforeProduct.ingredients,
@@ -619,7 +623,7 @@ export async function adminUpdate(
         storage: d.storage ?? beforeProduct.storage_instructions,
         foodLicence: d.foodLicence ?? beforeProduct.food_licence,
       });
-      if (gate) throw new Error(gate);
+      if (gate) throw new AdminResourceError(gate, 400);
     }
     const images = d.images
       ? normalizeProductImages(d.images,
@@ -990,16 +994,20 @@ export async function adminArchive(
     });
     return rows.length > 0;
   }
+  if (resource === "gallery") {
+    // Real delete (row + uploaded blob); deactivate is PATCH isActive.
+    const { deleteGalleryImage } = await import("./gallery");
+    return (await deleteGalleryImage(Number(id), actor, roleOf(actorRole))) !== null;
+  }
   const deactivate: Record<string, [string, string]> = {
     offers: ["UPDATE offers SET is_active = false, updated_at = now() WHERE id = $1 RETURNING id", "offer.deactivate"],
-    gallery: ["UPDATE gallery_images SET is_active = false, updated_at = now() WHERE id = $1 RETURNING id", "gallery.deactivate"],
     brands: ["UPDATE brands SET is_active = false, updated_at = now() WHERE slug = $1 RETURNING slug", "brand.deactivate"],
     collections: ["UPDATE collections SET is_active = false, updated_at = now() WHERE slug = $1 RETURNING slug", "collection.deactivate"],
     content: ["UPDATE site_content SET is_published = false, updated_at = now() WHERE key = $1 RETURNING key", "content.unpublish"],
   };
   if (deactivate[resource]) {
     const [sql, action] = deactivate[resource];
-    const numeric = resource === "offers" || resource === "gallery";
+    const numeric = resource === "offers";
     const rows = await query(sql, [numeric ? Number(id) : id]);
     await auditLog(actor, action, id);
     return rows.length > 0;

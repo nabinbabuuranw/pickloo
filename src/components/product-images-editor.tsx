@@ -14,12 +14,24 @@ import {
  * Honest not-configured state when no storage credentials exist.
  */
 export function ProductImagesEditor({
-  initial, onSave,
+  initial, onSave, onChange,
 }: {
   initial: ProductImage[];
-  onSave: (images: ProductImage[]) => Promise<void>;
+  /** Persist now (existing product). Omit in the add-product form,
+   *  where images are held by the form and saved with the product. */
+  onSave?: (images: ProductImage[]) => Promise<void>;
+  onChange?: (images: ProductImage[]) => void;
 }) {
-  const [images, setImages] = useState<ProductImage[]>(initial);
+  const [images, setImagesState] = useState<ProductImage[]>(initial);
+  const setImages = (next: ProductImage[]
+    | ((prev: ProductImage[]) => ProductImage[])) => {
+    setImagesState((prev) => {
+      const value = typeof next === "function"
+        ? (next as (p: ProductImage[]) => ProductImage[])(prev) : next;
+      onChange?.(value);
+      return value;
+    });
+  };
   const [status, setStatus] = useState<{ configured: boolean; hint: string } | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [msg, setMsg] = useState("");
@@ -48,8 +60,14 @@ export function ProductImagesEditor({
       try {
         const data = JSON.parse(xhr.responseText);
         if (xhr.status >= 200 && xhr.status < 300 && data.url) {
-          setImages((prev) => [...prev, { url: data.url, alt: "" }]);
-          setMsg("Uploaded — set alt text, then Save images.");
+          setImages((prev) => [...prev, {
+            url: data.url, alt: "",
+            ...(data.cardUrl ? { cardUrl: data.cardUrl } : {}),
+            ...(data.blurDataUrl ? { blurDataUrl: data.blurDataUrl } : {}),
+          }]);
+          setMsg(onSave
+            ? "Uploaded — set alt text, then Save images."
+            : "Uploaded — set alt text; it saves with the new product.");
         } else setMsg(data.error ?? "Upload failed.");
       } catch { setMsg("Upload failed."); }
     };
@@ -125,14 +143,18 @@ export function ProductImagesEditor({
           </li>
         ))}
       </ul>
-      <div className="flex items-center gap-3">
-        <button type="button" className={btnPrimary}
-          onClick={() => onSave(images).then(() => setMsg("Images saved."))
-            .catch((e) => setMsg(e instanceof Error ? e.message : "Save failed."))}>
-          Save images
-        </button>
-        {msg && <p role="status" className="text-sm text-charcoal/70">{msg}</p>}
-      </div>
+      {(onSave || msg) && (
+        <div className="flex items-center gap-3">
+          {onSave && (
+            <button type="button" className={btnPrimary}
+              onClick={() => onSave(images).then(() => setMsg("Images saved."))
+                .catch((e) => setMsg(e instanceof Error ? e.message : "Save failed."))}>
+              Save images
+            </button>
+          )}
+          {msg && <p role="status" className="text-sm text-charcoal/70">{msg}</p>}
+        </div>
+      )}
     </div>
   );
 }

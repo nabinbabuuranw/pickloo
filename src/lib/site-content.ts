@@ -43,8 +43,8 @@ export const STORE_SETTINGS_SEED = {
 
 /**
  * Existing owner photos in public/images/pickloo/ (12 files on disk),
- * seeded into the gallery with neutral captions. URL-only: there is no
- * upload storage yet, new images are added by URL/path in admin.
+ * seeded into the gallery with neutral captions. Also the storefront
+ * fallback when the DB is absent; admin can upload or add by URL.
  */
 export const GALLERY_SEED: { url: string; caption: string }[] = [
   { url: "/images/pickloo/hero-three-jars.jpg", caption: "Pickloo chicken pickle jars" },

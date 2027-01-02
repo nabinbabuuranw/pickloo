@@ -1,4 +1,8 @@
 import { dbConfigured, query } from "./db";
+import { GALLERY_SEED } from "@/lib/site-content";
+import {
+  resolveGalleryImages, type StorefrontGalleryImage,
+} from "@/lib/gallery";
 
 /**
  * Storefront reads of owner-published admin content. Every helper is
@@ -99,4 +103,25 @@ export async function getStoreSettings(): Promise<StoreSettings | null> {
 /** Split CMS body into paragraphs (blank-line separated). */
 export function contentParagraphs(body: string): string[] {
   return body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+}
+
+/**
+ * Homepage gallery strip: active DB images in sort_order. DB absent
+ * or unreachable falls back to the code seed (existing owner photos);
+ * a DB with no active images returns [] so the strip hides rather
+ * than resurrecting photos the owner deactivated/deleted.
+ */
+export async function getGalleryImages(): Promise<StorefrontGalleryImage[]> {
+  if (!dbConfigured) return resolveGalleryImages(null, GALLERY_SEED);
+  try {
+    const rows = await query(
+      `SELECT url, caption, alt, blur_data_url, is_active, sort_order
+         FROM gallery_images
+        WHERE is_active = true
+        ORDER BY sort_order, id LIMIT 24`,
+    );
+    return resolveGalleryImages(rows, GALLERY_SEED);
+  } catch {
+    return resolveGalleryImages(null, GALLERY_SEED);
+  }
 }

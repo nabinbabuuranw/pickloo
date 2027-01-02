@@ -11,6 +11,11 @@ import type { PeriodId } from "@/lib/periods";
 import { PeriodToggle } from "./period-toggle";
 import { LiveBadge, useLivePoll } from "./live-refresh";
 import { PanelSkeleton } from "@/components/delayed-skeleton";
+import { publishGateError } from "@/lib/publish-gate";
+import {
+  deriveProductSlug, newProductMessage, productSlugError,
+} from "@/lib/product-form";
+import type { ProductImage } from "@/lib/image-upload";
 
 /**
  * Real admin panels (DB-configured mode). All data via /api/admin/*
@@ -300,14 +305,29 @@ export function RealStatsPage() {
   );
 }
 
+const BLANK_PRODUCT_FORM = {
+  slug: "", name: "", weightGrams: "", priceNpr: "", compareAtNpr: "",
+  stock: "", lowStockThreshold: "", categorySlug: "chicken-pickle",
+  description: "", sku: "",
+  ingredients: "", allergens: "", netWeight: "", shelfLife: "",
+  storage: "", foodLicence: "",
+  // Draft by default: publishing is an explicit toggle (and the
+  // server publish gate still has the final say).
+  isActive: false,
+};
+
 export function RealProductsPage() {
   const { data, error, load, setError, lastUpdated } = useAdminResource("products", 7000);
-  const [form, setForm] = useState({
-    slug: "", name: "", weightGrams: "", priceNpr: "", compareAtNpr: "",
-    stock: "", image: "", description: "",
-  });
+  const { data: categoryData } = useAdminResource("categories");
+  const [form, setForm] = useState(BLANK_PRODUCT_FORM);
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [newImages, setNewImages] = useState<ProductImage[]>([]);
+  const [formKey, setFormKey] = useState(0);
+  const [creating, setCreating] = useState(false);
+  const [highlightSlug, setHighlightSlug] = useState("");
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "archived">("all");
+  const [statusFilter, setStatusFilter] =
+    useState<"all" | "active" | "draft" | "archived">("all");
   const [msg, setMsg] = useState("");
   // Controlled price drafts: polling never overwrites a half-typed
   // price, and nothing saves until the confirm dialog is accepted.
@@ -318,26 +338,110 @@ export function RealProductsPage() {
     name: string;
     pricePaisa?: number;
     previousPricePaisa?: number;
+    archived?: boolean;
   }>(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
   const set = (k: string) => (e: { target: { value: string } }) =>
     setForm({ ...form, [k]: e.target.value });
+  // Slug auto-derives from name + weight until the admin edits it.
+  const setName = (value: string) => setForm({
+    ...form, name: value,
+    slug: slugTouched ? form.slug : deriveProductSlug(value, form.weightGrams),
+  });
+  const setWeight = (value: string) => setForm({
+    ...form, weightGrams: value,
+    slug: slugTouched ? form.slug : deriveProductSlug(form.name, value),
+  });
+  const existingSlugs = (Array.isArray(data) ? data : [])
+    .map((p: any) => String(p.slug));
+  const slugError = form.slug || slugTouched
+    ? productSlugError(form.slug, existingSlugs) : "";
+  const gateError = publishGateError({
+    stock: form.stock === "" ? null : Number(form.stock),
+    ingredients: form.ingredients, allergens: form.allergens,
+    netWeight: form.netWeight, shelfLife: form.shelfLife,
+    storage: form.storage, foodLicence: form.foodLicence,
+  });
+  const categories = Array.isArray(categoryData) && categoryData.length
+    ? categoryData
+    : [{ slug: "chicken-pickle", name: "Pickloo Family", is_active: true }];
+  // After a successful add, scroll the new row into view and highlight
+  // it so the admin can see exactly what was created.
+  const scrolledSlugRef = useRef("");
+  useEffect(() => {
+    if (!highlightSlug || !Array.isArray(data)) return;
+    if (scrolledSlugRef.current !== highlightSlug) {
+      const el = document.getElementById(`product-row-${highlightSlug}`);
+      if (!el) return;
+      scrolledSlugRef.current = highlightSlug;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.focus({ preventScroll: true });
+    }
+    const timer = setTimeout(() => {
+      scrolledSlugRef.current = "";
+      setHighlightSlug("");
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [highlightSlug, data]);
   async function create(e: FormEvent) {
     e.preventDefault();
+    const slugProblem = productSlugError(form.slug, existingSlugs);
+    if (slugProblem) { setError(slugProblem); return; }
+    if (form.name.trim().length < 2) {
+      setError("Product name is required (at least 2 characters)."); return;
+    }
+    if (!Number.isInteger(Number(form.weightGrams)) || Number(form.weightGrams) < 1) {
+      setError("Weight must be a whole number of grams (1 or more)."); return;
+    }
+    if (!(Number(form.priceNpr) > 0)) {
+      setError("Price must be more than Rs. 0."); return;
+    }
+    if (form.stock !== "" && (!Number.isInteger(Number(form.stock))
+      || Number(form.stock) < 0)) {
+      setError("Stock must be a whole number (0 or more), or blank if unknown.");
+      return;
+    }
+    if (form.isActive && gateError) { setError(gateError); return; }
+    setCreating(true);
     try {
-      await adminSend("POST", "/api/admin/products", {
-        slug: form.slug, name: form.name,
+      const created = await adminSend("POST", "/api/admin/products", {
+        slug: form.slug.trim(), name: form.name.trim(),
         weightGrams: Number(form.weightGrams),
         pricePaisa: Math.round(Number(form.priceNpr) * 100),
         compareAtPaisa: form.compareAtNpr ? Math.round(Number(form.compareAtNpr) * 100) : null,
         stock: form.stock === "" ? null : Number(form.stock),
-        image: form.image, description: form.description,
+        ...(form.lowStockThreshold === "" ? {}
+          : { lowStockThreshold: Number(form.lowStockThreshold) }),
+        categorySlug: form.categorySlug,
+        description: form.description, sku: form.sku,
+        ingredients: form.ingredients, allergens: form.allergens,
+        netWeight: form.netWeight, shelfLife: form.shelfLife,
+        storage: form.storage, foodLicence: form.foodLicence,
+        images: newImages,
+        isActive: form.isActive,
       });
-      setForm({ slug: "", name: "", weightGrams: "", priceNpr: "", compareAtNpr: "", stock: "", image: "", description: "" });
-      setMsg("Product added. Check its price and stock below before sharing the shop link.");
-      load();
+      const row = created?.data ?? {};
+      const createdSlug = String(row.slug ?? form.slug.trim());
+      const createdActive = Boolean(row.is_active ?? form.isActive);
+      setForm(BLANK_PRODUCT_FORM);
+      setSlugTouched(false);
+      setNewImages([]);
+      setFormKey((k) => k + 1);
+      setSearch("");
+      setStatusFilter("all");
+      setError("");
+      setMsg(newProductMessage({
+        name: String(row.name ?? form.name.trim()),
+        weightGrams: Number(row.weight_grams ?? form.weightGrams),
+        isActive: createdActive,
+      }));
+      await load();
+      setHighlightSlug(createdSlug);
     } catch (err) {
+      setMsg("");
       setError(err instanceof Error ? err.message : "Could not create product");
+    } finally {
+      setCreating(false);
     }
   }
   async function patch(slug: string, body: unknown): Promise<boolean> {
@@ -379,7 +483,9 @@ export function RealProductsPage() {
         setMsg(`${pending.name} archived — hidden from the shop. Restore it here any time.`);
       } else if (pending.kind === "restore") {
         if (!await patch(pending.slug, { isActive: true })) return;
-        setMsg(`${pending.name} restored — visible in the shop again.`);
+        setMsg(pending.archived
+          ? `${pending.name} restored — visible in the shop again.`
+          : `${pending.name} published — live in the shop now.`);
       } else {
         if (!await patch(pending.slug, { pricePaisa: pending.pricePaisa })) return;
         setPriceDrafts((d) => { const next = { ...d }; delete next[pending.slug]; return next; });
@@ -396,7 +502,10 @@ export function RealProductsPage() {
     }
   }
   const visible = (Array.isArray(data) ? data : []).filter((p: any) =>
-    (statusFilter === "all" || (statusFilter === "active") === Boolean(p.is_active)) &&
+    (statusFilter === "all"
+      || (statusFilter === "active" && p.is_active && !p.archived_at)
+      || (statusFilter === "draft" && !p.is_active && !p.archived_at)
+      || (statusFilter === "archived" && Boolean(p.archived_at))) &&
     `${p.name} ${p.weight_grams} gm ${p.slug} ${p.sku ?? ""}`
       .toLowerCase().includes(search.trim().toLowerCase()));
   const fieldClass = `${inputClass} mt-1 w-full text-base sm:text-sm`;
@@ -432,8 +541,8 @@ export function RealProductsPage() {
                     value={search} onChange={(e) => setSearch(e.target.value)}
                     placeholder="Name, size, slug or SKU" />
                 </Field>
-                <div className="grid grid-cols-3 gap-1" role="group" aria-label="Filter by status">
-                  {(["all", "active", "archived"] as const).map((f) => (
+                <div className="grid grid-cols-4 gap-1" role="group" aria-label="Filter by status">
+                  {(["all", "active", "draft", "archived"] as const).map((f) => (
                     <button key={f} type="button" aria-pressed={statusFilter === f}
                       onClick={() => setStatusFilter(f)}
                       className={`min-h-11 rounded-full px-3 text-sm font-semibold capitalize focus-visible:outline-2 focus-visible:outline-primary-dark ${
@@ -459,11 +568,19 @@ export function RealProductsPage() {
                 const priceDirty = priceDraft !== undefined
                   && Math.round(Number(priceDraft) * 100) !== p.price_paisa;
                 return (
-                <li key={p.slug} className="space-y-4 py-5">
+                <li key={p.slug} id={`product-row-${p.slug}`} tabIndex={-1}
+                  className={`scroll-mt-24 space-y-4 py-5 outline-none ${
+                    highlightSlug === p.slug
+                      ? "rounded-2xl bg-amber-50 px-3 ring-2 ring-primary-dark"
+                      : ""}`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-bold">{p.name} {p.weight_grams} gm{" "}
-                        {!p.is_active && <Badge tone="red">Archived</Badge>}</p>
+                        {p.archived_at
+                          ? <Badge tone="red">Archived</Badge>
+                          : p.is_active
+                            ? <Badge tone="green">Live</Badge>
+                            : <Badge tone="amber">Draft</Badge>}</p>
                       <p className="text-sm text-charcoal/65">
                         {formatNpr(p.price_paisa)}
                         {p.compare_at_paisa ? ` · compare-at ${formatNpr(p.compare_at_paisa)}` : ""}
@@ -592,15 +709,19 @@ export function RealProductsPage() {
                       ))}
                     </div>
                   </details>
-                  {p.is_active ? (
+                  {p.is_active && !p.archived_at ? (
                     <button type="button" className={`${btnGhost} w-full sm:w-auto`}
                       onClick={() => setPending({ kind: "archive", slug: p.slug, name: `${p.name} ${p.weight_grams} gm` })}>
                       Archive product
                     </button>
                   ) : (
                     <button type="button" className={`${btnGhost} w-full sm:w-auto`}
-                      onClick={() => setPending({ kind: "restore", slug: p.slug, name: `${p.name} ${p.weight_grams} gm` })}>
-                      Restore product
+                      onClick={() => setPending({
+                        kind: "restore", slug: p.slug,
+                        name: `${p.name} ${p.weight_grams} gm`,
+                        archived: Boolean(p.archived_at),
+                      })}>
+                      {p.archived_at ? "Restore product" : "Publish product"}
                     </button>
                   )}
                 </li>
@@ -612,16 +733,116 @@ export function RealProductsPage() {
           )}
         </Card>
         <Card title="Add product">
+          <p className="mb-4 text-sm text-charcoal/65">
+            New products start as a <strong>draft</strong> (hidden from the
+            shop). Turn on “Publish live” only when the stock count and all
+            food facts below are filled in — the server checks them too.
+          </p>
           <form onSubmit={create} className="grid gap-4 sm:grid-cols-2" noValidate>
-            <Field label="Slug (url)" htmlFor="p-slug"><input id="p-slug" className={inputClass} value={form.slug} onChange={set("slug")} placeholder="pickloo-250 gm" /></Field>
-            <Field label="Name" htmlFor="p-name"><input id="p-name" className={inputClass} value={form.name} onChange={set("name")} /></Field>
-            <Field label="Weight (grams)" htmlFor="p-weight"><input id="p-weight" type="number" inputMode="numeric" min="1" className={inputClass} value={form.weightGrams} onChange={set("weightGrams")} /></Field>
+            <Field label="Name" htmlFor="p-name">
+              <input id="p-name" className={inputClass} value={form.name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Chicken Pickle" />
+            </Field>
+            <Field label="Weight (grams)" htmlFor="p-weight">
+              <input id="p-weight" type="number" inputMode="numeric" min="1"
+                className={inputClass} value={form.weightGrams}
+                onChange={(e) => setWeight(e.target.value)} />
+            </Field>
+            <div>
+              <Field label="Slug (product URL)" htmlFor="p-slug">
+                <input id="p-slug" className={inputClass} value={form.slug}
+                  aria-invalid={slugError ? true : undefined}
+                  aria-describedby="p-slug-hint"
+                  onChange={(e) => {
+                    setSlugTouched(e.target.value !== "");
+                    setForm({ ...form, slug: e.target.value });
+                  }}
+                  placeholder="chicken-pickle-250g" />
+              </Field>
+              <p id="p-slug-hint" className="mt-1 text-xs text-charcoal/65">
+                Auto-filled from name + weight — edit if needed. Lowercase
+                letters, numbers and hyphens only.
+              </p>
+              {slugError && (
+                <p role="alert" className="mt-1 text-xs font-semibold text-primary-dark">
+                  {slugError}
+                </p>
+              )}
+            </div>
+            <Field label="Category" htmlFor="p-category">
+              <select id="p-category" className={inputClass}
+                value={form.categorySlug} onChange={set("categorySlug")}>
+                {categories.map((c: any) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name}{c.is_active === false ? " (inactive)" : ""}
+                  </option>
+                ))}
+                {!categories.some((c: any) => c.slug === form.categorySlug) && (
+                  <option value={form.categorySlug}>{form.categorySlug}</option>
+                )}
+              </select>
+            </Field>
             <Field label="Price (NPR)" htmlFor="p-price"><input id="p-price" type="number" inputMode="decimal" min="1" className={inputClass} value={form.priceNpr} onChange={set("priceNpr")} /></Field>
             <Field label="Compare-at price (NPR, optional)" htmlFor="p-compare"><input id="p-compare" type="number" inputMode="decimal" min="0" className={inputClass} value={form.compareAtNpr} onChange={set("compareAtNpr")} /></Field>
-            <Field label="Stock (blank = unknown)" htmlFor="p-stock"><input id="p-stock" type="number" inputMode="numeric" min="0" className={inputClass} value={form.stock} onChange={set("stock")} /></Field>
-            <Field label="Image URL (or /images/pickloo/... path)" htmlFor="p-image"><input id="p-image" className={inputClass} value={form.image} onChange={set("image")} /></Field>
+            <Field label="Stock count (blank = unknown)" htmlFor="p-stock"><input id="p-stock" type="number" inputMode="numeric" min="0" className={inputClass} value={form.stock} onChange={set("stock")} /></Field>
+            <Field label="Low-stock threshold (optional)" htmlFor="p-threshold"><input id="p-threshold" type="number" inputMode="numeric" min="0" className={inputClass} value={form.lowStockThreshold} onChange={set("lowStockThreshold")} placeholder="10" /></Field>
+            <Field label="SKU (optional)" htmlFor="p-sku"><input id="p-sku" className={inputClass} value={form.sku} onChange={set("sku")} /></Field>
             <Field label="Description" htmlFor="p-desc"><input id="p-desc" className={inputClass} value={form.description} onChange={set("description")} /></Field>
-            <div><button className={`${btnPrimary} w-full sm:w-auto`} type="submit">Add product</button></div>
+            <div className="sm:col-span-2">
+              <p className="text-sm font-bold">Food facts</p>
+              <p className="mt-1 text-xs text-charcoal/65">
+                Owner-confirmed only. All six (plus a stock count) are
+                required before the product can be published live; a draft
+                can be saved without them and filled in later.
+              </p>
+            </div>
+            {([
+              ["ingredients", "Ingredients"],
+              ["allergens", "Allergens"],
+              ["netWeight", "Net weight"],
+              ["shelfLife", "Shelf life"],
+              ["storage", "Storage instructions"],
+              ["foodLicence", "Food licence no."],
+            ] as const).map(([key, label]) => (
+              <Field key={key} label={label} htmlFor={`p-${key}`}>
+                <input id={`p-${key}`} className={inputClass}
+                  value={form[key]} onChange={set(key)}
+                  placeholder="Owner-confirmed only" />
+              </Field>
+            ))}
+            <div className="sm:col-span-2">
+              <p className="mb-2 text-sm font-bold">Product images</p>
+              <ProductImagesEditor key={formKey} initial={[]}
+                onChange={setNewImages} />
+            </div>
+            <div className="rounded-2xl border border-charcoal/10 p-3 sm:col-span-2">
+              <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+                <input type="checkbox"
+                  className="h-5 w-5 shrink-0 accent-primary-dark"
+                  checked={form.isActive}
+                  onChange={(e) =>
+                    setForm({ ...form, isActive: e.target.checked })} />
+                Publish live in the shop now
+              </label>
+              <p className="mt-1 text-xs text-charcoal/65">
+                {form.isActive
+                  ? "Customers will see and can order this product as soon as it is added."
+                  : "Off = saved as a draft, hidden from the shop. Publish it later from the list above."}
+              </p>
+              {form.isActive && gateError && (
+                <p role="alert" className="mt-2 text-sm font-semibold text-primary-dark">
+                  {gateError}
+                </p>
+              )}
+            </div>
+            <div>
+              <button className={`${btnPrimary} w-full sm:w-auto`} type="submit"
+                disabled={creating}>
+                {creating ? "Adding…"
+                  : form.isActive ? "Add & publish product" : "Add draft product"}
+              </button>
+            </div>
           </form>
         </Card>
         <AdminConfirmDialog
@@ -629,12 +850,15 @@ export function RealProductsPage() {
           busy={confirmBusy}
           title={
             pending?.kind === "archive" ? `Archive ${pending.name}?`
-            : pending?.kind === "restore" ? `Restore ${pending.name}?`
+            : pending?.kind === "restore"
+              ? pending.archived ? `Restore ${pending.name}?`
+                : `Publish ${pending.name}?`
             : pending ? `Change price of ${pending.name}?` : ""
           }
           confirmLabel={
             pending?.kind === "archive" ? "Archive product"
-            : pending?.kind === "restore" ? "Restore product"
+            : pending?.kind === "restore"
+              ? pending.archived ? "Restore product" : "Publish product"
             : "Save new price"
           }
           cancelLabel={pending?.kind === "price" ? "Keep current price" : "Cancel"}
@@ -648,9 +872,11 @@ export function RealProductsPage() {
             </p>
           ) : pending?.kind === "restore" ? (
             <p>
-              It becomes visible and orderable in the shop again at its
-              current price and stock count. Check both above first — if
-              stock is unknown or 0, customers may still be unable to order.
+              It becomes visible and orderable in the shop{" "}
+              {pending.archived ? "again " : ""}at its current price and
+              stock count. Publishing needs a stock count and all food
+              facts filled in — if any are missing, nothing changes and
+              the missing items are listed.
             </p>
           ) : pending ? (
             <>

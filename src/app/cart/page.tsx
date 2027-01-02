@@ -3,8 +3,6 @@
 import { FadeImage } from "@/components/motion/fade-image";
 import Link from "next/link";
 import { formatNpr } from "@/lib/money";
-import { PRODUCTS } from "@/lib/products";
-import { getProductById } from "@/lib/products";
 import { useEffect, useState } from "react";
 import { QuantityValue } from "@/components/motion/page-enter";
 import { MoneyValue } from "@/components/motion/money-value";
@@ -47,7 +45,9 @@ export default function CartPage() {
     ? undefined
     : db.coupons.find((c) => c.code === couponCode.trim().toUpperCase() && couponCode.trim() !== "");
   const showCartSkeleton = useDelayedFlag(!hydrated, 150, 300);
-  const totals = calculateOrderTotals(lines.map((l) => ({ ...l, categoryId: l.category ?? PRODUCTS.find((p) => p.id === l.productId)?.category })), coupon, null, { customerId: db.profile.id, usages: db.couponUsages });
+  // Lines are priced/named/imaged/categorised from the store
+  // provider's catalogue (live DB, static fallback before it loads).
+  const totals = calculateOrderTotals(lines.map((l) => ({ ...l, categoryId: l.category })), coupon, null, { customerId: db.profile.id, usages: db.couponUsages });
   const discountPaisa = demo ? totals.discountPaisa : couponValidation.discountPaisa;
   const totalPaisa = Math.max(0, subtotalPaisa - discountPaisa);
   function removeCoupon() {
@@ -86,24 +86,19 @@ export default function CartPage() {
           <div className="lg:col-span-2 space-y-4">
             {unavailableLines.length > 0 && <UnavailableLines lines={unavailableLines} onRemove={removeFromCart} />}
             {lines.map((line) => {
-              const product = getProductById(line.productId);
               return (
                 <article
                   key={line.productId}
                   className="bg-white rounded-[1.75rem] border border-line shadow-card p-5 flex gap-5 items-center"
                 >
                   <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-2xl bg-white">
-                    {product && <FadeImage src={product.image} alt={product.imageAlt} fill sizes="112px" className="object-contain" />}
+                    {line.image && <FadeImage src={line.image} alt={line.imageAlt} fill sizes="112px" className="object-contain" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <h2 className="font-bold text-charcoal">
-                      {product ? (
-                        <Link href={`/products/${product.slug}`} className="hover:text-primary-dark">
-                          {line.name}
-                        </Link>
-                      ) : (
-                        line.name
-                      )}
+                      <Link href={`/products/${line.slug}`} className="hover:text-primary-dark">
+                        {line.name}
+                      </Link>
                     </h2>
                     <p className="text-sm text-charcoal/65">{line.weightGrams} gm · {formatNpr(line.unitPricePaisa)} per jar
                       {line.isPreorder && (

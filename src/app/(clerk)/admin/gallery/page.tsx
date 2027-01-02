@@ -1,5 +1,6 @@
 "use client";
-import { RealGalleryPage, AdminDbAbsentPage } from "@/components/admin-modules";
+import { AdminDbAbsentPage } from "@/components/admin-modules";
+import { RealGalleryPage } from "@/components/admin-gallery";
 import { useBackend } from "@/components/use-backend";
 import { Card, DashboardShell } from "@/components/dashboard";
 import { PanelSkeleton } from "@/components/delayed-skeleton";

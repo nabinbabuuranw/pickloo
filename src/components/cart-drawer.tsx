@@ -7,7 +7,6 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { formatNpr } from "@/lib/money";
 import { MOTION, motionTransition } from "@/lib/motion";
 import { LAYERS } from "@/lib/layers";
-import { getProductById } from "@/lib/products";
 import { maxQuantityForStock } from "@/lib/stock";
 import { cartPreorderSummary, formatPreorderDate, PREORDER_MAX_QUANTITY } from "@/lib/preorder";
 import { useStore } from "./store-provider";
@@ -127,7 +126,10 @@ export function CartDrawer() {
                 )}
                 <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5">
                   {lines.map((line) => {
-                    const product = getProductById(line.productId);
+                    // Name/price/image come from the store provider's
+                    // catalogue via the line itself (live DB entry,
+                    // static fallback before it loads) — a DB-only or
+                    // reimaged jar must not fall back to code data here.
                     const stock = stockById[line.productId];
                     const max = line.isPreorder
                       ? PREORDER_MAX_QUANTITY
@@ -136,8 +138,8 @@ export function CartDrawer() {
                     return (
                       <li key={line.productId} className="flex gap-3 py-4">
                         <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
-                          {product && (
-                            <FadeImage src={product.image} alt="" fill sizes="80px" className="object-contain" />
+                          {line.image && (
+                            <FadeImage src={line.image} alt="" fill sizes="80px" className="object-contain" />
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
